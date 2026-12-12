@@ -1,0 +1,40 @@
+# Watchlist: Karten, die du gezielt kaufen willst.
+#
+# Eine Karte findest du nach dem ersten Lauf mit:
+#   python -m opsniper search "Luffy"
+#
+# Felder pro Karte:
+#   name               Anzeigename (frei wählbar)
+#   product_id         TCGplayer-ID, am genauesten
+#   number             alternativ die Kartennummer, z. B. "OP01-120"
+#   name_contains      optionaler Filter zur Nummer, z. B. "Manga" oder "Treasure Cup"
+#   sub_type           optional "Normal" oder "Foil"
+#   target_eur         Zielpreis in Euro (weglassen = nur beobachten)
+#   tier1              true bei echter Knappheit (Preiskarte, Erstdruck, Manga)
+#   meta_rising        true, wenn das Deck gerade stark wird (+10)
+#   distribution_ended true, wenn die Promo nicht mehr ausgegeben wird (+10)
+#   reprint            true bei angekündigtem Reprint (Kaufstopp)
+#   note               freie Notiz, erscheint im Alert
+
+# Beispiel 1: Luffy aus dem Super Pre-Release 2022. Zielpreis ist nur ein Beispiel.
+[[card]]
+name = "Luffy P-001 Super Pre-Release"
+product_id = 450300
+target_eur = 120.0
+tier1 = true
+note = "Beispiel, Zielpreis anpassen"
+
+# Beispiel 2: Treasure-Cup-Preiskarte, nur beobachten.
+[[card]]
+name = "Zoro ST01-013 Treasure Cup"
+product_id = 455816
+tier1 = true
+note = "Beispiel"
+
+# Vorlage für eine Karte nach Nummer:
+# [[card]]
+# name = "Shanks OP01-120 Manga"
+# number = "OP01-120"
+# name_contains = "Manga"
+# target_eur = 0
+# tier1 = true

@@ -1,0 +1,123 @@
+# One Piece Sniper – Projektanweisungen für Claude Code
+
+## Worum es geht
+
+Private App von Franky (Fachinformatiker Anwendungsentwicklung). Ziel: wertvolle **englische** One-Piece-TCG-Karten
+(Turnier-Preiskarten, Premium-Promos, Manga-/Comic-Parallels) möglichst günstig kaufen, bevor sie teurer werden.
+Die App meldet Kaufchancen per Telegram; gekauft wird von Hand, meist auf Cardmarket. Sie soll mit der Zeit
+messbar besser werden: ein Lernmodell, das sich nur bei nachgewiesener Verbesserung ändert, und eine Erfolgskontrolle.
+
+Benutzer-Texte (Alerts, Bericht, CLI-Ausgaben, README) sind **Deutsch**. Code, Kommentare und Bezeichner sind Englisch.
+
+## Strategie, die der Code abbildet (Rangfolge, sicherste zuerst)
+
+1. Echte Knappheit, die Bandai nicht nachdruckt: Turnier-Preiskarten, Erstdrucke, Manga-/Comic-Parallels beliebter Charaktere.
+2. Premium-Produkte nur zum Originalpreis, nie über UVP vorbestellen.
+3. Chase-Karten neuer Sets nicht zum Release kaufen, sondern mit Zielpreis.
+4. Nie in einen Preissprung kaufen, dessen Ursache unbekannt ist (Aufkauf-Spikes fallen oft zurück).
+5. Angekündigter Reprint = Kaufstopp.
+
+Der Kauf-Score in `opsniper/signals.py` setzt das in Punkte um. Das KI-Modell gibt höchstens ±15 Punkte dazu;
+die festen Regeln bleiben die wichtigste Absicherung und dürfen vom Modell nicht ausgehebelt werden
+(Spike-Abzug und Reprint-Stopp gelten immer).
+
+## Architektur
+
+```
+TCGCSV täglich ──► ingest.py ─┐
+TCGCSV-Archiv ───► archive.py ─┴─► SQLite (data/opsniper.sqlite)
+                                        │
+                     features.py ──► model.py (Training, Test, Champion/Challenger)
+                                        │
+config.toml, watchlist.toml ──► engine.py + signals.py (Kauf-Score inkl. Modell)
+purchases.toml ──► outcomes.py (Alert-Ergebnisse, eigene Käufe)
+                                        │
+                 notify.py (Telegram) · report.py (Bericht) · backtest.py (feste Punkte)
+```
+
+- `tcgcsv.py` – Client für tcgcsv.com, One Piece = Kategorie 68.
+- `ingest.py` – täglicher Sync. Produkte nur neu laden, wenn sich `modifiedOn` der Gruppe ändert.
+- `archive.py` – einmaliger Import der Tagesarchive ab 2024-02-08 (7z, PPMd, py7zr). Jeder Tag steht danach in
+  `archive_days` und wird nie erneut geladen.
+- `features.py` – **eine** Funktion `compute` für Training und Vorhersage. Nie eine zweite Variante bauen.
+- `model.py` – HistGradientBoosting; Walk-forward-Test mit Sperrzeit (`horizon_days`) zwischen Training und Test;
+  Übernahme nur, wenn der Herausforderer auf Daten nach dem Stichtag des Champions mindestens gleich gut ist und
+  `min_auc` erreicht. Ändert sich `FEATURES`, lädt das alte Modell nicht mehr: dann `train` ausführen.
+- `engine.py` – Watchlist-Abgleich, Scanner, Modell-Wahrscheinlichkeiten, Alert-Auswahl mit Wiederholungssperre.
+- `prize.py` – Preiskarten-Radar: Katalog `prize_cards.toml` plus automatische Erkennung am Namen; Sterne nach
+  Platzierung, Charakter, Nachschub (`reissued`) und Handel; Phase nach Wochen seit erster Notierung; Kaufsignal
+  mit sternabhängigem Mindestabschlag; eBay- und Cardmarket-Links. Regeln wie im Strategie-Dokument, Tab
+  „Preiskarten ab Top 64“; bei Änderungen beide gleich halten.
+- `products.py` – Produkt-Radar: Inhaltswert von Collections (Kartennamen mit Produkt in Klammern) gegen UVP,
+  Erkennung neuer Produkte, Sealed-Produkte gegen Startpreis (Preis der ersten Woche) und 30-Tage-Median.
+- `ebay.py` – Client für die offizielle eBay Browse API (App-Token per Client Credentials, Marktplatz EBAY_DE).
+- `cardmarket.py` – öffentliche Cardmarket-Dateien (Spiel 18): `products_nonsingles_18.json` und
+  `price_guide_18.json` von downloads.s3.cardmarket.com. Höchstens einmal am Tag laden (bei unveränderter Datei
+  frühestens nach 2 Stunden erneut), nur Nicht-Einzelkarten speichern. `low` = günstigstes Angebot ohne Versand,
+  `trend`. Radar für englische Booster Boxes (ohne „Asia Region Legal“, „Non-English“, Cases, Sleeved).
+- `displays.py` – Display-Sniper: Referenz ist Cardmarket (eBay liegt meist 50–100 € darüber). Kaufgrenze =
+  min(Trend × (1 − discount), günstigstes Cardmarket-Angebot + Versand, max_price_eur); der eBay-Median ist nur
+  Notlösung für Displays ohne `cardmarket`-Eintrag. Alerts für neue Angebote unter Grenze, bald endende Auktionen und Preisvorschläge nahe der Grenze;
+  Warnzeichen (Sprache, Packzahl, Verkäufer, Nicht-EU, auffällig billig). Eigene kleine Datenbank
+  `data/displays.sqlite` (nur Angebotsnummer, Preis, Datum – keine Verkäuferdaten, wegen der eBay-Befreiung von
+  den Kontolöschungs-Benachrichtigungen). Erster Lauf je Display ist ein Basislauf ohne Alerts.
+- `outcomes.py` – zusätzlich Verkaufssignale für eigene Käufe (Spike, Verdopplung, Hinweis auf Ein-Jahres-Frist).
+- Speicher: Datenbank (gzip) und Modell liegen als Assets im GitHub-Release `data`; der Bericht ist die
+  Release-Beschreibung (`scripts/storage.sh`). Grund: Git erlaubt keine Dateien über 100 MB.
+- Workflows: `daily.yml` (täglich), `backfill.yml` (einmalig, blockweise mit Zwischenspeichern), `train.yml` (monatlich),
+  `displays.yml` (alle 30 Minuten 06–22 UTC; Asset `displays.sqlite.gz`, ändert nie die Release-Beschreibung).
+
+## Regeln
+
+- **TCGCSV-Hausregeln** einhalten: höchstens ein Sync pro Tag, zuerst `last-updated.txt` prüfen, eigener User-Agent,
+  ~100 ms Pause zwischen Abrufen, weit unter 10.000 Abrufen pro Tag, Daten lokal speichern, nie aus einer
+  Nutzer-App direkt abrufen. Archivdateien sind unveränderlich: jede nur einmal laden.
+- **Cardmarket nicht scrapen.** Die API nimmt derzeit keine neuen Anträge an. Erlaubt sind nur die öffentlichen
+  Tagesdateien (Preisliste, Produktkatalog), höchstens einmal am Tag. Sonst nur Links auf die Suche.
+- **eBay nur über die offizielle Browse API**, Kleinanzeigen gar nicht automatisiert abfragen (keine API).
+  Standardlimit 5.000 Suchanfragen pro Tag. Keine Verkäufernamen oder anderen Nutzerdaten speichern.
+- **Kein Datenleck im Modell:** Merkmale dürfen nur Daten bis einschließlich des Bewertungstags nutzen. Tests in
+  `tests/test_model.py` sichern Sperrzeit und Mindestqualität ab.
+- Die Grundfunktion bleibt ohne Zusatzpakete lauffähig; scikit-learn und py7zr sind optional (`requirements-ml.txt`).
+- Vor jedem Commit: `python -m unittest discover -s tests` muss grün sein. Neue Logik bekommt Tests.
+- Geheimnisse (Telegram-Token, eBay-Schlüssel) nur über Umgebungsvariablen und GitHub-Secrets, nie ins Repo.
+
+## Befehle
+
+```bash
+python -m opsniper run | sync | scan | backfill | train | model-info | backtest | search "<text>" | test-telegram
+# Dateien: config.toml, watchlist.toml, purchases.toml, prize_cards.toml
+python -m unittest discover -s tests
+```
+
+## Ausbaustufen
+
+- [x] Phase 1: Watchlist, täglicher Preisimport, Scanner, Kauf-Score, Telegram, Bericht.
+- [x] Phase 4: Archiv-Import, Backtest der festen Punkte.
+- [x] Phase 6: Lernmodell mit Walk-forward-Test und Champion/Challenger, Erfolgskontrolle für Alerts und Käufe.
+- [x] Phase 7: Preiskarten-Radar mit Katalog, Sternen, Phasen, Kaufsignalen und Alerts.
+- [x] Phase 8: Produkt-Radar (Inhalt gegen UVP, neue Produkte), Sealed-Radar, Verkaufssignale.
+- [x] Phase 10: Display-Sniper über die eBay Browse API (`displays`, `displays.toml`, `displays.yml`).
+- [x] Phase 11: Cardmarket-Preisliste als Referenz für Displays, täglicher Cardmarket-Radar, `cm-search`.
+- [x] Phase 12: Beobachtungs-Einträge mit fester Grenze (`alert_existing`, `must_contain_also`, `default_exclude`),
+      Eintrag 4th Anniversary Set (Englisch) bis 300 €.
+- [ ] Phase 9: UVP-Tabelle für weitere Produktarten pflegen (nur mit Quelle von Bandai), Erfolgskontrolle der
+      Sealed- und Produkt-Signale wie bei den Alerts.
+- [ ] Katalog aktuell halten: neue Treasure Cups, Regionals und Prize Walls von en.onepiece-cardgame.com eintragen;
+      `reissued` setzen, sobald eine Karte in einer Prize Wall oder bei Store-Events auftaucht (Kandidat für Phase 3).
+- [ ] Phase 2: Turnierdaten. Prüfen, ob `https://play.limitlesstcg.com/api/games` One Piece führt. Wenn ja:
+      Turniere und Decklisten laden, Leader-Anteile pro Woche berechnen, als Merkmal ins Modell und
+      `meta_rising` automatisch setzen.
+- [ ] Phase 3: Bandai-Seiten überwachen (Produkte, Events, Neuigkeiten auf en.onepiece-cardgame.com). Eine
+      wöchentliche Claude-Aufgabe (Haiku über die API) ordnet neue Texte ein: Reprint-Ankündigungen für
+      `reprint_numbers`, Ende von Promo-Ausgabezeiträumen für `distribution_ended`, neue Premium-Produkte mit
+      Vorbestellstart.
+- [ ] Phase 5: Dashboard als statische Seite (Preisverlauf, Signale, Modellgüte über die Zeit).
+- [ ] Später: Kalibrierung der Wahrscheinlichkeiten prüfen; zweites Modell für Verlustrisiko (−15 % in 30 Tagen).
+
+## Bekannte Grenzen
+
+- Preise sind US-Marktpreise (TCGplayer), Kauf meist in Europa. Signale als Trend lesen, Preis auf Cardmarket prüfen.
+- `lowPrice` ist das günstigste Angebot über alle Zustände.
+- Der 30-Tage-Median braucht mindestens 14 Tage Daten (`min_history_days`).
+- Wie gut das Modell auf echten Daten ist, zeigt erst das erste Training nach dem Archiv-Import.

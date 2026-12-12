@@ -1,0 +1,90 @@
+# Einstellungen für den One Piece Sniper.
+# Alle Preise aus TCGCSV sind US-Dollar (TCGplayer). Zielpreise in der Watchlist sind Euro.
+
+[general]
+# Karten unter diesem Marktpreis werden nicht gespeichert (Watchlist-Karten immer).
+min_track_usd = 5.0
+# So viele Tage Preis-Historie bleiben in der Datenbank (das Archiv reicht bis Februar 2024 zurück).
+keep_days = 1500
+# Platzhalter: wird bei jedem Lauf durch den EZB-Tageskurs ersetzt.
+usd_to_eur_fallback = 0.86
+
+[scanner]
+# Der Scanner prüft alle Karten ab diesem Marktpreis, auch ohne Watchlist.
+min_market_usd = 30.0
+# Ab diesem Kauf-Score meldet der Scanner eine Karte.
+alert_threshold = 45
+# Höchstens so viele Telegram-Meldungen pro Lauf.
+max_alerts_per_run = 10
+
+[watchlist]
+# Ab diesem Kauf-Score meldet sich eine Watchlist-Karte (Zielpreis erreicht = 40 Punkte).
+alert_threshold = 40
+
+[signals]
+# Erst nach so vielen Tagen Daten wird der 30-Tage-Median benutzt.
+min_history_days = 14
+discount_small = 0.15   # 15 % unter Median = +20 Punkte
+discount_big = 0.25     # 25 % unter Median = +30 Punkte
+listing_discount = 0.15 # günstigstes Angebot 15 % unter Marktpreis = +10 Punkte
+spike_7d = 0.30         # +30 % in 7 Tagen = −30 Punkte und Warnung
+realert_days = 7        # dieselbe Karte frühestens nach 7 Tagen erneut melden (außer sie wird 5 % billiger)
+# Namensteile, die eine knappe Version (Stufe 1) kennzeichnen.
+tier1_keywords = ["Manga", "Treasure Cup", "Championship", "Serial", "Winner", "Finalist", "Top 4", "Top 8", "Top 16", "Trophy", "Gold"]
+# Kartennummern mit angekündigtem Reprint: Kaufstopp.
+reprint_numbers = []
+
+# Medien-Starts: +5 Punkte für passende Charaktere 30 bis 90 Tage vorher.
+# Beispiele, Daten und Charaktere bitte pflegen.
+[[catalyst]]
+name = "THE ONE PIECE (Netflix-Anime)"
+date = "2027-02-01"   # angekündigt für Februar 2027
+characters = ["Luffy", "Zoro", "Nami", "Usopp", "Sanji"]
+
+[[catalyst]]
+name = "ONE PIECE FILM GOD VALLEY"
+date = "2027-07-01"   # angekündigt für Sommer 2027, genaues Datum offen
+characters = ["Xebec", "Garp", "Roger", "Newgate", "Linlin", "Kaido", "Shiki"]
+
+[model]
+# KI-Modell: Wahrscheinlichkeit, dass eine Karte nach horizon_days mindestens label_up mehr wert ist.
+enabled = true
+path = "models/model.pkl"
+horizon_days = 30
+label_up = 0.10
+# Testzeitraum am Ende der Historie, den das Modell beim Training nie sieht.
+test_days = 120
+# Ein neues Modell wird nur übernommen, wenn es im Test mindestens diese AUC erreicht (0,5 = Zufall).
+min_auc = 0.55
+# Ab dieser Wahrscheinlichkeit +15 Punkte, bis zu low_prob −15 Punkte.
+high_prob = 0.60
+low_prob = 0.30
+
+[prize]
+# Preiskarten-Radar: Bewertung und Kaufzeitpunkt für Turnier-Preiskarten (Katalog in prize_cards.toml).
+top_characters = ["Luffy", "Zoro", "Ace", "Shanks", "Law", "Hancock", "Mihawk", "Nami", "Robin", "Yamato", "Sabo"]
+# Weniger Preisänderungen in 60 Tagen gelten als "wenig Handel": ein Stern weniger.
+min_price_changes_60d = 3
+# Phasen ab der ersten Preisnotierung: bis snipe_weeks "Ausgabe läuft", bis fair_price_weeks "Angebotsspitze".
+snipe_weeks = 8
+fair_price_weeks = 16
+# Kaufsignal ab diesem Abschlag zum 30-Tage-Median, je nach Sternen.
+discount_5 = 0.05
+discount_4 = 0.15
+discount_3 = 0.25
+discount_low = 0.30
+# Karten mit 1 bis 2 Sternen über diesem US-Preis: "nicht zu diesem Preis kaufen".
+expensive_low_star_usd = 1000.0
+# Telegram-Alerts für Kaufsignale bei Preiskarten.
+alerts = true
+
+[products]
+# Produkt-Radar: Inhaltswert von Collections gegen UVP, neue Produkte, Sealed-Produkte.
+# UVP in US-Dollar je Namensbestandteil. Premium Card Collection: 25 US-Dollar laut Bandai.
+msrp_usd = { "Premium Card Collection" = 25.0 }
+# Als "neu" gilt ein Produkt so viele Tage nach seiner ersten Preisnotierung (dann kommt ein Alert).
+new_product_days = 7
+# Sealed-Kaufsignal: frühestens nach so vielen Wochen und erst ab diesem Abschlag zum Startpreis.
+sealed_min_weeks_for_dip = 12
+sealed_dip = 0.10
+alerts = true

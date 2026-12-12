@@ -1,0 +1,104 @@
+# Display-Sniper: englische Booster-Displays unter dem Cardmarket-Preis finden.
+#
+# Referenz ist Cardmarket, weil eBay meist deutlich teurer ist. Die App lädt dafür einmal am Tag die
+# öffentliche Cardmarket-Preisliste (günstigstes Angebot und Trend je Produkt).
+#
+# Ein eBay-Angebot (Preis + Versand) wird nur gemeldet, wenn es
+#   - mindestens `discount` unter dem Cardmarket-Trend liegt UND
+#   - günstiger ist als das günstigste Cardmarket-Angebot plus Versand (cardmarket_shipping_eur).
+# Mit `max_price_eur` setzt du zusätzlich eine eigene Obergrenze.
+#
+# Pro Display:
+#   name           Anzeigename
+#   query          eBay-Suche. Klammern mit Kommas bedeuten ODER, Anführungszeichen eine feste Wortfolge
+#   cardmarket     exakter Produktname auf Cardmarket (mit `python -m opsniper cm-search "Battle"` finden)
+#   max_price_eur  eigene Obergrenze inklusive Versand (optional)
+#   discount       Abstand zum Cardmarket-Trend (Standard 0.15 = 15 %)
+#   expected_packs Booster pro Display für die Fälschungsprüfung (0 = keine Prüfung)
+#   exclude        zusätzliche Wörter, die nicht im Titel stehen dürfen
+#   note           Notiz im Alert
+#
+# Japanische, koreanische, chinesische, deutsche, französische und Asia-Displays, Cases, Sleeves und
+# Einzelbooster werden automatisch ausgeschlossen. Beim ersten Lauf werden alle eBay-Angebote nur
+# gemerkt (Basislauf); Alerts kommen ab dem zweiten Lauf für neue Angebote.
+
+[settings]
+marketplace = "EBAY_DE"
+auction_window_min = 60
+min_listings_for_median = 5
+best_offer_margin = 0.10
+min_seller_feedback = 10
+min_seller_percent = 97.0
+suspicious_below_median = 0.5
+
+# Cardmarket
+cardmarket_enabled = true
+# Typischer versicherter Versand eines Displays auf Cardmarket
+cardmarket_shipping_eur = 8.0
+# Täglicher Cardmarket-Radar: alle englischen Displays, deren günstigstes Angebot so weit unter Trend liegt
+cardmarket_radar = true
+cardmarket_discount = 0.10
+cardmarket_min_trend = 40.0
+
+[[display]]
+name = "OP-18 The Dominance of God"
+query = "One Piece (\"Dominance of God\",OP18,OP-18) (Display,Box)"
+cardmarket = "The Dominance of God Booster Box"
+
+[[display]]
+name = "OP-17 The World's Strongest Warriors"
+query = "One Piece (\"Strongest Warriors\",OP17,OP-17) (Display,Box)"
+cardmarket = "The World's Strongest Warriors Booster Box"
+
+[[display]]
+name = "OP-16 The Time of Battle"
+query = "One Piece (\"Time of Battle\",OP16,OP-16) (Display,Box)"
+cardmarket = "The Time of Battle Booster Box"
+
+[[display]]
+name = "OP-15 Adventure on Kami's Island"
+query = "One Piece (\"Kami's Island\",\"Kamis Island\",OP15,OP-15) (Display,Box)"
+cardmarket = "Adventure on Kami's Island Booster Box"
+
+[[display]]
+name = "OP-14 The Azure Sea's Seven"
+query = "One Piece (\"Azure Sea\",OP14,OP-14) (Display,Box)"
+cardmarket = "The Azure Sea's Seven Booster Box"
+
+[[display]]
+name = "Heroines Edition"
+query = "One Piece \"Heroines Edition\" (Display,Box)"
+cardmarket = "Heroines Edition Booster Box"
+exclude = ["vol.2", "vol. 2", "vol 2"]
+
+[[display]]
+name = "PRB-02 The Best Vol. 2"
+query = "One Piece (PRB02,PRB-02,\"Best Vol.2\",\"Best Vol. 2\") (Display,Box)"
+cardmarket = "The Best Vol.2 Booster Box"
+expected_packs = 0
+
+# Vorlage für das nächste Set: Ladenpreis als Obergrenze, dann meldet die App auch Vorverkäufe darunter.
+# [[display]]
+# name = "OP-19"
+# query = "One Piece (OP19,OP-19) (Display,Box)"
+# cardmarket = "OP19 Booster Box"
+# max_price_eur = 110.0
+# note = "Vorverkauf über dem Ladenpreis meiden"
+
+# 4th Anniversary Set auf Englisch ("Japanese 4th Anniversary Set - EN", Bandai 2873815, EAN 810199503820).
+# Jedes Angebot bis 300 € inkl. Versand wird gemeldet, auch beim ersten Lauf.
+# "Japanese" steht im offiziellen Namen, deshalb hier eigene Ausschlüsse statt der Standardliste.
+[[display]]
+name = "4th Anniversary Set (Englisch)"
+query = "One Piece \"4th Anniversary\""
+must_contain = ["4th anniversary", "4th anni"]
+must_contain_also = ["english", "englisch", " eng ", " en ", "(en)", "[en]", "-en ", "/en "]
+default_exclude = false
+exclude = ["japanese version", "jp version", "japanische version", "japanisch", "chinese", "chinesisch",
+           "simplified", "korean", "koreanisch", "leer", "empty", "only playmat", "nur playmat",
+           "nur sleeves", "sleeves only", "einzelkarte", "single card", "proxy", "1st anniversary",
+           "2nd anniversary", "3rd anniversary"]
+max_price_eur = 300.0
+alert_existing = true
+expected_packs = 0
+note = "Ziel: höchstens 300 €. Händler-UVP rund 218 €. Nur englische Version, Folie und Verkäufer prüfen."

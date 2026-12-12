@@ -1,0 +1,217 @@
+# One Piece Sniper
+
+Findet One-Piece-Karten, die gerade günstig zu haben sind, schickt dir eine Nachricht aufs Handy und lernt mit der Zeit dazu.
+
+- **Läuft jeden Morgen automatisch** auf GitHub Actions und speichert die Preise aller englischen One-Piece-Karten (TCGplayer-Marktpreise über [TCGCSV](https://tcgcsv.com)).
+- **Scanner:** Meldet Karten ab 30 $, die deutlich unter ihrem 30-Tage-Median liegen. Knappe Versionen (Turnier-Preiskarten, Manga, Serial) bekommen Extrapunkte.
+- **Watchlist:** Du trägst Zielpreise in Euro ein und bekommst eine Meldung, sobald eine Karte darunter fällt.
+- **Preiskarten-Radar:** Bewertet alle Turnier-Preiskarten ab Top 64 mit 1 bis 5 Sternen, erkennt ihre Phase (Snipe-Fenster, fairer Frühpreis, etabliert) und meldet Kaufsignale mit Links zu Cardmarket und eBay.
+- **Produkt-Radar:** Zeigt, wie viel der Inhalt von Premium Card Collections und Promo-Sets im Vergleich zum UVP wert ist, und meldet neue Produkte sofort, damit du zum UVP vorbestellen kannst.
+- **Sealed-Radar:** Vergleicht Booster-Displays und andere Sealed-Produkte mit ihrem Startpreis und meldet einen Release-Dip.
+- **Verkaufssignale:** Für Karten aus `purchases.toml` kommt eine Meldung bei einem Preissprung oder wenn sich der Wert verdoppelt hat.
+- **Warnungen:** Preissprünge über 30 % in 7 Tagen und angekündigte Reprints blockieren ein Kaufsignal.
+- **KI-Modell:** Lernt aus der Preis-Historie, wie wahrscheinlich eine Karte in 30 Tagen mindestens 10 % mehr wert ist. Es wird jeden Monat neu trainiert und nur übernommen, wenn es im Test besser ist.
+- **Erfolgskontrolle:** Der Bericht zeigt, wie sich die Preise nach früheren Alerts entwickelt haben und wie deine eigenen Käufe laufen.
+
+## Einrichtung
+
+### 1. Privates Repository anlegen
+
+Auf GitHub ein neues **privates** Repository anlegen, z. B. `op-sniper`. Dann im entpackten Ordner:
+
+```bash
+git init -b main
+git add .
+git commit -m "One Piece Sniper"
+git remote add origin https://github.com/<dein-name>/op-sniper.git
+git push -u origin main
+```
+
+Wenn du Version 0.1 schon eingerichtet hast: einfach alle Dateien ersetzen und pushen. Die Datenbank aus dem Branch `data` wird beim nächsten Lauf übernommen.
+
+### 2. Telegram-Bot erstellen
+
+1. In Telegram **@BotFather** öffnen, `/newbot` senden, Namen vergeben. Du bekommst einen **Token**.
+2. Deinem neuen Bot eine beliebige Nachricht schicken.
+3. Im Browser öffnen: `https://api.telegram.org/bot<TOKEN>/getUpdates`. Die Zahl bei `"chat":{"id": ...}` ist deine **Chat-ID**.
+
+### 3. Token und Chat-ID als Secrets hinterlegen
+
+Im Repository: **Settings → Secrets and variables → Actions → New repository secret**
+
+- `TELEGRAM_BOT_TOKEN` = der Token von BotFather
+- `TELEGRAM_CHAT_ID` = deine Chat-ID
+
+### 4. Ersten Lauf starten
+
+**Actions → Täglicher Sniper-Lauf → Run workflow**. Ab dann läuft er jeden Morgen um 07:17 Uhr (Winterzeit) von selbst.
+
+### 5. Preis-Historie nachladen (einmalig)
+
+**Actions → Archiv-Import (einmalig) → Run workflow**. Der Import lädt jeden Tag seit dem 8. Februar 2024 einmal herunter und speichert nach jedem Block. Er dauert voraussichtlich ein bis drei Stunden. Bricht er ab, einfach neu starten; er macht dort weiter.
+
+Bei privaten Repositories zählt diese Laufzeit gegen dein monatliches Actions-Kontingent.
+
+### 6. KI-Modell trainieren
+
+Nach dem Import: **Actions → KI-Training (monatlich) → Run workflow**. Das Ergebnis kommt per Telegram. Danach trainiert es sich jeden Monat am 2. neu.
+
+## Wo du die Ergebnisse findest
+
+- **Telegram:** Alerts mit Kauf-Score, Gründen, Warnungen und Link zur Cardmarket-Suche.
+- **Bericht:** Im Repository unter **Releases → Sniper-Daten**. Die Release-Beschreibung ist der tägliche Bericht, lesbar auch in der GitHub-App.
+- **Datenbank und Modell:** Als Dateien im selben Release (`opsniper.sqlite.gz`, `model.pkl`, `model.json`).
+
+## Kauf-Score
+
+| Signal | Punkte |
+| --- | --- |
+| Watchlist-Karte am oder unter Zielpreis | +40 |
+| Mindestens 25 % unter dem 30-Tage-Median (ab 15 %: +20) | +30 |
+| Knappe Version (Preiskarte, Manga, Serial, Top 8 ...) | +15 |
+| KI-Modell: mindestens 60 % Chance auf +10 % in 30 Tagen (bis 30 %: −15) | +15 |
+| Günstigstes Angebot mindestens 15 % unter Marktpreis | +10 |
+| Watchlist-Flag: Deck im Aufwind | +10 |
+| Watchlist-Flag: Promo wird nicht mehr ausgegeben | +10 |
+| Film oder Serie zum Charakter in 30 bis 90 Tagen | +5 |
+| Preis +30 % in 7 Tagen | −30 |
+| Reprint angekündigt | Kaufstopp |
+
+Meldung ab **40 Punkten** für Watchlist-Karten und ab **45 Punkten** im Scanner. Alle Werte stehen in `config.toml`.
+
+## Preiskarten-Radar
+
+Der Radar prüft jeden Tag alle Preiskarten aus `prize_cards.toml` und erkennt weitere am Namen („Top 16“, „Serial“, „Winner“, „Finalist“).
+
+**Sterne (1 bis 5)**
+
+| Merkmal | Sterne |
+| --- | --- |
+| Top 4, nummerierte Karte, Regional-Sieger oder Top 8 | 4 |
+| Top 16 | 3 |
+| Top 32 oder Store-Sieger | 2 |
+| Top 64 | 1 |
+| Top-Charakter (Luffy, Zoro, Ace, Shanks, Law, Hancock, Mihawk, Nami, Robin, Yamato, Sabo) | +1 |
+| Nachweislich erneut ausgegeben (`reissued = true`) | −1 |
+| Wenig Handel (unter 3 Preisänderungen in 60 Tagen) | −1 |
+
+**Phase** nach Wochen seit der ersten Preisnotierung: bis 8 Wochen „Ausgabe läuft“ (Snipe-Fenster), bis 16 Wochen „Angebotsspitze“ (fairer Frühpreis), danach „Etabliert“.
+
+**Kaufsignal**, wenn der Preis so weit unter dem 30-Tage-Median liegt: 5 Sterne 5 %, 4 Sterne 15 %, 3 Sterne 25 %, 1 bis 2 Sterne 30 %. Kein Signal bei einem Preissprung, bei Spitzenplatzierungen (Champion, Trophäen: hohes Fälschungsrisiko) und bei Karten mit 1 bis 2 Sternen über 1.000 $.
+
+**eBay-Links:** Jede Karte hat Links zu Auktionen, die bald enden, und zu neuen Angeboten. Öffne sie in der eBay-App und speichere die Suche, dann meldet eBay neue Angebote selbst.
+
+**Katalog pflegen:** Steht eine Karte im Bericht unter „nicht gefunden“, heißt sie bei TCGplayer anders. Dann `name_contains` in `prize_cards.toml` anpassen (mit `python -m opsniper search "<Nummer>"` den genauen Namen nachsehen). Neue Events trägst du dort ebenfalls ein.
+
+## Produkt-, Sealed- und Verkaufs-Radar
+
+- **Inhaltswert:** Alle Karten eines Produkts tragen dessen Namen in Klammern, z. B. „(Premium Card Collection -Best Selection Vol. 5-)“. Die App addiert ihre Marktpreise und vergleicht mit dem UVP aus `config.toml` (`[products] msrp_usd`).
+- **Neue Produkte:** Taucht eine Collection oder ein Sealed-Produkt zum ersten Mal auf, kommt eine Telegram-Nachricht mit dem bisherigen Verhältnis von Inhalt zu UVP ähnlicher Produkte.
+- **Sealed:** Kaufsignal erst nach mindestens 12 Wochen und mindestens 10 % unter dem Startpreis (Preis der ersten Woche). Noch gedruckte Produkte steigen selten, weil Bandai bei Nachfrage nachdruckt.
+- **Verkaufen:** Bei eigenen Käufen meldet die App einen Preissprung ab 30 % in 7 Tagen oder ein Plus ab 100 % über dem Kaufpreis und weist auf die Ein-Jahres-Frist hin.
+
+## Wie das KI-Modell lernt
+
+1. Aus der Preis-Historie entstehen pro Karte und Woche Merkmale (Abstand zum Median, Preissprünge, Schwankung, Abstand zum 90-Tage-Hoch und -Tief, knappe Version, Alter des Sets) und das Ergebnis 30 Tage später.
+2. Das Modell lernt auf den älteren Daten und wird auf den letzten vier Monaten getestet, die es nie gesehen hat. Dazwischen liegen 30 Tage Abstand, damit kein Ergebnis aus dem Testzeitraum ins Training rutscht.
+3. Ein neues Modell ersetzt das alte nur, wenn es auf neuen Daten mindestens so gut ist und eine Mindestqualität erreicht (AUC ab 0,55, und die stärksten Signale treffen öfter als der Durchschnitt). Sonst bleibt alles, wie es ist.
+4. Ist kein Modell aktiv, arbeitet die App nur mit den festen Punkten.
+
+Das Modell ist ein zusätzlicher Filter, keine Garantie. Die festen Regeln (keine Preissprünge kaufen, Reprint-Stopp, Zielpreise) bleiben die wichtigste Absicherung.
+
+## Watchlist und Käufe pflegen
+
+- `watchlist.toml`: Karten mit Zielpreis. Die beiden Einträge sind Beispiele.
+- `purchases.toml`: deine Käufe mit Datum und Preis. Der Bericht zeigt Wert, Veränderung und ab wann du die Karte über ein Jahr hältst.
+
+Die `product_id` einer Karte findest du lokal:
+
+```bash
+mkdir -p data
+gh release download data --pattern opsniper.sqlite.gz --dir data && gunzip -f data/opsniper.sqlite.gz
+python -m opsniper search "Shanks"
+```
+
+## Display-Sniper (Cardmarket und eBay)
+
+Englische Booster-Displays gibt es selten günstig, und eBay liegt meist 50 bis 100 Euro über Cardmarket. Deshalb ist **Cardmarket die Preisreferenz**. Cardmarket veröffentlicht jeden Morgen eine Preisliste für alle One-Piece-Produkte als frei zugängliche Datei (günstigstes Angebot und Trend). Die App lädt sie einmal am Tag. Dafür brauchst du kein Konto, und es wird nichts gescrapt.
+
+**1. Cardmarket-Radar (läuft sofort, ohne Einrichtung):** Einmal am Morgen prüft die App alle englischen Displays auf Cardmarket. Liegt das günstigste Angebot mindestens 10 % unter dem Trend, kommt eine Telegram-Nachricht mit Link. Die Preisliste entsteht nachts, das Angebot kann also schon verkauft sein.
+
+**2. eBay-Sniper (braucht einen kostenlosen eBay-Entwicklerzugang):** Alle 30 Minuten zwischen 7 und 23:30 Uhr prüft die App die eBay.de-Angebote über die offizielle Schnittstelle (Browse API). Gemeldet wird nur, was **günstiger als Cardmarket** ist. Ein Angebot inklusive Versand muss beide Bedingungen erfüllen:
+
+- mindestens 15 % unter dem Cardmarket-Trend,
+- günstiger als das günstigste Cardmarket-Angebot plus 8 € Versand (`cardmarket_shipping_eur`).
+
+Mit `max_price_eur` kannst du zusätzlich eine eigene Obergrenze setzen. Gemeldet werden neue Sofort-Kaufen-Angebote, Auktionen in ihrer letzten Stunde und Angebote mit „Preis vorschlagen“, die höchstens 10 % über der Grenze liegen.
+
+Jeder eBay-Alert prüft Warnzeichen: Sprache nicht im Titel, falsche Packzahl (englische Displays haben 24 Booster; „36 Booster“ ist ein Warnzeichen), Verkäufer mit wenigen oder schlechten Bewertungen, Versand von außerhalb der EU (Zoll) und Preise unter der Hälfte des Cardmarket-Trends (Betrugsgefahr). Japanische, koreanische, chinesische, deutsche, französische und Asia-Displays, Cases, Sleeves und Einzelbooster werden aussortiert. Der erste Lauf je Display merkt sich nur die vorhandenen Angebote. Jedes Angebot wird höchstens einmal gemeldet.
+
+Nach jedem Lauf steht unter Actions → „Display-Sniper“ eine Übersicht: eBay-Median, Cardmarket-Trend, Abstand zwischen beiden, günstigstes Cardmarket-Angebot und deine Kaufgrenze je Display.
+
+### eBay-Zugang einrichten
+
+1. Auf [developer.ebay.com](https://developer.ebay.com) mit deinem eBay-Konto beim Developers Program anmelden. Die Freigabe dauert etwa einen Werktag.
+2. Unter „Application Keysets“ ein **Production**-Keyset anlegen.
+3. eBay schaltet das Keyset erst frei, wenn du die Benachrichtigungen zu gelöschten eBay-Konten abonnierst oder dich davon befreien lässt. Unter „Alerts & Notifications“ → „Production“ → „Marketplace Account Deletion“ die Befreiung (Exemption) wählen, Grund „I do not persist eBay data“, und kurz beschreiben: privates Tool, liest nur öffentliche Angebote, speichert keine Daten von eBay-Nutzern. Die App speichert nur Angebotsnummer, Preis und Datum für die Duplikatprüfung, keine Verkäuferdaten.
+4. Im Repository unter Settings → Secrets and variables → Actions zwei Secrets anlegen:
+   - `EBAY_CLIENT_ID` = App ID (Client ID) des Production-Keysets
+   - `EBAY_CLIENT_SECRET` = Cert ID (Client Secret)
+5. Unter Actions → „Display-Sniper“ → „Run workflow“ einmal von Hand starten.
+
+Lehnt eBay die Suche mit einem Berechtigungsfehler ab, im Entwicklerforum nach Freigabe der Browse API fragen. Laut eBay-Support sind die meisten Browse-Methoden für alle offen.
+
+### Displays pflegen
+
+In `displays.toml` steht pro Display ein Eintrag mit Name, eBay-Suche und dem **exakten Cardmarket-Produktnamen** (`cardmarket`). Findet die App einen Namen nicht, schreibt sie Vorschläge ins Log. Selbst suchen:
+
+```bash
+gh release download data --pattern displays.sqlite.gz --dir data && gunzip -f data/displays.sqlite.gz
+python -m opsniper cm-search "Battle"
+```
+
+Optional je Display:
+
+- `max_price_eur`: eigene Obergrenze inklusive Versand, z. B. der Ladenpreis bei Release.
+- `discount`: Abstand zum Cardmarket-Trend (Standard 0,15).
+- `exclude`: zusätzliche Wörter, die im Titel nicht vorkommen dürfen.
+- `expected_packs = 0` für Produkte ohne 24 Booster.
+- `must_contain` / `must_contain_also`: Wörter, von denen der Titel je mindestens eines enthalten muss (z. B. Set-Name und „English“).
+- `default_exclude = false`: Standard-Ausschlüsse abschalten, wenn ein Wort wie „Japanese“ zum offiziellen Namen gehört.
+- `alert_existing = true`: auch beim ersten Lauf alle vorhandenen Angebote unter `max_price_eur` melden.
+
+**Beispiel 4th Anniversary Set (Englisch):** Der Eintrag ist schon drin. Der Handel führt es als „Japanese 4th Anniversary Set - EN“ (Bandai 2873815, EAN 810199503820). Die App meldet jedes englische Angebot auf eBay bis 300 € inklusive Versand, auch Vorverkäufe, und schon beim ersten Lauf.
+
+Fehlt der Cardmarket-Preis (neues Set noch nicht gelistet), meldet die App nur Angebote unter `max_price_eur`. Displays ohne `cardmarket`-Eintrag nutzen den eBay-Median als Notlösung.
+
+### Kosten und Grenzen
+
+- eBay erlaubt standardmäßig 5.000 Suchanfragen pro Tag. Sieben Displays brauchen etwa 480.
+- Bei einem privaten Repository kosten die 34 Läufe pro Tag rund 1.050 der 2.000 freien Actions-Minuten im Monat. Für mehr Displays oder kürzere Abstände das Repository öffentlich machen (dann kostenlos; Secrets bleiben geheim, Berichte und Daten werden aber sichtbar) oder den Zeitplan in `.github/workflows/displays.yml` ändern.
+- Die Cardmarket-Liste gibt es nur einmal am Tag. Einzelne Angebote auf Cardmarket kann die App nicht live verfolgen, denn Cardmarket nimmt keine neuen API-Anträge an.
+- Neue eBay-Angebote erscheinen in der Schnittstelle teils erst nach einigen Minuten. Für die schnellsten Treffer zusätzlich in der eBay- und der Kleinanzeigen-App Suchen speichern und Benachrichtigungen einschalten.
+
+## Befehle
+
+```bash
+python -m opsniper run            # täglicher Lauf: Sync, Analyse, Bericht, Alerts
+python -m opsniper sync           # nur Preise laden
+python -m opsniper scan           # Analyse und Bericht ohne Versand
+python -m opsniper backfill       # Preis-Historie aus dem Archiv nachladen
+python -m opsniper train          # KI-Modell trainieren und vergleichen
+python -m opsniper model-info     # Kennzahlen des aktiven Modells
+python -m opsniper backtest       # hätten sich die festen Signale gelohnt?
+python -m opsniper displays       # Display-Sniper: Cardmarket-Radar und eBay (eBay braucht EBAY_CLIENT_ID/SECRET)
+python -m opsniper cm-search "Battle" # exakten Cardmarket-Produktnamen finden
+python -m opsniper search "Luffy" # product_id finden
+python -m opsniper test-telegram  # Testnachricht senden
+python -m unittest discover -s tests
+```
+
+Für `backfill` und `train` vorher `pip install -r requirements-ml.txt`.
+
+## Grenzen
+
+- Die Kartenpreise sind **US-Marktpreise** von TCGplayer, umgerechnet mit dem EZB-Tageskurs. Cardmarket bietet keine offene API, daher führt jeder Alert zur Cardmarket-Suche. Vor dem Kauf dort Preis und Zustand prüfen.
+- Das günstigste US-Angebot kann ein beschädigtes Exemplar sein.
+- Die App liefert Signale, keine Garantie. Keine Anlageberatung.

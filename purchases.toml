@@ -1,0 +1,16 @@
+# Deine Käufe. Der tägliche Bericht zeigt Wert, Veränderung und ab wann du eine Karte über ein Jahr hältst.
+#
+# Felder:
+#   product_id  TCGplayer-ID (mit `python -m opsniper search` finden)
+#   date        Kaufdatum, z. B. 2026-12-10
+#   price_eur   Kaufpreis pro Stück inklusive Versand und Gebühren
+#   quantity    Anzahl (Standard 1)
+#   sub_type    "Normal" oder "Foil" (Standard "Normal")
+#   note        freie Notiz
+
+# [[buy]]
+# product_id = 450300
+# date = 2026-12-10
+# price_eur = 115.00
+# quantity = 1
+# note = "Cardmarket, Near Mint"

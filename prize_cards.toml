@@ -1,0 +1,285 @@
+# Katalog der Turnier-Preiskarten ab Top 64 (englisch), Stand 12.12.2026.
+# Grundlage: Preislisten auf en.onepiece-cardgame.com und die Kartenliste im Strategie-Dokument.
+#
+# Felder:
+#   name           Anzeigename
+#   event          Event, z. B. "Treasure Cup Dezember 2026"
+#   placement      "Top 4", "Top 8", "Top 16", "Top 32", "Top 64" oder "Serial"
+#   number         Kartennummer
+#   name_contains  Wörter, die im TCGplayer-Namen vorkommen müssen (trennt Preiskarte und normale Version)
+#   name_excludes  Wörter, die nicht vorkommen dürfen
+#   reissued       true, wenn Bandai die Karte nachweislich erneut oder breit ausgibt
+#                  (Prize Walls, Store Treasure Cups, mehrere Platzierungen oder Events) -> ein Stern weniger
+#   search         Suchtext für die eBay-Links
+#   note           Hinweis im Bericht
+#
+# Findet die App eine Karte nicht, steht sie im Bericht unter "nicht gefunden": dann name_contains anpassen.
+# Preiskarten, die hier fehlen, erkennt die App zusätzlich automatisch am Namen ("Top 16", "Serial" ...).
+
+# --- Regionals 26-27 Season 2 (läuft seit August 2026) ---
+[[card]]
+name = "Monkey.D.Luffy OP15-119"
+event = "Regionals 26-27 Season 2"
+placement = "Top 8"
+number = "OP15-119"
+name_contains = ["Regional"]
+search = "One Piece OP15-119 Luffy Regional Top 8"
+
+[[card]]
+name = "Monkey.D.Luffy EB04-061 nummeriert"
+event = "Regionals 26-27 Season 1 und 2"
+placement = "Serial"
+number = "EB04-061"
+name_contains = ["Serial"]
+reissued = true
+search = "One Piece EB04-061 Luffy Serial"
+
+[[card]]
+name = "Nico Robin OP15-109"
+event = "Regionals 26-27 Season 2"
+placement = "Top 16"
+number = "OP15-109"
+name_contains = ["Regional"]
+reissued = true
+search = "One Piece OP15-109 Robin Regional Top 16"
+
+[[card]]
+name = "Nami OP15-108"
+event = "Regionals 26-27 Season 2"
+placement = "Top 64"
+number = "OP15-108"
+name_contains = ["Regional"]
+reissued = true
+search = "One Piece OP15-108 Nami Regional Top 64"
+
+# --- Regionals 26-27 Season 1 ---
+[[card]]
+name = "Dracule Mihawk OP14-119"
+event = "Regionals 26-27 Season 1"
+placement = "Top 8"
+number = "OP14-119"
+name_contains = ["Regional"]
+search = "One Piece OP14-119 Mihawk Regional Top 8"
+
+[[card]]
+name = "Crocodile OP14-120"
+event = "Regionals 26-27 Season 1"
+placement = "Top 16"
+number = "OP14-120"
+name_contains = ["Regional"]
+reissued = true
+note = "Auch Siegerpreis der Store Championships im Oktober"
+search = "One Piece OP14-120 Crocodile Regional Top 16"
+
+[[card]]
+name = "Boa Hancock OP14-112"
+event = "Regionals 26-27 Season 1"
+placement = "Top 64"
+number = "OP14-112"
+name_contains = ["Regional"]
+reissued = true
+search = "One Piece OP14-112 Hancock Regional Top 64"
+
+# --- Regionals 25-26 Season 1 ---
+[[card]]
+name = "Roronoa Zoro OP09-076"
+event = "Regionals 25-26 Season 1"
+placement = "Top 16"
+number = "OP09-076"
+name_contains = ["Regional"]
+search = "One Piece OP09-076 Zoro Regional Top 16"
+
+[[card]]
+name = "Nami OP09-050"
+event = "Regionals 25-26 Season 1"
+placement = "Top 64"
+number = "OP09-050"
+name_contains = ["Regional"]
+reissued = true
+search = "One Piece OP09-050 Nami Regional Top 64"
+
+# --- Treasure Cup Dezember 2026 (läuft bis 22.01.2027) ---
+[[card]]
+name = "Dracule Mihawk ST32-003"
+event = "Treasure Cup Dezember 2026"
+placement = "Top 8"
+number = "ST32-003"
+name_contains = ["Treasure Cup"]
+reissued = true
+search = "One Piece ST32-003 Mihawk Treasure Cup"
+
+[[card]]
+name = "Benn.Beckman OP17-027"
+event = "Treasure Cup Dezember 2026"
+placement = "Top 16"
+number = "OP17-027"
+name_contains = ["Treasure Cup"]
+name_excludes = ["Store"]
+reissued = true
+note = "Treasure-Cup-Version hat einen lila Rahmen; die Store-Version mit blauem Rahmen ist eine andere Karte"
+search = "One Piece OP17-027 Benn Beckman Treasure Cup"
+
+[[card]]
+name = "Monkey.D.Luffy OP16-015"
+event = "Treasure Cup Dezember 2026"
+placement = "Top 64"
+number = "OP16-015"
+name_contains = ["Treasure Cup"]
+reissued = true
+search = "One Piece OP16-015 Luffy Treasure Cup"
+
+[[card]]
+name = "Elbaph Luffy DON!!"
+event = "Treasure Cups und Regionals 2026"
+placement = "Top 32"
+name_contains = ["Elbaph", "DON"]
+reissued = true
+search = "One Piece Elbaph Luffy DON Treasure Cup"
+
+# --- Treasure Cup August 2026 ---
+[[card]]
+name = "Boa Hancock OP16-032"
+event = "Treasure Cup August 2026"
+placement = "Top 8"
+number = "OP16-032"
+name_contains = ["Treasure Cup"]
+reissued = true
+search = "One Piece OP16-032 Hancock Treasure Cup"
+
+[[card]]
+name = "Roronoa Zoro OP12-020 nummeriert"
+event = "Treasure Cup Mai und August 2026"
+placement = "Top 4"
+number = "OP12-020"
+name_contains = ["Serial"]
+reissued = true
+search = "One Piece OP12-020 Zoro Serial"
+
+[[card]]
+name = "Roronoa Zoro OP15-113"
+event = "Treasure Cup August 2026"
+placement = "Top 16"
+number = "OP15-113"
+name_contains = ["Treasure Cup"]
+reissued = true
+search = "One Piece OP15-113 Zoro Treasure Cup"
+
+[[card]]
+name = "Monkey.D.Luffy OP15-092"
+event = "Treasure Cup August 2026"
+placement = "Top 64"
+number = "OP15-092"
+name_contains = ["Treasure Cup"]
+reissued = true
+search = "One Piece OP15-092 Luffy Treasure Cup"
+
+# --- Treasure Cup Mai 2026 ---
+[[card]]
+name = "Enel OP15-060"
+event = "Treasure Cup Mai 2026"
+placement = "Top 8"
+number = "OP15-060"
+name_contains = ["Treasure Cup"]
+reissued = true
+search = "One Piece OP15-060 Enel Treasure Cup"
+
+[[card]]
+name = "Jewelry Bonney OP13-108"
+event = "Treasure Cup Mai 2026"
+placement = "Top 16"
+number = "OP13-108"
+name_contains = ["Treasure Cup"]
+reissued = true
+note = "Nicht verwechseln mit der Bonney EB05-001"
+search = "One Piece OP13-108 Bonney Treasure Cup"
+
+[[card]]
+name = "Nami OP14-031"
+event = "Treasure Cup Mai 2026"
+placement = "Top 64"
+number = "OP14-031"
+name_contains = ["Treasure Cup"]
+reissued = true
+search = "One Piece OP14-031 Nami Treasure Cup"
+
+# --- Treasure Cup März 2026 ---
+[[card]]
+name = "Monkey.D.Luffy OP13-118"
+event = "Treasure Cup März 2026"
+placement = "Top 8"
+number = "OP13-118"
+name_contains = ["Treasure Cup"]
+reissued = true
+search = "One Piece OP13-118 Luffy Treasure Cup"
+
+[[card]]
+name = "Portgas.D.Ace OP13-119"
+event = "Treasure Cup März 2026"
+placement = "Top 16"
+number = "OP13-119"
+name_contains = ["Treasure Cup"]
+reissued = true
+search = "One Piece OP13-119 Ace Treasure Cup"
+
+[[card]]
+name = "Monkey.D.Garp OP13-016"
+event = "Treasure Cup März 2026"
+placement = "Top 64"
+number = "OP13-016"
+name_contains = ["Treasure Cup"]
+reissued = true
+search = "One Piece OP13-016 Garp Treasure Cup"
+
+# --- Treasure Cups 2025 und älter ---
+[[card]]
+name = "Monkey.D.Luffy OP12-015"
+event = "Treasure Cup November 2025"
+placement = "Top 64"
+number = "OP12-015"
+name_contains = ["Treasure Cup"]
+reissued = true
+search = "One Piece OP12-015 Luffy Treasure Cup"
+
+[[card]]
+name = "San-Gorou ST18-003"
+event = "Treasure Cup Februar 2025"
+placement = "Top 64"
+number = "ST18-003"
+name_contains = ["Treasure Cup"]
+reissued = true
+search = "One Piece ST18-003 San-Gorou Treasure Cup"
+
+[[card]]
+name = "Laboon EB01-048"
+event = "Treasure Cup 2025"
+placement = "Top 64"
+number = "EB01-048"
+name_contains = ["Treasure Cup"]
+search = "One Piece EB01-048 Laboon Treasure Cup"
+
+[[card]]
+name = "Yamato OP01-121"
+event = "Treasure Cup Vol. 6"
+placement = "Top 64"
+number = "OP01-121"
+name_contains = ["Treasure Cup"]
+reissued = true
+search = "One Piece OP01-121 Yamato Treasure Cup"
+
+[[card]]
+name = "Koby OP02-098"
+event = "Treasure Cup Vol. 5"
+placement = "Top 64"
+number = "OP02-098"
+name_contains = ["Treasure Cup"]
+reissued = true
+search = "One Piece OP02-098 Koby Treasure Cup"
+
+[[card]]
+name = "Shanks OP01-120 nummeriert (1.000 Stück)"
+event = "Regionals und Treasure Cups 2023"
+placement = "Serial"
+number = "OP01-120"
+name_contains = ["Serial"]
+note = "Nur gegradet kaufen"
+search = "One Piece OP01-120 Shanks Serial"
