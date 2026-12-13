@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Builds the phone app for GitHub Pages: the files from app/ plus the newest data from the release "data".
+set -euo pipefail
+TAG="${RELEASE_TAG:-data}"
+rm -rf _site
+mkdir -p _site/data
+cp -r app/. _site/
+if gh release view "$TAG" > /dev/null 2>&1; then
+  gh release download "$TAG" --pattern "app-daily.json" --dir _site/data --clobber || true
+  gh release download "$TAG" --pattern "app-displays.json" --dir _site/data --clobber || true
+fi
+[ -f _site/data/app-daily.json ] && mv _site/data/app-daily.json _site/data/daily.json
+[ -f _site/data/app-displays.json ] && mv _site/data/app-displays.json _site/data/displays.json
+touch _site/.nojekyll
+ls -la _site _site/data

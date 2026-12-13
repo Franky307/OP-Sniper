@@ -1,0 +1,46 @@
+name: App aktualisieren
+
+# Baut die Handy-App neu, sobald der tägliche Lauf oder der Display-Sniper fertig ist.
+# Einmalig nötig: Settings → Pages → Build and deployment → Source: „GitHub Actions“.
+
+on:
+  workflow_run:
+    workflows: ["Täglicher Sniper-Lauf", "Display-Sniper"]
+    types: [completed]
+  push:
+    branches: [main]
+    paths: ["app/**", "scripts/build_app.sh", ".github/workflows/app.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: App und Daten zusammenstellen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/build_app.sh
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4

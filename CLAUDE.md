@@ -61,11 +61,17 @@ purchases.toml ──► outcomes.py (Alert-Ergebnisse, eigene Käufe)
   Warnzeichen (Sprache, Packzahl, Verkäufer, Nicht-EU, auffällig billig). Eigene kleine Datenbank
   `data/displays.sqlite` (nur Angebotsnummer, Preis, Datum – keine Verkäuferdaten, wegen der eBay-Befreiung von
   den Kontolöschungs-Benachrichtigungen). Erster Lauf je Display ist ein Basislauf ohne Alerts.
+- `appdata.py` – Daten für die Handy-App: `reports/app-daily.json` (täglicher Lauf) und `data/app-displays.json`
+  (Display-Sniper), als Release-Assets gespeichert. Feed nach Priorität: 0 Verkaufen, 1 Turnierkarten, 2 Premium zum UVP,
+  3 Watchlist/Chase, 5 Displays/Sealed; Preissprünge nur als Warnung. Jede Karte nur einmal im Feed.
+- `app/` – statische Handy-App (PWA: `index.html`, `manifest.webmanifest`, `sw.js`, Icons). `scripts/build_app.sh` und
+  `app.yml` bauen sie nach jedem täglichen Lauf und Display-Lauf und veröffentlichen sie auf GitHub Pages.
 - `outcomes.py` – zusätzlich Verkaufssignale für eigene Käufe (Spike, Verdopplung, Hinweis auf Ein-Jahres-Frist).
 - Speicher: Datenbank (gzip) und Modell liegen als Assets im GitHub-Release `data`; der Bericht ist die
   Release-Beschreibung (`scripts/storage.sh`). Grund: Git erlaubt keine Dateien über 100 MB.
 - Workflows: `daily.yml` (täglich), `backfill.yml` (einmalig, blockweise mit Zwischenspeichern), `train.yml` (monatlich),
-  `displays.yml` (alle 30 Minuten 06–22 UTC; Asset `displays.sqlite.gz`, ändert nie die Release-Beschreibung).
+  `displays.yml` (alle 30 Minuten 06–22 UTC; Asset `displays.sqlite.gz`, ändert nie die Release-Beschreibung),
+  `app.yml` (nach den beiden Läufen; GitHub Pages, Quelle „GitHub Actions“).
 
 ## Regeln
 
@@ -112,7 +118,8 @@ python -m unittest discover -s tests
       wöchentliche Claude-Aufgabe (Haiku über die API) ordnet neue Texte ein: Reprint-Ankündigungen für
       `reprint_numbers`, Ende von Promo-Ausgabezeiträumen für `distribution_ended`, neue Premium-Produkte mit
       Vorbestellstart.
-- [ ] Phase 5: Dashboard als statische Seite (Preisverlauf, Signale, Modellgüte über die Zeit).
+- [x] Phase 5 (Teil 1): Handy-App als PWA auf GitHub Pages mit Feed nach Priorität und Tabs je Kategorie.
+- [ ] Phase 5 (Teil 2): Preisverlauf als Diagramm je Karte, Modellgüte über die Zeit.
 - [ ] Später: Kalibrierung der Wahrscheinlichkeiten prüfen; zweites Modell für Verlustrisiko (−15 % in 30 Tagen).
 
 ## Bekannte Grenzen

@@ -155,6 +155,13 @@ def sync(conn: sqlite3.Connection, client, now: datetime | None = None, recheck_
     return SyncResult("new", day, products=len(products), prices=len(rows))
 
 
+def latest_day(conn: sqlite3.Connection) -> str | None:
+    """Day of the newest stored price guide."""
+    connect(conn)
+    created = _meta(conn, "cm_guide_created")
+    return guide_day(created) if created else None
+
+
 def is_eu_english_box(name: str, id_category: int | None) -> bool:
     return id_category == BOOSTER_BOX_CATEGORY and not NOT_EU_ENGLISH.search(name or "")
 

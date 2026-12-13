@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OP Sniper</title>
+<meta name="theme-color" content="#123A5C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="OP Sniper">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Barlow+Semi+Condensed:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sea: #E7EFF4; --paper: #FFFFFF; --ink: #14263D; --muted: #56677A; --line: #D3DEE6;
+  --navy: #123A5C; --navy-ink: #F3F7FA; --straw: #F2B705; --straw-ink: #3D2E00;
+  --red: #C62A2F; --red-soft: #FBE7E7; --kelp: #2E7D5B; --kelp-soft: #E2F2EA;
+  --slab: "Alfa Slab One", "Rockwell", Georgia, serif;
+  --body: "Barlow Semi Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --sea: #0C1A28; --paper: #13283C; --ink: #E4EDF5; --muted: #9DB0C3; --line: #22405A;
+          --navy: #0A2238; --red-soft: #3A1D22; --kelp-soft: #173528; }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--sea); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.4; }
+body { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+a { color: inherit; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--straw); outline-offset: 2px; }
+
+header { position: sticky; top: 0; z-index: 5; background: var(--navy); color: var(--navy-ink);
+         padding: calc(10px + env(safe-area-inset-top)) 18px 10px; border-bottom: 4px solid var(--straw); }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 760px; margin: 0 auto; }
+.brand { font-family: var(--slab); font-size: 24px; letter-spacing: .5px; }
+.fresh { font-size: 14px; opacity: .85; text-align: right; }
+.refresh { background: none; border: 1px solid rgba(255,255,255,.35); border-radius: 999px; padding: 4px 12px;
+           color: var(--navy-ink); cursor: pointer; font-size: 14px; }
+
+main { max-width: 760px; margin: 0 auto; padding: 14px 14px 24px; }
+.view { display: none; }
+.view.on { display: block; }
+
+.group { margin: 18px 0 8px; display: grid; grid-template-columns: 44px 1fr auto; align-items: center; column-gap: 12px; }
+.rank { width: 44px; height: 44px; border-radius: 50%; background: var(--straw); color: var(--straw-ink);
+        font-family: var(--slab); font-size: 22px; display: grid; place-items: center; }
+.rank.sell { background: var(--red); color: #fff; }
+.rank.calm { background: var(--line); color: var(--ink); }
+.group h2 { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.15; }
+.group p { margin: 1px 0 0; color: var(--muted); font-size: 15px; }
+.count { font-family: var(--slab); color: var(--muted); font-size: 18px; }
+
+.list { background: var(--paper); border-radius: 16px; overflow: hidden; border: 1px solid var(--line); }
+.row { border-top: 1px solid var(--line); }
+.row:first-child { border-top: 0; }
+.row-head { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 13px 16px; cursor: pointer; }
+.row-top { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: start; }
+.title { font-weight: 600; font-size: 17px; line-height: 1.25; word-break: break-word; }
+.price { font-family: var(--slab); font-size: 20px; white-space: nowrap; }
+.sub { color: var(--muted); font-size: 15px; margin-top: 3px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.chip { display: inline-block; border-radius: 6px; padding: 0 7px; font-size: 14px; font-weight: 600;
+        background: var(--sea); color: var(--ink); }
+.chip.straw { background: var(--straw); color: var(--straw-ink); }
+.chip.red { background: var(--red-soft); color: var(--red); }
+.chip.kelp { background: var(--kelp-soft); color: var(--kelp); }
+.stars { color: var(--straw); letter-spacing: 1px; }
+.more { display: none; padding: 0 16px 14px; font-size: 15px; }
+.row.open .more { display: block; }
+.more ul { margin: 0 0 8px; padding-left: 18px; }
+.more .warn { color: var(--red); }
+.links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.links a { text-decoration: none; border: 1.5px solid var(--navy); border-radius: 999px; padding: 5px 13px;
+           font-weight: 600; font-size: 15px; background: var(--paper); }
+@media (prefers-color-scheme: dark) { .links a { border-color: var(--muted); } }
+.up { color: var(--kelp); } .down { color: var(--red); }
+
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 6px 14px; margin-top: 8px; font-size: 15px; }
+.facts span { color: var(--muted); display: block; font-size: 13px; }
+
+.empty { background: var(--paper); border: 1px dashed var(--line); border-radius: 16px; padding: 18px; color: var(--muted); }
+.notice { background: var(--red-soft); color: var(--ink); border-radius: 12px; padding: 12px 14px; margin: 10px 0; font-size: 15px; }
+.filters { display: flex; gap: 8px; margin: 6px 0 4px; }
+.filters button { border: 1.5px solid var(--line); background: var(--paper); border-radius: 999px; padding: 5px 14px; cursor: pointer; }
+.filters button[aria-pressed="true"] { background: var(--navy); color: var(--navy-ink); border-color: var(--navy); }
+.plain { margin: 6px 2px 0; color: var(--muted); font-size: 15px; }
+
+nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: var(--paper); border-top: 1px solid var(--line);
+      padding-bottom: env(safe-area-inset-bottom); }
+nav .tabs { display: grid; grid-template-columns: repeat(5, 1fr); max-width: 760px; margin: 0 auto; }
+nav button { background: none; border: 0; padding: 9px 2px 10px; cursor: pointer; font-size: 13.5px; color: var(--muted);
+             display: flex; flex-direction: column; align-items: center; gap: 3px; }
+nav button svg { width: 24px; height: 24px; }
+nav button[aria-current="page"] { color: var(--ink); font-weight: 600; }
+nav button[aria-current="page"] svg { color: var(--navy); }
+@media (prefers-color-scheme: dark) { nav button[aria-current="page"] svg { color: var(--straw); } }
+.badge { font-family: var(--slab); font-size: 11px; background: var(--red); color: #fff; border-radius: 999px; padding: 0 5px;
+         position: relative; top: -2px; margin-left: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .row.open .more { animation: open .18s ease-out; }
+  @keyframes open { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand">OP Sniper</div>
+    <div class="fresh" id="fresh">Lade Daten …</div>
+    <button class="refresh" id="refresh" type="button">Neu laden</button>
+  </div>
+</header>
+
+<main>
+  <section class="view on" id="v-now" aria-label="Jetzt"></section>
+  <section class="view" id="v-prize" aria-label="Preiskarten"></section>
+  <section class="view" id="v-watch" aria-label="Watchlist"></section>
+  <section class="view" id="v-products" aria-label="Produkte"></section>
+  <section class="view" id="v-mine" aria-label="Käufe"></section>
+</main>
+
+<nav aria-label="Bereiche">
+  <div class="tabs">
+    <button type="button" data-view="v-now" aria-current="page">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+      <span>Jetzt<span class="badge" id="badge-now" hidden></span></span></button>
+    <button type="button" data-view="v-prize">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/></svg>
+      <span>Preiskarten</span></button>
+    <button type="button" data-view="v-watch">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>
+      <span>Watchlist</span></button>
+    <button type="button" data-view="v-products">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8l9-4 9 4-9 4z"/><path d="M3 8v8l9 4 9-4V8M12 12v8"/></svg>
+      <span>Produkte</span></button>
+    <button type="button" data-view="v-mine">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16v12H4z"/><path d="M8 7V5h8v2M4 12h16"/></svg>
+      <span>Käufe</span></button>
+  </div>
+</nav>
+
+<script>
+"use strict";
+var GROUP_INFO = {
+  0: { title: "Verkaufen prüfen", rule: "Eigene Karte im Preissprung oder verdoppelt", cls: "sell", mark: "!" },
+  1: { title: "Turnierkarten", rule: "Echte Knappheit, kein Nachdruck", mark: "1" },
+  2: { title: "Premium zum UVP", rule: "Neue Produkte nur zum Ladenpreis", mark: "2" },
+  3: { title: "Watchlist und Chase-Karten", rule: "Nur am oder unter deinem Zielpreis", mark: "3" },
+  5: { title: "Displays und Sealed", rule: "Nur unter dem Cardmarket-Preis", mark: "5" }
+};
+var state = { daily: null, displays: null, prizeFilter: "signal", errors: [] };
+var euro = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+var euro2 = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function money(v) { if (v === null || v === undefined) return "–"; return (Math.abs(v) < 100 ? euro2 : euro).format(v); }
+function pct(v, sign) { if (v === null || v === undefined) return "–"; var s = Math.round(v * 100); return (sign && s > 0 ? "+" : "") + s + " %"; }
+function dayText(iso) { if (!iso) return "–"; var d = new Date(iso.length === 10 ? iso + "T12:00:00" : iso);
+  return d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" }); }
+function fullDate(iso) { if (!iso) return "–"; return new Date(iso + "T12:00:00").toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }); }
+function timeText(iso) { if (!iso) return "–"; var d = new Date(iso);
+  return d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" }) + ", " + d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }); }
+function safeUrl(u) { return typeof u === "string" && /^https?:\/\//i.test(u) ? u : null; }
+
+function h(tag, attrs) {
+  var el = document.createElement(tag);
+  if (attrs) for (var k in attrs) {
+    if (attrs[k] === null || attrs[k] === undefined || attrs[k] === false) continue;
+    if (k === "class") el.className = attrs[k]; else if (k === "text") el.textContent = attrs[k]; else el.setAttribute(k, attrs[k]);
+  }
+  for (var i = 2; i < arguments.length; i++) {
+    var c = arguments[i];
+    if (c === null || c === undefined || c === false) continue;
+    if (Array.isArray(c)) c.forEach(function (x) { if (x) el.appendChild(typeof x === "string" ? document.createTextNode(x) : x); });
+    else el.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+  }
+  return el;
+}
+
+function linksEl(links) {
+  var box = h("div", { class: "links" });
+  Object.keys(links || {}).forEach(function (label) {
+    var url = safeUrl(links[label]);
+    if (url) box.appendChild(h("a", { href: url, target: "_blank", rel: "noopener", text: label }));
+  });
+  return box.childNodes.length ? box : null;
+}
+
+function row(opts) {
+  var more = h("div", { class: "more" },
+    opts.facts ? h("div", { class: "facts" }, opts.facts.map(function (f) { return h("div", null, h("span", { text: f[0] }), f[1]); })) : null,
+    opts.lines && opts.lines.length ? h("ul", null, opts.lines.map(function (t) { return h("li", { text: t }); })) : null,
+    opts.warnings && opts.warnings.length ? h("ul", { class: "warn" }, opts.warnings.map(function (t) { return h("li", { text: t }); })) : null,
+    linksEl(opts.links));
+  var head = h("button", { class: "row-head", type: "button", "aria-expanded": "false" },
+    h("div", { class: "row-top" }, h("div", { class: "title", text: opts.title }), h("div", { class: "price", text: opts.price || "" })),
+    opts.sub && opts.sub.length ? h("div", { class: "sub" }, opts.sub) : null);
+  var el = h("div", { class: "row" }, head, more);
+  if (!more.childNodes.length) head.removeAttribute("aria-expanded");
+  head.addEventListener("click", function () {
+    if (!more.childNodes.length) return;
+    var open = !el.classList.contains("open");
+    el.classList.toggle("open", open);
+    head.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  return el;
+}
+
+function groupHead(mark, title, rule, count, cls) {
+  return h("div", { class: "group" }, h("div", { class: "rank" + (cls ? " " + cls : ""), "aria-hidden": "true", text: mark }),
+    h("div", null, h("h2", { text: title }), rule ? h("p", { text: rule }) : null),
+    count !== undefined ? h("div", { class: "count", "aria-label": count + " Einträge", text: String(count) }) : null);
+}
+function list(rows) { return h("div", { class: "list" }, rows); }
+function empty(text) { return h("div", { class: "empty", text: text }); }
+function chip(text, cls) { return h("span", { class: "chip" + (cls ? " " + cls : ""), text: text }); }
+
+function renderNow() {
+  var v = document.getElementById("v-now"); v.textContent = "";
+  state.errors.forEach(function (t) { v.appendChild(h("div", { class: "notice", text: t })); });
+  var feed = [].concat((state.daily && state.daily.feed) || [], (state.displays && state.displays.feed) || []);
+  var badge = document.getElementById("badge-now");
+  badge.hidden = feed.length === 0; badge.textContent = String(feed.length);
+  if (!feed.length) {
+    v.appendChild(groupHead("✓", "Gerade keine Kaufchance", "Neue Treffer kommen auch per Telegram.", undefined, "calm"));
+    v.appendChild(empty("Schau in Preiskarten, Watchlist und Produkte, wie nah die Preise an deinen Grenzen sind."));
+    return;
+  }
+  [0, 1, 2, 3, 5].forEach(function (p) {
+    var items = feed.filter(function (e) { return e.prio === p; }).sort(function (a, b) { return b.strength - a.strength; });
+    if (!items.length) return;
+    var info = GROUP_INFO[p];
+    v.appendChild(groupHead(info.mark, info.title, info.rule, items.length, info.cls));
+    v.appendChild(list(items.map(function (e) {
+      return row({ title: e.title, price: money(e.price_eur),
+        sub: [e.badge ? chip(e.badge, p === 0 ? "red" : "straw") : null, h("span", { text: e.detail })],
+        lines: e.reasons, warnings: e.warnings, links: e.links });
+    })));
+  });
+}
+
+function renderPrize() {
+  var v = document.getElementById("v-prize"); v.textContent = "";
+  var cards = (state.daily && state.daily.prize_cards) || [];
+  v.appendChild(groupHead("1", "Turnier-Preiskarten", "Sterne nach Platzierung, Charakter und Nachschub", cards.length));
+  var filters = h("div", { class: "filters", role: "group", "aria-label": "Filter" });
+  [["signal", "Kaufsignal"], ["all", "Alle"]].forEach(function (f) {
+    var b = h("button", { type: "button", "aria-pressed": state.prizeFilter === f[0] ? "true" : "false", text: f[1] });
+    b.addEventListener("click", function () { state.prizeFilter = f[0]; renderPrize(); });
+    filters.appendChild(b);
+  });
+  v.appendChild(filters);
+  var shown = cards.filter(function (c) { return state.prizeFilter === "all" || c.signal; })
+    .sort(function (a, b) { return (b.signal - a.signal) || (b.stars - a.stars) || ((b.discount || 0) - (a.discount || 0)); });
+  if (!shown.length) { v.appendChild(empty(state.prizeFilter === "signal" ? "Gerade keine Preiskarte unter ihrer Kaufgrenze. Unter „Alle“ siehst du alle Karten." : "Noch keine Preiskarten-Daten.")); }
+  else v.appendChild(list(shown.map(function (c) {
+    return row({ title: c.name, price: money(c.market_eur),
+      sub: [h("span", { class: "stars", "aria-label": c.stars + " Sterne", text: "★".repeat(c.stars) }), h("span", { text: c.placement }), h("span", { text: c.phase }),
+            c.signal ? chip("Kaufsignal", "straw") : null,
+            c.discount !== null && c.discount !== undefined ? h("span", { class: c.discount > 0 ? "up" : "down", text: pct(-c.discount, true) + " zum Median" }) : null],
+      facts: [["30-Tage-Median", money(c.median30_eur)], ["7 Tage", pct(c.change7, true)], ["Event", c.event || "–"], ["Gelistet seit", c.weeks_listed !== null ? c.weeks_listed + " Wochen" : "–"]],
+      lines: [c.advice].concat(c.star_notes || []), links: c.links });
+  })));
+  var missing = (state.daily && state.daily.prize_unmatched) || [];
+  if (missing.length) { v.appendChild(h("div", { style: "height:14px" })); v.appendChild(list([row({ title: missing.length + " Katalogkarten nicht gefunden", price: "",
+    sub: [h("span", { text: "Antippen für die Liste. Die Namen schickst du Claude zum Korrigieren." })], lines: missing })])); }
+}
+
+function evalRow(e, withTarget) {
+  return row({ title: e.name, price: money(e.market_eur),
+    sub: [e.score !== undefined ? chip(e.score + " Punkte", e.target_hit ? "straw" : "") : null,
+          withTarget && e.target_eur ? h("span", { text: "Ziel " + money(e.target_eur) }) : null,
+          e.change7 !== null && e.change7 !== undefined ? h("span", { class: e.change7 >= 0 ? "up" : "down", text: pct(e.change7, true) + " in 7 Tagen" }) : null,
+          e.stop ? chip("Kaufstopp", "red") : null],
+    facts: [["30-Tage-Median", money(e.median30_eur)], ["Günstigstes", money(e.low_eur)], ["Set", e.set || "–"], ["KI", e.model_prob !== null && e.model_prob !== undefined ? pct(e.model_prob) : "–"]],
+    lines: e.reasons, warnings: e.warnings, links: e.links });
+}
+
+function renderWatch() {
+  var v = document.getElementById("v-watch"); v.textContent = "";
+  var d = state.daily || {};
+  var watch = (d.watch || []).slice().sort(function (a, b) { return b.score - a.score; });
+  v.appendChild(groupHead("3", "Deine Watchlist", "Kaufen nur am oder unter dem Zielpreis", watch.length));
+  v.appendChild(watch.length ? list(watch.map(function (e) { return evalRow(e, true); })) : empty("Noch keine Karten in watchlist.toml."));
+  if ((d.watch_unmatched || []).length) v.appendChild(h("p", { class: "plain", text: "Nicht gefunden in watchlist.toml: " + d.watch_unmatched.join(", ") }));
+  var scanner = d.scanner || [];
+  v.appendChild(groupHead("3", "Scanner", "Andere Karten mit hohem Kauf-Score", scanner.length));
+  v.appendChild(scanner.length ? list(scanner.map(function (e) { return evalRow(e, false); })) : empty("Heute keine Scanner-Funde."));
+  var spikes = d.spikes || [];
+  v.appendChild(groupHead("4", "Vorsicht: Preissprünge", "Nicht hinterherkaufen, Spitzen fallen oft zurück", spikes.length, "sell"));
+  v.appendChild(spikes.length ? list(spikes.map(function (e) { return evalRow(e, false); })) : empty("Keine auffälligen Sprünge."));
+}
+
+function renderProducts() {
+  var v = document.getElementById("v-products"); v.textContent = "";
+  var d = state.daily || {}, s = state.displays || {};
+  var cols = (d.collections || []).slice().sort(function (a, b) { return (b.is_new - a.is_new) || ((b.ratio || 0) - (a.ratio || 0)); });
+  v.appendChild(groupHead("2", "Premium-Produkte", "Inhaltswert gegen Ladenpreis", cols.length));
+  v.appendChild(cols.length ? list(cols.map(function (c) {
+    return row({ title: c.label, price: money(c.value_eur),
+      sub: [c.is_new ? chip("Neu", "straw") : null, c.ratio ? h("span", { text: (c.ratio.toFixed(1).replace(".", ",")) + "-facher UVP" }) : h("span", { text: "UVP unbekannt" }), h("span", { text: c.cards + (c.cards === 1 ? " Karte" : " Karten") })],
+      facts: [["Inhaltswert", money(c.value_eur)], ["UVP", money(c.msrp_eur)], ["Erstmals gesehen", dayText(c.first_seen)]] });
+  })) : empty("Noch keine Produktdaten."));
+
+  var ds = s.displays || [];
+  v.appendChild(groupHead("5", "Deine Displays", "Kaufgrenze liegt unter dem Cardmarket-Preis", ds.length));
+  v.appendChild(ds.length ? list(ds.map(function (x) {
+    var gap = x.ebay_median_eur && x.cm_trend_eur ? x.ebay_median_eur - x.cm_trend_eur : null;
+    return row({ title: x.name, price: x.limit_eur ? money(x.limit_eur) : "–",
+      sub: [h("span", { text: "Cardmarket " + money(x.cm_trend_eur) }),
+            x.ebay_median_eur ? h("span", { text: "eBay " + money(x.ebay_median_eur) }) : h("span", { text: "eBay noch nicht verbunden" }),
+            gap !== null ? h("span", { class: gap > 0 ? "down" : "up", text: (gap > 0 ? "eBay +" : "eBay −") + money(Math.abs(gap)) }) : null],
+      facts: [["Kaufgrenze", money(x.limit_eur)], ["Cardmarket günstigst", money(x.cm_low_eur)], ["eBay günstigst", money(x.ebay_cheapest_eur)], ["eBay-Angebote", x.ebay_listings === null ? "–" : String(x.ebay_listings)]],
+      lines: x.note ? [x.note] : [] });
+  })) : empty("Noch keine Display-Daten. Starte unter Actions den Display-Sniper."));
+
+  var hits = s.hits || [];
+  if (hits.length) {
+    v.appendChild(groupHead("5", "eBay-Treffer", "Gemeldet in den letzten 7 Tagen", hits.length));
+    v.appendChild(list(hits.map(function (x) {
+      return row({ title: x.title, price: money(x.total_eur),
+        sub: [chip(x.display), h("span", { text: { fixed: "Sofort-Kaufen", auction: "Auktion", offer: "Preisvorschlag" }[x.kind] || x.kind }), h("span", { text: "gemeldet " + timeText(x.seen) })],
+        lines: [x.reason], warnings: x.warnings, links: { "Zum Angebot": x.url } });
+    })));
+  }
+
+  var boxes = (s.boxes || []).slice().sort(function (a, b) { return (b.gap || -1) - (a.gap || -1); });
+  v.appendChild(groupHead("5", "Alle englischen Displays", "Cardmarket, Stand " + dayText(s.guide_day) + ", ohne Versand", boxes.length));
+  v.appendChild(boxes.length ? list(boxes.map(function (b) {
+    return row({ title: b.name, price: money(b.low_eur),
+      sub: [h("span", { text: "Trend " + money(b.trend_eur) }), b.gap !== null && b.gap !== undefined ? h("span", { class: b.gap > 0 ? "up" : "down", text: pct(-b.gap, true) + " zum Trend" }) : null, b.deal ? chip("Unter Trend", "straw") : null],
+      links: { "Cardmarket": b.link } });
+  })) : empty("Die Cardmarket-Liste wird beim nächsten Lauf des Display-Sniper geladen."));
+
+  var sealed = (d.sealed || []).slice().sort(function (a, b) { return (b.signal - a.signal) || ((b.discount30 || 0) - (a.discount30 || 0)); });
+  v.appendChild(groupHead("5", "Sealed-Produkte", "US-Preise, Kaufsignal erst nach dem Release-Dip", sealed.length));
+  v.appendChild(sealed.length ? list(sealed.map(function (x) {
+    return row({ title: x.name, price: money(x.market_eur),
+      sub: [x.signal ? chip("Kaufsignal", "straw") : null, x.is_new ? chip("Neu") : null, h("span", { text: pct(x.change_since_start, true) + " seit Start" })],
+      facts: [["Startpreis", money(x.first_price_eur)], ["Gelistet", x.weeks_listed + " Wochen"], ["Set", x.set || "–"]],
+      lines: [x.advice] });
+  })) : empty("Noch keine Sealed-Daten."));
+}
+
+function renderMine() {
+  var v = document.getElementById("v-mine"); v.textContent = "";
+  var d = state.daily || {};
+  var mine = d.purchases || [];
+  var paid = mine.reduce(function (s, p) { return s + (p.paid_eur || 0); }, 0);
+  var value = mine.reduce(function (s, p) { return s + (p.value_eur || 0); }, 0);
+  v.appendChild(groupHead("€", "Deine Käufe", mine.length ? "Bezahlt " + money(paid) + ", heute " + money(value) : "Trag Käufe in purchases.toml ein", mine.length, "calm"));
+  v.appendChild(mine.length ? list(mine.map(function (p) {
+    return row({ title: p.name, price: money(p.value_eur),
+      sub: [p.change !== null && p.change !== undefined ? h("span", { class: p.change >= 0 ? "up" : "down", text: pct(p.change, true) }) : null,
+            p.sell_signal ? chip("Verkaufen prüfen", "red") : null, h("span", { text: "Haltefrist endet " + fullDate(p.one_year_on) })],
+      facts: [["Bezahlt", money(p.paid_eur)], ["Gekauft am", dayText(p.bought_on)], ["Gehalten", p.held_days + " Tage"]],
+      lines: [p.sell_advice, p.note].filter(Boolean) });
+  })) : empty("Noch keine Käufe eingetragen."));
+
+  var stats = d.stats || [];
+  var names = { prize: "Preiskarten", watch: "Watchlist", scanner: "Scanner", sealed: "Sealed" };
+  v.appendChild(groupHead("✓", "Erfolgskontrolle", "Wie sich gemeldete Karten seitdem entwickelt haben", undefined, "calm"));
+  var withData = stats.filter(function (s) { return s.count > 0; });
+  v.appendChild(withData.length ? list(withData.map(function (s) {
+    return row({ title: (names[s.kind] || s.kind) + " nach " + s.horizon_days + " Tagen", price: pct(s.avg_return, true),
+      sub: [h("span", { text: s.count + " Alerts" }), h("span", { text: pct(s.share_up) + " gestiegen" })] });
+  })) : empty("Noch zu früh: Die Auswertung beginnt 30 Tage nach den ersten Alerts."));
+
+  var m = d.model || {};
+  v.appendChild(groupHead("i", "System", null, undefined, "calm"));
+  v.appendChild(list([row({ title: "Datenstand", price: "",
+      sub: [h("span", { text: "Kartenpreise vom " + dayText(d.day) }), h("span", { text: "Displays " + timeText(state.displays && state.displays.generated_at) }),
+            h("span", { text: d.usd_to_eur ? "1 $ = " + d.usd_to_eur.toFixed(3).replace(".", ",") + " €" : "" })] }),
+    row({ title: "KI-Modell", price: m.active ? "aktiv" : "aus",
+      sub: m.active ? [h("span", { text: "trainiert am " + dayText(m.trained_at) }), h("span", { text: pct(m.top10_hit_rate) + " Treffer bei den stärksten Signalen (alle Karten " + pct(m.base_rate) + ")" })]
+                    : [h("span", { text: "Startet nach Archiv-Import und erstem Training." })] })]));
+}
+
+function renderAll() {
+  renderNow(); renderPrize(); renderWatch(); renderProducts(); renderMine();
+  var d = state.daily, s = state.displays;
+  var fresh = document.getElementById("fresh"); fresh.textContent = "";
+  fresh.appendChild(h("div", { text: "Karten " + (d ? dayText(d.day) : "–") }));
+  fresh.appendChild(h("div", { text: "Displays " + (s ? timeText(s.generated_at).split(", ")[1] || "–" : "–") }));
+}
+
+function load() {
+  state.errors = [];
+  document.getElementById("fresh").textContent = "Lade Daten …";
+  function get(name) {
+    return fetch("data/" + name + "?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .catch(function () { return null; });
+  }
+  return Promise.all([get("daily.json"), get("displays.json")]).then(function (res) {
+    state.daily = res[0]; state.displays = res[1];
+    if (!res[0]) state.errors.push("Noch keine Kartendaten. Starte auf GitHub unter Actions den „Täglichen Sniper-Lauf“.");
+    if (!res[1]) state.errors.push("Noch keine Display-Daten. Starte auf GitHub unter Actions den „Display-Sniper“.");
+    renderAll();
+  });
+}
+
+document.querySelectorAll("nav button").forEach(function (b) {
+  b.addEventListener("click", function () {
+    document.querySelectorAll("nav button").forEach(function (x) { x.removeAttribute("aria-current"); });
+    b.setAttribute("aria-current", "page");
+    document.querySelectorAll(".view").forEach(function (x) { x.classList.toggle("on", x.id === b.dataset.view); });
+    window.scrollTo(0, 0);
+  });
+});
+document.getElementById("refresh").addEventListener("click", load);
+document.addEventListener("visibilitychange", function () { if (!document.hidden) load(); });
+load();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
+</script>
+</body>
+</html>

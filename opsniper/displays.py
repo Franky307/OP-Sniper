@@ -13,12 +13,13 @@ and offers so cheap that fraud is likely.
 """
 from __future__ import annotations
 
+import json
 import re
 import sqlite3
 import statistics
 import tomllib
 from dataclasses import dataclass, field, fields
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable
 
@@ -38,6 +39,9 @@ LANGUAGE_RE = re.compile(r"\b(englisch|english|eng|en)\b", re.IGNORECASE)
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS ebay_seen (item_id TEXT PRIMARY KEY, search TEXT, first_seen TEXT, total REAL);
 CREATE TABLE IF NOT EXISTS ebay_alerts (item_id TEXT, kind TEXT, day TEXT, PRIMARY KEY (item_id, kind));
+CREATE TABLE IF NOT EXISTS ebay_hits (item_id TEXT, kind TEXT, search TEXT, title TEXT, url TEXT, total REAL,
+                                      line REAL, reason TEXT, warnings TEXT, seen TEXT, ends TEXT,
+                                      PRIMARY KEY (item_id, kind));
 CREATE TABLE IF NOT EXISTS ebay_medians (day TEXT, search TEXT, median REAL, listings INTEGER,
                                          PRIMARY KEY (day, search));
 """
@@ -332,4 +336,18 @@ def run(conn: sqlite3.Connection, settings: DisplaySettings, searches: list[Disp
 def remember(conn: sqlite3.Connection, hit: DisplayHit, day: str) -> None:
     conn.execute("INSERT OR REPLACE INTO ebay_alerts (item_id, kind, day) VALUES (?, ?, ?)",
                  (hit.listing.item_id, hit.kind, day))
+    conn.commit()
+
+
+def store_hit(conn: sqlite3.Connection, hit: DisplayHit, now: datetime) -> None:
+    """Keep a hit for the phone app: listing data only (title, link, price), never seller data."""
+    listing = hit.listing
+    conn.execute(
+        "INSERT OR REPLACE INTO ebay_hits (item_id, kind, search, title, url, total, line, reason, warnings, seen, ends) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (listing.item_id, hit.kind, hit.search.name, listing.title, listing.url, listing.total_eur, hit.line,
+         hit.reason, json.dumps(hit.warnings, ensure_ascii=False), now.isoformat(timespec="seconds"),
+         listing.end.isoformat(timespec="seconds") if listing.end else None))
+    cutoff = (now - timedelta(days=30)).isoformat(timespec="seconds")
+    conn.execute("DELETE FROM ebay_hits WHERE seen < ?", (cutoff,))
     conn.commit()

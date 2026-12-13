@@ -132,6 +132,28 @@ gh release download data --pattern opsniper.sqlite.gz --dir data && gunzip -f da
 python -m opsniper search "Shanks"
 ```
 
+## Handy-App
+
+Die App ist eine Webseite, die du wie eine App auf den Startbildschirm legst. Sie wird nach jedem täglichen Lauf und jedem Lauf des Display-Sniper neu gebaut und zeigt:
+
+- **Jetzt:** alle aktuellen Chancen, sortiert nach Priorität: Verkaufen prüfen, Turnierkarten, Premium zum UVP, Watchlist und Chase-Karten, Displays und Sealed.
+- **Preiskarten:** Sterne, Phase und Kaufsignal aller Turnier-Preiskarten.
+- **Watchlist:** deine Karten mit Zielpreis, Scanner-Funde und Preissprünge (nicht hinterherkaufen).
+- **Produkte:** Premium-Produkte gegen UVP, deine Displays mit Kaufgrenze, eBay-Treffer, alle englischen Displays auf Cardmarket, Sealed-Produkte.
+- **Käufe:** deine Käufe mit Wert und Haltefrist, Erfolgskontrolle, Datenstand und KI-Modell.
+
+Antippen klappt Details und Links auf.
+
+### Einrichten (einmalig)
+
+1. Im Repository **Settings → Pages**, unter „Build and deployment“ bei **Source** „GitHub Actions“ wählen.
+2. **Actions → App aktualisieren → Run workflow**. Danach steht unter Settings → Pages die Adresse, z. B. `https://<dein-name>.github.io/OP-Sniper/`.
+3. Die Adresse auf dem Handy öffnen:
+   - **iPhone (Safari):** Teilen → „Zum Home-Bildschirm“.
+   - **Android (Chrome):** Menü (drei Punkte) → „App installieren“ oder „Zum Startbildschirm hinzufügen“.
+
+Die App lädt beim Öffnen die neuesten Daten und zeigt ohne Netz den letzten Stand. Bei einem öffentlichen Repository ist auch die App-Seite öffentlich, also auch Watchlist und Käufe.
+
 ## Display-Sniper (Cardmarket und eBay)
 
 Englische Booster-Displays gibt es selten günstig, und eBay liegt meist 50 bis 100 Euro über Cardmarket. Deshalb ist **Cardmarket die Preisreferenz**. Cardmarket veröffentlicht jeden Morgen eine Preisliste für alle One-Piece-Produkte als frei zugängliche Datei (günstigstes Angebot und Trend). Die App lädt sie einmal am Tag. Dafür brauchst du kein Konto, und es wird nichts gescrapt.

@@ -35,7 +35,7 @@ case "${1:-}" in
       gh release create "$TAG" --title "Sniper-Daten" --notes "Wird automatisch aktualisiert." --latest=false
     fi
     files=(/tmp/opsniper.sqlite.gz)
-    for f in models/model.pkl models/model.json; do
+    for f in models/model.pkl models/model.json reports/app-daily.json; do
       if [ -f "$f" ]; then files+=("$f"); fi
     done
     gh release upload "$TAG" "${files[@]}" --clobber
@@ -51,14 +51,16 @@ case "${1:-}" in
     ;;
   save-displays)
     if [ ! -f data/displays.sqlite ]; then
-      echo "Keine Display-Datenbank zum Speichern (eBay-Zugang noch nicht eingerichtet?)."
+      echo "Keine Display-Datenbank zum Speichern."
       exit 0
     fi
     gzip -c -9 data/displays.sqlite > /tmp/displays.sqlite.gz
     if ! gh release view "$TAG" > /dev/null 2>&1; then
       gh release create "$TAG" --title "Sniper-Daten" --notes "Wird automatisch aktualisiert." --latest=false
     fi
-    gh release upload "$TAG" /tmp/displays.sqlite.gz --clobber
+    files=(/tmp/displays.sqlite.gz)
+    if [ -f data/app-displays.json ]; then files+=(data/app-displays.json); fi
+    gh release upload "$TAG" "${files[@]}" --clobber
     ;;
   *)
     echo "Aufruf: scripts/storage.sh restore|save|restore-displays|save-displays" >&2

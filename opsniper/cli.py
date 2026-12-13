@@ -9,7 +9,7 @@ import zlib
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from . import archive, backtest, cardmarket, db, displays, ebay, engine, features, ingest, notify, outcomes, prize, products, report
+from . import appdata, archive, backtest, cardmarket, db, displays, ebay, engine, features, ingest, notify, outcomes, prize, products, report
 from . import model as model_lib
 from .config import load_purchases, load_settings, load_watchlist
 from .fmt import eur, pct, usd
@@ -60,6 +60,10 @@ def _analyse_and_report(args, conn, settings, watchlist, purchases, refresh_rate
                         (collections, sealed, summary))
     print(f"Bericht: {path} ({len(prize_cards)} Preiskarten, {sum(c.buy_signal for c in prize_cards)} Kaufsignale, "
           f"{len(collections)} Produkte, {len(sealed)} Sealed)")
+    app_path = appdata.write(Path(args.reports) / "app-daily.json",
+                             appdata.daily_payload(analysis, stats, bought, prize_cards, unmatched, collections,
+                                                   sealed, summary, settings))
+    print(f"App-Daten: {app_path}")
     analysis.extra = {
         "prize_cards": prize_cards if prize_settings.alerts else [],
         "purchases": bought,
@@ -320,6 +324,12 @@ def cmd_displays(args) -> int:
         table.append(f"| {item.search.name} | {median} | {trend} | {diff} | {low} | {line} |")
     if stats:
         _summary(table)
+
+    for hit in hits:
+        displays.store_hit(conn, hit, now)
+    app_path = appdata.write(Path(args.displays_db).parent / "app-displays.json",
+                             appdata.displays_payload(conn, settings, stats, refs, now=now))
+    print(f"App-Daten: {app_path}")
 
     messages += [notify.display_alert_text(hit) for hit in hits]
     results = notify.deliver(messages)
