@@ -177,3 +177,22 @@ class FindBoxTests(unittest.TestCase):
         self.assertEqual(cardmarket.find_box(conn, "The Dominance of God")["name"], "The Dominance of God Booster Box")
         self.assertEqual(cardmarket.find_box(conn, "Time of Battle")["name"], "The Time of Battle Booster Box")
         self.assertIsNone(cardmarket.find_box(conn, "Come In, World"))  # not listed yet
+
+    def test_find_box_keeps_volumes_apart(self):
+        conn = displays.connect(":memory:")
+        self.addCleanup(conn.close)
+        catalog = dict(CATALOG, products=CATALOG["products"] + [
+            {"idProduct": 800001, "name": "One Piece Card The Best Booster Box", "idCategory": 1624,
+             "categoryName": "One Piece Booster Boxes", "idExpansion": 6001, "dateAdded": "2024-11-08 10:00:00"},
+            {"idProduct": 800002, "name": "One Piece Card The Best Vol. 2 Booster Box", "idCategory": 1624,
+             "categoryName": "One Piece Booster Boxes", "idExpansion": 6002, "dateAdded": "2025-11-07 10:00:00"},
+            {"idProduct": 800003, "name": "Anime 25th Collection Booster Box", "idCategory": 1624,
+             "categoryName": "One Piece Booster Boxes", "idExpansion": 6003, "dateAdded": "2025-05-09 10:00:00"},
+        ])
+        client = FakeCardmarket()
+        client.products = lambda: catalog
+        cardmarket.sync(conn, client, now=NOW)
+        self.assertEqual(cardmarket.find_box(conn, "One Piece Card The Best")["id_product"], 800001)
+        self.assertEqual(cardmarket.find_box(conn, "One Piece Card The Best Vol. 1")["id_product"], 800001)
+        self.assertEqual(cardmarket.find_box(conn, "The Best Vol. 2")["id_product"], 800002)
+        self.assertEqual(cardmarket.find_box(conn, "Anime 25th Collection")["id_product"], 800003)

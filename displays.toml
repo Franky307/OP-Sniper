@@ -73,6 +73,23 @@ name = "OP-18 The Dominance of God"
 query = "One Piece (\"Dominance of God\",OP18,OP-18) (Display,Box)"
 set_name = "The Dominance of God"
 
+[[display]]
+name = "EB-02 Anime 25th Collection"
+query = "One Piece (\"Anime 25th\",EB02,EB-02) (Display,Box)"
+set_name = "Anime 25th Collection"
+
+# PRB-01 "One Piece Card The Best" (Vol. 1). Vol. 2 (PRB-02) ist ausgeschlossen: Die Suche verlangt den
+# Set-Namen oder Code im Titel und dazu Display/Box. Auf Cardmarket zählt ein Name ohne "Vol." als Vol. 1.
+[[display]]
+name = "PRB-01 The Best Vol. 1"
+query = "One Piece (\"The Best\",PRB01,PRB-01) (Display,Box)"
+set_name = "The Best"
+must_contain = ["prb-01", "prb01", "prb 01", "card the best", "the best vol. 1", "the best vol 1"]
+must_contain_also = ["display", "booster box", "box"]
+exclude = ["vol. 2", "vol 2", "vol.2", "volume 2", "prb-02", "prb02", "prb 02"]
+expected_packs = 0
+note = "Premium Booster, Vol. 2 (PRB-02) ausgeschlossen"
+
 # Neue Sets: werden automatisch mit Cardmarket verknüpft, sobald dort gelistet. Bis dahin zeigt die App
 # die günstigsten eBay-Angebote (Vorverkauf).
 [[display]]

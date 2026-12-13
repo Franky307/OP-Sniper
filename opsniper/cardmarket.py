@@ -231,15 +231,30 @@ def is_eu_english_box(name: str, id_category: int | None) -> bool:
     return id_category == BOOSTER_BOX_CATEGORY and not NOT_EU_ENGLISH.search(name or "")
 
 
+def _name_words(text: str) -> set[str]:
+    """Lower-case words; "Vol. 2" becomes "vol2" so volumes can be compared."""
+    text = re.sub(r"\bvol(?:ume)?\.?\s*(\d+)", r"vol\1", (text or "").lower())
+    return set(re.findall(r"[a-z0-9']+", text))
+
+
+def _volume(words: set[str]) -> set[str]:
+    """Volume markers of a name; no marker counts as volume 1 ("The Best" = "The Best Vol. 1")."""
+    return {w for w in words if re.fullmatch(r"vol\d+", w)} or {"vol1"}
+
+
 def find_box(conn: sqlite3.Connection, set_name: str) -> sqlite3.Row | None:
-    """English booster box of a set by its name ("Emperors in the New World"), newest first."""
+    """English booster box of a set by its name ("Emperors in the New World"), newest first.
+    The volume has to match, so "The Best" does not pick "The Best Vol. 2"."""
     connect(conn)
     stop = {"the", "of", "a", "booster", "box"}
-    words = {w for w in re.findall(r"[a-z0-9']+", set_name.lower()) if w not in stop}
+    all_words = _name_words(set_name) - stop
+    volume = _volume(all_words)
+    words = all_words - volume
     for row in conn.execute("SELECT * FROM cm_products WHERE id_category = ? ORDER BY date_added DESC",
                             (BOOSTER_BOX_CATEGORY,)):
-        name_words = set(re.findall(r"[a-z0-9']+", (row["name"] or "").lower()))
-        if words and is_eu_english_box(row["name"], row["id_category"]) and words <= name_words:
+        name_words = _name_words(row["name"])
+        if (words and is_eu_english_box(row["name"], row["id_category"]) and words <= name_words
+                and _volume(name_words) == volume):
             return row
     return None
 
