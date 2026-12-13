@@ -41,6 +41,7 @@ class WatchItem:
     distribution_ended: bool = False
     reprint: bool = False
     note: str = ""
+    source: str = ""  # "app": added in the phone app (wishlist.json)
 
     def matches(self, product: dict) -> bool:
         """True if a product row (dict with product_id, number, name) is this watch item."""

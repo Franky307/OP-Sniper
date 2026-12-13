@@ -30,7 +30,7 @@
 html, body { margin: 0; background: var(--sea); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.4; }
 body { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
 a { color: inherit; }
-button { font: inherit; color: inherit; }
+button, input { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--straw); outline-offset: 2px; }
 
 header { position: sticky; top: 0; z-index: 5; background: var(--navy); color: var(--navy-ink);
@@ -68,24 +68,28 @@ main { max-width: 760px; margin: 0 auto; padding: 14px 14px 24px; }
 .chip.buy { background: var(--kelp); color: #fff; }
 .chip.wait { background: var(--sea); color: var(--muted); }
 .chip.skip { background: var(--red-soft); color: var(--red); }
-.when { font-family: var(--slab); font-size: 15px; }
+.when { font-size: 14px; font-weight: 600; color: var(--navy); border: 1.5px solid var(--line); border-radius: 6px; padding: 0 6px; }
+@media (prefers-color-scheme: dark) { .when { color: var(--straw); } }
 .pos { display: inline-grid; place-items: center; min-width: 26px; height: 26px; border-radius: 50%; margin-right: 8px;
        background: var(--navy); color: var(--navy-ink); font-family: var(--slab); font-size: 14px; vertical-align: 2px; }
 .pos.top { background: var(--straw); color: var(--straw-ink); }
 .label { font-size: 13.5px; font-weight: 600; color: var(--muted); }
 .title { font-weight: 600; font-size: 17px; line-height: 1.25; word-break: break-word; }
 .price { font-family: var(--slab); font-size: 20px; white-space: nowrap; }
-.sub { color: var(--muted); font-size: 15px; margin-top: 3px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.sub { color: var(--muted); font-size: 15px; margin-top: 3px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
 .chip { display: inline-block; border-radius: 6px; padding: 0 7px; font-size: 14px; font-weight: 600;
         background: var(--sea); color: var(--ink); }
 .chip.straw { background: var(--straw); color: var(--straw-ink); }
 .chip.red { background: var(--red-soft); color: var(--red); }
 .chip.kelp { background: var(--kelp-soft); color: var(--kelp); }
+.chip.navy { background: var(--navy); color: var(--navy-ink); }
 .stars { color: var(--straw); letter-spacing: 1px; }
 .more { display: none; padding: 0 16px 14px; font-size: 15px; }
 .row.open .more { display: block; }
 .more ul { margin: 0 0 8px; padding-left: 18px; }
 .more .warn { color: var(--red); }
+.more .why { margin: 8px 0; padding: 9px 12px; border-left: 4px solid var(--straw); background: var(--sea); border-radius: 0 10px 10px 0; }
+.more .why b { font-family: var(--slab); font-weight: 400; }
 .links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .links a { text-decoration: none; border: 1.5px solid var(--navy); border-radius: 999px; padding: 5px 13px;
            font-weight: 600; font-size: 15px; background: var(--paper); }
@@ -97,16 +101,46 @@ main { max-width: 760px; margin: 0 auto; padding: 14px 14px 24px; }
 
 .empty { background: var(--paper); border: 1px dashed var(--line); border-radius: 16px; padding: 18px; color: var(--muted); }
 .notice { background: var(--red-soft); color: var(--ink); border-radius: 12px; padding: 12px 14px; margin: 10px 0; font-size: 15px; }
-.filters { display: flex; gap: 8px; margin: 6px 0 4px; }
-.filters button { border: 1.5px solid var(--line); background: var(--paper); border-radius: 999px; padding: 5px 14px; cursor: pointer; }
+.filters { display: flex; gap: 8px; margin: 6px -14px 8px; padding: 0 14px 4px; overflow-x: auto; scrollbar-width: none; }
+.filters::-webkit-scrollbar { display: none; }
+.filters button { flex: none; border: 1.5px solid var(--line); background: var(--paper); border-radius: 999px; padding: 5px 14px; cursor: pointer; white-space: nowrap; }
 .filters button[aria-pressed="true"] { background: var(--navy); color: var(--navy-ink); border-color: var(--navy); }
 .plain { margin: 6px 2px 0; color: var(--muted); font-size: 15px; }
+.tally { margin: 2px 2px 8px; color: var(--muted); font-size: 15px; }
+.tally b { color: var(--kelp); }
+
+/* moving a card between the lists */
+.seg { display: inline-flex; border: 1.5px solid var(--navy); border-radius: 999px; overflow: hidden; }
+@media (prefers-color-scheme: dark) { .seg { border-color: var(--muted); } }
+.seg button { border: 0; background: var(--paper); padding: 6px 13px; font-weight: 600; font-size: 15px; cursor: pointer; }
+.seg button + button { border-left: 1.5px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--navy); color: var(--navy-ink); }
+.seg button.drop { color: var(--red); font-weight: 400; }
+.acts { padding: 0 16px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.more .acts { padding: 10px 0 0; }
+.acts .why-note { font-size: 14px; color: var(--muted); }
+
+.searchbox { position: sticky; top: calc(62px + env(safe-area-inset-top)); z-index: 4; background: var(--sea); padding: 6px 0 8px; }
+.searchbox input { width: 100%; border: 2px solid var(--navy); border-radius: 14px; padding: 12px 14px; font-size: 18px;
+                   background: var(--paper); -webkit-appearance: none; appearance: none; }
+@media (prefers-color-scheme: dark) { .searchbox input { border-color: var(--muted); } }
+.syncline { font-size: 14px; color: var(--muted); margin: 6px 2px 0; display: flex; gap: 8px; align-items: center; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex: none; }
+.dot.ok { background: var(--kelp); } .dot.busy { background: var(--straw); } .dot.err { background: var(--red); }
+.morebtn { display: block; width: 100%; margin: 10px 0 0; border: 1.5px dashed var(--line); background: var(--paper);
+           border-radius: 12px; padding: 10px; cursor: pointer; font-weight: 600; }
+.form { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; font-size: 15px; }
+.form input { width: 100%; border: 1.5px solid var(--line); border-radius: 10px; padding: 9px 11px; margin: 6px 0 10px; background: var(--sea); }
+.form .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.form button { border: 1.5px solid var(--navy); background: var(--navy); color: var(--navy-ink); border-radius: 999px; padding: 6px 15px; font-weight: 600; cursor: pointer; }
+.form button.ghost { background: var(--paper); color: var(--ink); }
+.form ol { margin: 6px 0 10px; padding-left: 20px; }
 
 nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: var(--paper); border-top: 1px solid var(--line);
       padding-bottom: env(safe-area-inset-bottom); }
 nav .tabs { display: grid; grid-template-columns: repeat(5, 1fr); max-width: 760px; margin: 0 auto; }
-nav button { background: none; border: 0; padding: 9px 2px 10px; cursor: pointer; font-size: 13.5px; color: var(--muted);
-             display: flex; flex-direction: column; align-items: center; gap: 3px; }
+nav button { background: none; border: 0; padding: 9px 0 10px; cursor: pointer; font-size: 13px; color: var(--muted);
+             display: flex; flex-direction: column; align-items: center; gap: 3px; white-space: nowrap; letter-spacing: -.1px; }
 nav button svg { width: 24px; height: 24px; }
 nav button[aria-current="page"] { color: var(--ink); font-weight: 600; }
 nav button[aria-current="page"] svg { color: var(--navy); }
@@ -130,10 +164,16 @@ nav button[aria-current="page"] svg { color: var(--navy); }
 
 <main>
   <section class="view on" id="v-now" aria-label="Jetzt"></section>
-  <section class="view" id="v-prize" aria-label="Karten"></section>
-  <section class="view" id="v-watch" aria-label="Watchlist"></section>
-  <section class="view" id="v-products" aria-label="Produkte"></section>
-  <section class="view" id="v-mine" aria-label="Käufe"></section>
+  <section class="view" id="v-must" aria-label="Must-have"></section>
+  <section class="view" id="v-nice" aria-label="Nice-to-have"></section>
+  <section class="view" id="v-search" aria-label="Suche">
+    <div class="searchbox">
+      <input id="q" type="search" placeholder="Name oder Code, z. B. Shanks Manga oder OP05-119" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Karte suchen">
+      <div class="syncline" id="syncline"></div>
+    </div>
+    <div id="results"></div>
+  </section>
+  <section class="view" id="v-more" aria-label="Mehr"></section>
 </main>
 
 <nav aria-label="Bereiche">
@@ -141,35 +181,33 @@ nav button[aria-current="page"] svg { color: var(--navy); }
     <button type="button" data-view="v-now" aria-current="page">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
       <span>Jetzt<span class="badge" id="badge-now" hidden></span></span></button>
-    <button type="button" data-view="v-prize">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/></svg>
-      <span>Karten</span></button>
-    <button type="button" data-view="v-watch">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>
-      <span>Watchlist</span></button>
-    <button type="button" data-view="v-products">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8l9-4 9 4-9 4z"/><path d="M3 8v8l9 4 9-4V8M12 12v8"/></svg>
-      <span>Produkte</span></button>
-    <button type="button" data-view="v-mine">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16v12H4z"/><path d="M8 7V5h8v2M4 12h16"/></svg>
-      <span>Käufe</span></button>
+    <button type="button" data-view="v-must">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>
+      <span>Must-have</span></button>
+    <button type="button" data-view="v-nice">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
+      <span>Nice-to-have</span></button>
+    <button type="button" data-view="v-search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>
+      <span>Suche</span></button>
+    <button type="button" data-view="v-more">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
+      <span>Mehr</span></button>
   </div>
 </nav>
 
 <script>
 "use strict";
-var GROUP_INFO = {
-  0: { title: "Verkaufen prüfen", rule: "Eigene Karte im Preissprung oder verdoppelt", cls: "sell", mark: "!" },
-  1: { title: "Turnierkarten", rule: "Echte Knappheit, kein Nachdruck", mark: "1" },
-  2: { title: "Premium zum UVP", rule: "Neue Produkte nur zum Ladenpreis", mark: "2" },
-  3: { title: "Watchlist und Chase-Karten", rule: "Nur am oder unter deinem Zielpreis", mark: "3" },
-  5: { title: "Displays und Sealed", rule: "Nur unter dem Cardmarket-Preis", mark: "5" }
-};
-var state = { daily: null, displays: null, releases: null, prizeFilter: "must", errors: [] };
+var WISH_KEY = "opsniper.wish.v1", TOKEN_KEY = "opsniper.github.token";
+var PAGE = 60;
+var state = { daily: null, displays: null, releases: null, cards: null, cardsLoading: false, cardsFailed: false,
+              wishFile: null, errors: [], mustFilter: "all", niceFilter: "all", moreTab: "releases",
+              shown: { must: PAGE, nice: PAGE }, query: "", sync: { status: "local", text: "" } };
+var wish = loadWish();
 var euro = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 var euro2 = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-function money(v) { if (v === null || v === undefined) return "–"; return (Math.abs(v) < 100 ? euro2 : euro).format(v); }
+function money(v) { if (v === null || v === undefined || isNaN(v)) return "–"; return (Math.abs(v) < 100 ? euro2 : euro).format(v); }
 function pct(v, sign) { if (v === null || v === undefined) return "–"; var s = Math.round(v * 100); return (sign && s > 0 ? "+" : "") + s + " %"; }
 function dayText(iso) { if (!iso) return "–"; var d = new Date(iso.length === 10 ? iso + "T12:00:00" : iso);
   return d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" }); }
@@ -177,6 +215,11 @@ function fullDate(iso) { if (!iso) return "–"; return new Date(iso + "T12:00:0
 function timeText(iso) { if (!iso) return "–"; var d = new Date(iso);
   return d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" }) + ", " + d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }); }
 function safeUrl(u) { return typeof u === "string" && /^https?:\/\//i.test(u) ? u : null; }
+function todayIso() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function compact(t) { return String(t || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); }
+function norm(t) { return String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim(); }
+function cardImage(id) { return "https://tcgplayer-cdn.tcgplayer.com/product/" + id + "_200w.jpg"; }
+function cmCodeUrl(code) { return "https://www.cardmarket.com/de/OnePiece/Products/Search?searchString=" + encodeURIComponent(code); }
 
 function h(tag, attrs) {
   var el = document.createElement(tag);
@@ -202,21 +245,28 @@ function linksEl(links) {
   return box.childNodes.length ? box : null;
 }
 
+function copyButton(text) {
+  var btn = h("button", { class: "copy", type: "button", text: "„" + text + "“ kopieren" });
+  btn.addEventListener("click", function () {
+    var done = function () { btn.textContent = "Kopiert"; setTimeout(function () { btn.textContent = "„" + text + "“ kopieren"; }, 1500); };
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () {}); else done();
+  });
+  return btn;
+}
+
+/* One list row: a button that opens the details, optional actions below it. */
 function row(opts) {
   var more = h("div", { class: "more" },
+    opts.why ? h("div", { class: "why" }, h("b", { text: "Wann kaufen: " }), opts.why) : null,
     opts.facts ? h("div", { class: "facts" }, opts.facts.map(function (f) { return h("div", null, h("span", { text: f[0] }), f[1]); })) : null,
     opts.lines && opts.lines.length ? h("ul", null, opts.lines.map(function (t) { return h("li", { text: t }); })) : null,
     opts.warnings && opts.warnings.length ? h("ul", { class: "warn" }, opts.warnings.map(function (t) { return h("li", { text: t }); })) : null,
     linksEl(opts.links));
   if (opts.copy) {
-    var copyBtn = h("button", { class: "copy", type: "button", text: "„" + opts.copy + "“ kopieren" });
-    copyBtn.addEventListener("click", function () {
-      var done = function () { copyBtn.textContent = "Kopiert"; setTimeout(function () { copyBtn.textContent = "„" + opts.copy + "“ kopieren"; }, 1500); };
-      if (navigator.clipboard) navigator.clipboard.writeText(opts.copy).then(done, function () {}); else done();
-    });
     var lk = more.querySelector(".links");
-    if (lk) lk.insertBefore(copyBtn, lk.firstChild); else more.appendChild(h("div", { class: "links" }, copyBtn));
+    if (lk) lk.insertBefore(copyButton(opts.copy), lk.firstChild); else more.appendChild(h("div", { class: "links" }, copyButton(opts.copy)));
   }
+  if (opts.actions && !opts.actionsOutside) more.appendChild(opts.actions);
   var titleEl = h("div", { class: "title" }, opts.rank ? h("span", { class: "pos" + (opts.rank <= 3 ? " top" : ""), text: String(opts.rank) }) : null, opts.title);
   var body = h("div", null,
     opts.label ? h("div", { class: "label", text: opts.label }) : null,
@@ -225,7 +275,7 @@ function row(opts) {
   var img = safeUrl(opts.img) ? h("img", { class: "thumb" + (opts.imgKind === "product" ? " product" : ""), src: opts.img, alt: "", loading: "lazy" }) : null;
   var head = h("button", { class: "row-head" + (img ? " has-img" : ""), type: "button", "aria-expanded": "false" }, img, body);
   if (img) img.addEventListener("error", function () { img.remove(); head.classList.remove("has-img"); });
-  var el = h("div", { class: "row" }, head, more);
+  var el = h("div", { class: "row" }, head, opts.actions && opts.actionsOutside ? opts.actions : null, more);
   if (!more.childNodes.length) head.removeAttribute("aria-expanded");
   head.addEventListener("click", function () {
     if (!more.childNodes.length) return;
@@ -244,6 +294,406 @@ function groupHead(mark, title, rule, count, cls) {
 function list(rows) { return h("div", { class: "list" }, rows); }
 function empty(text) { return h("div", { class: "empty", text: text }); }
 function chip(text, cls) { return h("span", { class: "chip" + (cls ? " " + cls : ""), text: text }); }
+function filterBar(options, current, onPick) {
+  var bar = h("div", { class: "filters", role: "group", "aria-label": "Auswahl" });
+  options.forEach(function (o) {
+    var b = h("button", { type: "button", "aria-pressed": current === o[0] ? "true" : "false", text: o[1] + (o[2] !== undefined ? " (" + o[2] + ")" : "") });
+    b.addEventListener("click", function () { onPick(o[0]); });
+    bar.appendChild(b);
+  });
+  return bar;
+}
+
+/* ---------- your own choices (wishlist.json) ---------- */
+
+function loadWish() {
+  try {
+    var raw = JSON.parse(localStorage.getItem(WISH_KEY) || "null");
+    if (raw && raw.base && raw.ops) return raw;
+  } catch (e) { /* storage blocked or broken: start empty */ }
+  return { base: { version: 1, cards: {} }, ops: {}, sha: null };
+}
+function saveWish() { try { localStorage.setItem(WISH_KEY, JSON.stringify(wish)); } catch (e) { /* private mode */ } }
+function token() { try { return localStorage.getItem(TOKEN_KEY) || ""; } catch (e) { return ""; } }
+function wishCards() {
+  var out = {}, base = (wish.base && wish.base.cards) || {};
+  Object.keys(base).forEach(function (id) { out[id] = base[id]; });
+  Object.keys(wish.ops).forEach(function (id) { if (wish.ops[id]) out[id] = wish.ops[id]; else delete out[id]; });
+  return out;
+}
+function choiceOf(id) { var w = wishCards()[String(id)]; return w ? w.list : null; }
+function setChoice(id, list, meta) {
+  id = String(id);
+  var current = wishCards()[id];
+  wish.ops[id] = list ? { list: list, name: (meta && meta.name) || (current && current.name) || id,
+                          number: (meta && meta.number) || (current && current.number) || null,
+                          added: (current && current.added) || todayIso() } : null;
+  saveWish();
+  renderLists();
+  renderSearch();
+  scheduleSync();
+}
+
+function repoName() {
+  if (state.daily && state.daily.repo) return state.daily.repo;
+  var host = location.hostname, part = location.pathname.split("/").filter(Boolean)[0];
+  return /\.github\.io$/.test(host) && part ? host.split(".")[0] + "/" + part : null;
+}
+function b64encode(text) { var bytes = new TextEncoder().encode(text), bin = ""; for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]); return btoa(bin); }
+function b64decode(b64) { var bin = atob(String(b64).replace(/\s/g, "")), bytes = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); return new TextDecoder().decode(bytes); }
+function github(method, path, body) {
+  return fetch("https://api.github.com/repos/" + repoName() + path, {
+    method: method, cache: "no-store",
+    headers: { "Authorization": "Bearer " + token(), "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" },
+    body: body ? JSON.stringify(body) : undefined
+  }).then(function (r) {
+    if (r.status === 404 && method === "GET") return null;
+    if (!r.ok) { var err = new Error("GitHub " + r.status); err.status = r.status; throw err; }
+    return r.json();
+  });
+}
+function readRemote() {
+  return github("GET", "/contents/wishlist.json").then(function (res) {
+    if (!res) return { data: { version: 1, cards: {} }, sha: null };
+    var data;
+    try { data = JSON.parse(b64decode(res.content)); } catch (e) { data = null; }
+    return { data: data && data.cards ? data : { version: 1, cards: {} }, sha: res.sha };
+  });
+}
+function serialize(cards) {
+  var sorted = {};
+  Object.keys(cards).sort(function (a, b) { return Number(a) - Number(b); }).forEach(function (k) { sorted[k] = cards[k]; });
+  return JSON.stringify({ version: 1, updated: new Date().toISOString().slice(0, 19) + "Z", cards: sorted }, null, 1) + "\n";
+}
+var syncTimer = null, syncing = false;
+function setSync(status, text) { state.sync = { status: status, text: text }; renderSyncLine(); }
+function scheduleSync() {
+  if (!token() || !repoName()) { setSync("local", ""); return; }
+  setSync("busy", "Wird gespeichert …");
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(function () { syncNow(0); }, 1500);
+}
+function syncNow(attempt) {
+  if (!token() || !repoName()) return Promise.resolve();
+  if (syncing) { scheduleSync(); return Promise.resolve(); }
+  syncing = true;
+  var ops = Object.assign({}, wish.ops);
+  return readRemote().then(function (remote) {
+    var cards = Object.assign({}, remote.data.cards);
+    Object.keys(ops).forEach(function (id) { if (ops[id]) cards[id] = ops[id]; else delete cards[id]; });
+    var changed = JSON.stringify(cards) !== JSON.stringify(remote.data.cards);
+    var done = function (sha) {
+      wish.base = { version: 1, cards: cards }; wish.sha = sha;
+      Object.keys(ops).forEach(function (id) { if (JSON.stringify(wish.ops[id]) === JSON.stringify(ops[id])) delete wish.ops[id]; });
+      saveWish();
+    };
+    if (!changed) { done(remote.sha); return; }
+    var ids = Object.keys(ops);
+    var msg = ids.length === 1 ? "App: " + ((ops[ids[0]] && (ops[ids[0]].number || ops[ids[0]].name)) || ids[0]) + " → " + (ops[ids[0]] ? (ops[ids[0]].list === "must" ? "Must-have" : "Nice-to-have") : "entfernt")
+                               : "App: " + ids.length + " Karten in Must-have/Nice-to-have";
+    var body = { message: msg, content: b64encode(serialize(cards)) };
+    if (remote.sha) body.sha = remote.sha;
+    return github("PUT", "/contents/wishlist.json", body).then(function (res) { done(res.content && res.content.sha); });
+  }).then(function () {
+    syncing = false;
+    setSync(Object.keys(wish.ops).length ? "busy" : "ok", Object.keys(wish.ops).length ? "Wird gespeichert …" : "Auf GitHub gespeichert");
+    if (Object.keys(wish.ops).length) scheduleSync();
+    renderLists();
+  }).catch(function (err) {
+    syncing = false;
+    if ((err.status === 409 || err.status === 422) && attempt < 2) return syncNow(attempt + 1);
+    var text = err.status === 401 ? "Token ungültig oder abgelaufen: unter Mehr › Speichern neu eintragen."
+             : err.status === 403 || err.status === 404 ? "Token darf nicht ins Repository schreiben (Contents: Read and write nötig)."
+             : "Nicht gespeichert (offline?). Die App versucht es beim nächsten Öffnen erneut.";
+    setSync("err", text);
+  });
+}
+function pullRemote() {
+  if (!token() || !repoName()) return Promise.resolve();
+  return readRemote().then(function (remote) {
+    wish.base = remote.data; wish.sha = remote.sha; saveWish();
+    if (Object.keys(wish.ops).length) return syncNow(0);
+    setSync("ok", "Auf GitHub gespeichert");
+  }).catch(function (err) { setSync("err", err.status === 401 ? "Token ungültig oder abgelaufen: unter Mehr › Speichern neu eintragen." : "GitHub gerade nicht erreichbar."); });
+}
+
+/* ---------- card search index ---------- */
+
+function loadCards() {
+  if (state.cards || state.cardsLoading) return;
+  state.cardsLoading = true; state.cardsFailed = false;
+  renderSearch();
+  fetch("data/cards.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (data) {
+      var f = data.fields || [];
+      var at = function (name) { return f.indexOf(name); };
+      var idx = { id: at("id"), name: at("name"), code: at("code"), rarity: at("rarity"), set: at("set"), now: at("now_eur"), ref: at("ref_eur"),
+                  low90: at("low90_eur"), cmName: at("cm_name"), cmLow: at("cm_low_eur"), cmTrend: at("cm_trend_eur"), release: at("release") };
+      state.cards = (data.cards || []).map(function (c) {
+        var card = { id: c[idx.id], name: c[idx.name], code: c[idx.code], rarity: c[idx.rarity], set: c[idx.set], now: c[idx.now], ref: c[idx.ref],
+                     low90: c[idx.low90], cmName: c[idx.cmName], cmLow: c[idx.cmLow], cmTrend: c[idx.cmTrend], release: c[idx.release] };
+        card.hay = " " + norm([card.name, card.code, card.set, card.rarity, card.cmName].join(" ")) + " ";
+        return card;
+      });
+      state.cardsById = {};
+      state.cards.forEach(function (c) { state.cardsById[c.id] = c; });
+      state.cardsDay = data.day;
+    })
+    .catch(function () { state.cardsFailed = true; })
+    .then(function () { state.cardsLoading = false; renderSearch(); renderLists(); });
+}
+
+/* ---------- building the must-have and nice-to-have lists ---------- */
+
+var CARD_GROUP = { prize: "prize", chase: "chase", watch: "own", own: "own", art: "art" };
+var CARD_LABEL = { prize: "Turnierkarte", chase: "Chase-Karte unter Marktpreis", watch: "Watchlist", own: "Deine Auswahl", art: "Besonderes Artwork" };
+var STATUS_CLS = { buy: "buy", watch: "", wait: "wait", skip: "skip", preorder: "straw", upcoming: "navy" };
+
+function allPlans() { var p = (state.daily && state.daily.plans) || {}; return (p.must || []).concat(p.nice || []); }
+function serverChoices() { return (state.daily && state.daily.wishlist) || {}; }
+function defaultTier(pl) {
+  if (pl.kind === "prize") return pl.placement === "Finalist" ? "nice" : "must";
+  if (pl.kind === "chase") return "must";
+  if (pl.kind === "art") return "nice";
+  if (pl.kind === "own") return null;
+  return pl.tier;
+}
+function tierFor(pl) {
+  var mine = pl.product_id ? choiceOf(pl.product_id) : null;
+  if (mine) return mine;
+  if (pl.product_id && serverChoices()[String(pl.product_id)]) return defaultTier(pl);
+  return pl.tier;
+}
+
+function choiceControl(id, meta, current, why) {
+  var seg = h("div", { class: "seg", role: "group", "aria-label": "Liste" });
+  [["must", "Must-have"], ["nice", "Nice-to-have"]].forEach(function (o) {
+    var b = h("button", { type: "button", "aria-pressed": current === o[0] ? "true" : "false", text: o[1] });
+    b.addEventListener("click", function (ev) { ev.stopPropagation(); setChoice(id, o[0], meta); });
+    seg.appendChild(b);
+  });
+  if (choiceOf(id)) {
+    var drop = h("button", { type: "button", class: "drop", text: "Entfernen", "aria-label": "Aus deiner Auswahl entfernen" });
+    drop.addEventListener("click", function (ev) { ev.stopPropagation(); setChoice(id, null, meta); });
+    seg.appendChild(drop);
+  }
+  return h("div", { class: "acts" }, seg, why ? h("span", { class: "why-note", text: why }) : null);
+}
+
+function cardItem(pl, tier) {
+  var cm = pl.cardmarket, t = pl.timing || {};
+  var label = CARD_LABEL[pl.kind] || "Karte";
+  if (pl.kind === "prize" && pl.placement) label += ", " + pl.placement;
+  if (pl.event && pl.kind !== "prize") label += ", " + pl.event;
+  var facts = [["Jetzt (" + pl.price_source + ")", money(pl.price_now_eur)], ["Zielpreis", money(pl.target_eur)],
+               ["Marktpreis", money(pl.reference_eur)], ["Tiefstwert 90 Tage", money(pl.low90_eur)]];
+  if (pl.reachable !== null && pl.reachable !== undefined) facts.push(["Zielpreis erreichbar?", pl.reachable ? "Ja, in 90 Tagen erreicht" : "Bisher nicht"]);
+  if (cm) facts.push(["Cardmarket-Trend", money(cm.trend_eur)], ["Versionen auf Cardmarket", cm.versions + (cm.versions > 1 ? " (" + cm.confidence + " zugeordnet)" : "")]);
+  facts.push(["TCGplayer", money(pl.tcg_market_eur)]);
+  if (pl.phase) facts.push(["Phase", pl.phase]);
+  if (pl.set_release) facts.push(["Set erschienen", fullDate(pl.set_release)]);
+  var lines = [pl.event && pl.kind === "prize" ? pl.event : "", pl.tcg_name !== pl.title ? "TCGplayer: " + pl.tcg_name : ""].filter(Boolean).concat(pl.strategy || []);
+  var meta = { name: pl.tcg_name || pl.title, number: pl.code };
+  return { key: "c" + pl.product_id, group: CARD_GROUP[pl.kind] || "own", score: pl.score, label: label, title: pl.title,
+           img: pl.image || (pl.product_id ? cardImage(pl.product_id) : null), price: pl.price_now_eur, target: pl.target_eur,
+           status: pl.status, statusLabel: pl.status_label, when: t.when, why: t.why, stars: pl.stars, gap: pl.gap_eur,
+           facts: facts, lines: lines, links: pl.links, copy: cm ? cm.code : (pl.code || null), productId: pl.product_id,
+           meta: meta, tier: tier, placement: pl.placement, kind: pl.kind };
+}
+
+/* A card you added in the search that the daily run has not picked up yet: prices from the search index. */
+function pendingItem(id, w, tier) {
+  var c = state.cardsById && state.cardsById[id];
+  var target = c && c.ref ? c.ref * 0.9 : null, now = c ? c.now : null;
+  var status = now && target && now <= target ? "buy" : "watch";
+  var facts = c ? [["Jetzt", money(now)], ["Zielpreis", money(target)], ["Marktpreis", money(c.ref)], ["Tiefstwert 90 Tage", money(c.low90)]] : null;
+  if (c && c.cmName) facts.push(["Cardmarket", c.cmName]);
+  var title = (c && (c.cmName || c.name)) || w.name || id;
+  var code = (c && c.code) || w.number;
+  var score = status === "buy" ? 72 : 20;
+  return { key: "w" + id, group: "own", score: score, label: "Deine Auswahl" + (c && c.set ? ", " + c.set : ""), title: title,
+           img: cardImage(id), price: now, target: target, status: status, statusLabel: status === "buy" ? "Kaufen" : "Beobachten",
+           when: status === "buy" ? "Jetzt" : "Unter Ziel",
+           why: "Neu in deiner Auswahl. Ab dem nächsten täglichen Lauf mit Kaufzeitpunkt, Telegram-Meldung und genauer Strategie.",
+           facts: facts, lines: c ? [] : ["Preise erscheinen nach dem nächsten täglichen Lauf."],
+           links: Object.assign(code ? { "Cardmarket": cmCodeUrl(code) } : {}, { "TCGplayer": "https://www.tcgplayer.com/product/" + id }),
+           copy: code || null, productId: Number(id), meta: { name: w.name, number: w.number }, tier: tier, kind: "own" };
+}
+
+function releaseFor(code, setName, title) {
+  var rel = (state.releases && state.releases.releases) || [];
+  var key = compact(code);
+  for (var i = 0; i < rel.length; i++) {
+    var r = rel[i];
+    if (r.kind === "Event") continue;
+    var name = compact(r.name);
+    if (key && name.indexOf(key) >= 0) return r;
+    if (!key && name === compact(title)) return r;
+    if (setName && name.indexOf(compact(setName)) >= 0 && /BOX|DISPLAY|BOOSTER/.test(name)) return r;
+  }
+  return null;
+}
+
+function displayItems(used) {
+  var plans = (state.daily && state.daily.display_plans) || [];
+  var over = {};
+  ((state.displays && state.displays.displays) || []).forEach(function (o) { over[o.name] = o; });
+  if (!plans.length) plans = Object.keys(over).map(function (name) { return { name: name, timing: null }; });
+  var ship = (state.displays && state.displays.cm_shipping_eur) || 8;
+  var today = todayIso();
+  return plans.map(function (p) {
+    var o = over[p.name] || {};
+    var rel = releaseFor(p.code, p.set_name, p.name);
+    if (rel) used[rel.name] = true;
+    var target = o.target_eur || p.max_price_eur || null;
+    var limit = o.limit_eur || null;
+    var cmTotal = o.cm_low_eur ? o.cm_low_eur + ship : null;
+    var offers = [cmTotal, o.ebay_cheapest_eur].filter(function (x) { return x; });
+    var best = offers.length ? Math.min.apply(null, offers) : null;
+    var cmBuy = cmTotal && target && cmTotal <= target;
+    var ebayBuy = o.ebay_cheapest_eur && limit && o.ebay_cheapest_eur <= limit;
+    var upcoming = p.release && p.release > today;
+    var status, statusLabel, score;
+    if (rel && rel.status === "preorder") { status = "preorder"; statusLabel = "Vorbestellen"; score = 86; }
+    else if (cmBuy || ebayBuy) { status = "buy"; statusLabel = "Kaufen"; score = 80 + Math.min(0.2, Math.max(0, 1 - best / target)) * 25; }
+    else if (upcoming) { status = "upcoming"; statusLabel = "Erscheint " + dayText(p.release); score = 45; }
+    else { status = "watch"; statusLabel = "Beobachten"; score = 25 + (best && target ? Math.max(0, Math.min(1, 2 - best / target)) * 10 : 0); }
+    var t = p.timing || {};
+    var facts = [["Günstigstes mit Versand", money(best)], ["Zielpreis mit Versand", money(target)], ["Cardmarket ab", money(o.cm_low_eur)],
+                 ["Cardmarket-Trend", money(o.cm_trend_eur)], ["eBay günstigst", money(o.ebay_cheapest_eur)], ["eBay-Kaufgrenze", money(limit)]];
+    if (p.release) facts.push([upcoming ? "Erscheint" : "Erschienen", fullDate(p.release)]);
+    if (rel && rel.preorder_start) facts.push(["Vorbestellung ab", fullDate(rel.preorder_start)]);
+    if (p.tcg_market_eur) facts.push(["TCGplayer", money(p.tcg_market_eur)]);
+    var links = {};
+    (rel && rel.shops || []).forEach(function (sh) { links[sh.name + (sh.price_eur ? " " + money(sh.price_eur) : "")] = sh.url; });
+    (o.offers || []).forEach(function (x) { links["eBay " + money(x.total_eur)] = x.url; });
+    if (o.cm_name) links["Cardmarket"] = "https://www.cardmarket.com/de/OnePiece/Products/Search?searchString=" + encodeURIComponent(o.cm_name);
+    if (rel) Object.keys(rel.links || {}).forEach(function (k) { if (!links[k]) links[k] = rel.links[k]; });
+    if (p.tcg_url) links["TCGplayer"] = p.tcg_url;
+    return { key: "d" + p.name, group: "display", score: score, label: "Display" + (p.code ? ", " + p.code : ""), title: p.name,
+             img: p.image || (rel && rel.image), imgKind: "product", price: best, target: target, status: status, statusLabel: statusLabel,
+             when: t.when, why: t.why, facts: facts,
+             lines: [p.note, o.cm_name ? "Cardmarket: " + o.cm_name : "Noch nicht auf Cardmarket gelistet",
+                     "Zielpreis mit Versand: Cardmarket-Trend minus 15 %" + (p.max_price_eur ? ", höchstens " + money(p.max_price_eur) : "") + ". Cardmarket-Angebote rechnet die App mit " + money(ship) + " Versand.",
+                     "eBay meldet die App nur, wenn es auch günstiger ist als das günstigste Cardmarket-Angebot mit Versand."].filter(Boolean),
+             links: links, copy: o.cm_name || null };
+  });
+}
+
+function promoItems() {
+  return ((state.daily && state.daily.promos) || []).map(function (x) {
+    var t = x.timing || {};
+    var status = x.status === "preorder" ? "preorder" : x.status;
+    var facts = [["Günstigstes auf Cardmarket", money(x.low_eur)], ["Zielpreis", money(x.target_eur)], ["Marktpreis (Trend)", money(x.trend_eur)]];
+    if (x.msrp_eur) facts.push(["UVP", money(x.msrp_eur)]);
+    if (x.content_value_eur) facts.push(["Wert der Karten", money(x.content_value_eur)]);
+    facts.push([x.upcoming ? "Erscheint" : "Erschienen", x.released ? fullDate(x.released) : "–"]);
+    if (x.tcg_market_eur) facts.push(["TCGplayer", money(x.tcg_market_eur)]);
+    return { key: "p" + x.name, group: "promo", score: x.score, label: "Promo-Set", title: x.name, img: x.image, imgKind: "product",
+             price: x.low_eur, target: x.target_eur, status: status,
+             statusLabel: { preorder: "Vorbestellen", buy: "Kaufen", watch: "Beobachten" }[x.status] || x.status,
+             when: t.when, why: t.why, facts: facts,
+             lines: [x.advice, x.tcg_name && x.tcg_name !== x.name ? "TCGplayer: " + x.tcg_name : ""].filter(Boolean),
+             links: x.links, copy: x.name };
+  });
+}
+
+function releaseItems(used) {
+  return ((state.releases && state.releases.releases) || []).filter(function (r) {
+    return r.kind !== "Event" && !used[r.name] && ["preorder", "soon", "announced", "listed"].indexOf(r.status) >= 0;
+  }).map(function (r) {
+    var t = r.timing || {};
+    var dated = r.release && /^\d{4}-\d{2}-\d{2}$/.test(r.release);
+    var facts = [["Vorbestellung", r.preorder_start ? "ab " + fullDate(r.preorder_start) : (r.preorder || (r.status === "preorder" ? "läuft" : "noch nicht bekannt"))],
+                 ["Erscheint", dated ? fullDate(r.release) : "Termin offen"], ["Günstigstes Angebot", money(r.lowest_eur)]];
+    if (r.price) facts.push(["Preis laut Hersteller", r.price]);
+    if (r.cm_low_eur) facts.push(["Cardmarket ab", money(r.cm_low_eur)]);
+    if (r.tcg_market_eur) facts.push(["TCGplayer", money(r.tcg_market_eur)]);
+    var links = {};
+    (r.shops || []).forEach(function (sh) { links[sh.name + (sh.price_eur ? " " + money(sh.price_eur) : "")] = sh.url; });
+    Object.keys(r.links || {}).forEach(function (k) { links[k] = r.links[k]; });
+    return { key: "r" + r.name, group: "new", score: r.score, label: "Neu: " + (r.kind || "Produkt"), title: r.name, img: r.image, imgKind: "product",
+             price: r.lowest_eur, target: null, targetText: r.price ? "Ziel: UVP " + r.price : "Ziel: UVP",
+             status: r.status === "preorder" ? "preorder" : (r.status === "listed" ? "watch" : "upcoming"), statusLabel: r.status_label, when: t.when, why: t.why,
+             facts: facts, lines: [r.contents, r.strategy, r.note, r.source ? "Quelle: " + r.source : ""].filter(Boolean),
+             links: links, copy: r.cm_name || null };
+  });
+}
+
+function cardLists() {
+  var out = { must: [], nice: [] }, seen = {};
+  allPlans().forEach(function (pl) {
+    if (pl.product_id && seen[pl.product_id]) return;
+    if (pl.product_id) seen[pl.product_id] = true;
+    var tier = tierFor(pl);
+    if (!tier) return;  // own card you removed
+    out[tier].push(cardItem(pl, tier));
+  });
+  var mine = wishCards();
+  Object.keys(mine).forEach(function (id) {
+    if (seen[id]) return;
+    out[mine[id].list].push(pendingItem(id, mine[id], mine[id].list));
+  });
+  return out;
+}
+
+var MUST_GROUPS = [["all", "Alle"], ["prize", "Turnierkarten"], ["chase", "Chase"], ["display", "Displays"], ["promo", "Promo-Sets"], ["new", "Neu"], ["own", "Deine Auswahl"]];
+var NICE_GROUPS = [["all", "Alle"], ["prize", "Finalisten"], ["art", "Artworks"], ["own", "Deine Auswahl"]];
+
+function itemRow(it, rank, listName) {
+  var cls = STATUS_CLS[it.status] || "";
+  var gap = it.price && it.target ? it.price - it.target : null;
+  var actions = it.productId ? choiceControl(it.productId, it.meta, it.tier, listName === "must" ? "In Nice-to-have schieben oder entfernen" : "In Must-have schieben oder entfernen") : null;
+  return row({ rank: rank, label: it.label, title: it.title, price: money(it.price), img: it.img, imgKind: it.imgKind,
+    sub: [chip(it.statusLabel, cls),
+          it.stars ? h("span", { class: "stars", "aria-label": it.stars + " Sterne", text: "★".repeat(it.stars) }) : null,
+          it.target ? h("span", { class: "target", text: "Ziel " + money(it.target) }) : (it.targetText ? h("span", { class: "target", text: it.targetText }) : null),
+          gap !== null ? h("span", { class: gap <= 0 ? "up" : "down", text: Math.abs(gap) < 0.5 ? "am Ziel" : gap < 0 ? money(-gap) + " darunter" : money(gap) + " darüber" }) : null,
+          it.when && it.status !== "buy" && it.when !== "Jetzt" ? h("span", { class: "when", "aria-label": "Wann kaufen: " + it.when, text: it.when }) : null],
+    why: it.why, facts: it.facts, lines: it.lines, links: it.links, copy: it.copy, actions: actions });
+}
+
+function renderList(view, listName) {
+  var v = document.getElementById(view); v.textContent = "";
+  var cards = cardLists();
+  var items = cards[listName].slice();
+  if (listName === "must") {
+    var used = {};
+    items = items.concat(displayItems(used), promoItems(), releaseItems(used));
+  }
+  items.sort(function (a, b) { return (b.score - a.score) || ((b.price || 0) - (a.price || 0)); });
+  var groups = listName === "must" ? MUST_GROUPS : NICE_GROUPS;
+  var filter = listName === "must" ? state.mustFilter : state.niceFilter;
+  var inGroup = function (it, g) { return g === "all" || it.group === g || (g === "own" && it.productId && !!choiceOf(it.productId)); };
+  var counts = {};
+  groups.forEach(function (g) { counts[g[0]] = items.filter(function (it) { return inGroup(it, g[0]); }).length; });
+  var shown = items.filter(function (it) { return inGroup(it, filter); });
+  var buys = shown.filter(function (it) { return it.status === "buy" || it.status === "preorder"; }).length;
+  if (listName === "must") v.appendChild(groupHead("1", "Must-have", "Alles, was du sammelst. Wichtigstes zuerst: was jetzt unter dem Ziel liegt, oben.", items.length));
+  else v.appendChild(groupHead("2", "Nice-to-have", "Finalisten-Karten, besondere Artworks und deine Auswahl", items.length));
+  v.appendChild(filterBar(groups.map(function (g) { return [g[0], g[1], g[0] === "all" ? items.length : (counts[g[0]] || 0)]; }), filter, function (pick) {
+    if (listName === "must") state.mustFilter = pick; else state.niceFilter = pick;
+    state.shown[listName] = PAGE;
+    renderList(view, listName);
+  }));
+  v.appendChild(h("p", { class: "tally" }, h("b", { text: buys + " jetzt kaufen" }), ", " + (shown.length - buys) + " beobachten. Antippen für Zielpreis, Kaufzeitpunkt und Links."));
+  if (!shown.length) {
+    v.appendChild(empty(filter === "own" ? "Noch nichts ausgewählt. In der Suche Karten finden und hierher schieben." : "Noch nichts in dieser Gruppe."));
+    return;
+  }
+  var limit = state.shown[listName];
+  v.appendChild(list(shown.slice(0, limit).map(function (it, i) { return itemRow(it, i + 1, listName); })));
+  if (shown.length > limit) {
+    var btn = h("button", { class: "morebtn", type: "button", text: "Weitere " + Math.min(PAGE, shown.length - limit) + " von " + (shown.length - limit) + " zeigen" });
+    btn.addEventListener("click", function () { state.shown[listName] += PAGE; renderList(view, listName); });
+    v.appendChild(btn);
+  }
+  if (listName === "must") v.appendChild(h("p", { class: "plain", text: "Kartennamen sind die genauen Cardmarket-Namen; der Cardmarket-Link sucht nur nach dem Kartencode. Zielpreis: 10 % unter dem Marktpreis (Cardmarket-Trend, sonst TCGplayer-Mittel der letzten 30 Tage). Cardmarket-Preise ohne Versand." }));
+}
+
+function renderLists() { renderList("v-must", "must"); renderList("v-nice", "nice"); }
+
+/* ---------- Jetzt ---------- */
 
 function feedRow(e, i) {
   return row({ rank: i + 1, label: e.label, title: e.title, price: money(e.price_eur), img: e.image,
@@ -264,57 +714,88 @@ function renderNow() {
   badge.hidden = buys.length === 0; badge.textContent = String(buys.length);
   if (!feed.length) {
     v.appendChild(groupHead("✓", "Gerade nichts zu tun", "Neue Treffer kommen auch per Telegram.", undefined, "calm"));
-    v.appendChild(empty("Unter Karten und Produkte siehst du, wie nah die Preise an deinen Zielen sind."));
+    v.appendChild(empty("Unter Must-have siehst du, wie nah die Preise an deinen Zielen sind."));
     return;
   }
   v.appendChild(groupHead("1", "Jetzt kaufen", "Von oben nach unten: das Wichtigste zuerst", buys.length));
-  v.appendChild(buys.length ? list(buys.map(feedRow)) : empty("Gerade kein Kauf unter dem Marktpreis."));
+  v.appendChild(buys.length ? list(buys.slice(0, 80).map(feedRow)) : empty("Gerade kein Kauf unter dem Marktpreis."));
   if (later.length) {
     v.appendChild(groupHead("i", "Als Nächstes", "Releases, Termine und weitere Gelegenheiten", later.length, "calm"));
-    v.appendChild(list(later.map(function (e, i) { return feedRow(e, buys.length + i); })));
+    v.appendChild(list(later.slice(0, 60).map(function (e, i) { return feedRow(e, buys.length + i); })));
   }
 }
 
-function planRow(pl, i) {
-  var statusCls = { buy: "buy", watch: "", wait: "wait", skip: "skip" }[pl.status] || "";
-  var cm = pl.cardmarket;
-  var facts = [["Jetzt (" + pl.price_source + ")", money(pl.price_now_eur)], ["Zielpreis", money(pl.target_eur)]];
-  if (cm) facts.push(["Cardmarket-Trend", money(cm.trend_eur)], ["Versionen auf Cardmarket", cm.versions + (cm.versions > 1 ? " (" + cm.confidence + " zugeordnet)" : "")]);
-  facts.push(["TCGplayer", money(pl.tcg_market_eur)]);
-  if (pl.phase) facts.push(["Phase", pl.phase]);
-  return row({ rank: i + 1, label: { prize: "Turnierkarte", chase: "Chase-Karte unter Marktpreis", watch: "Watchlist" }[pl.kind],
-    title: pl.title, price: money(pl.price_now_eur), img: pl.image,
-    sub: [chip(pl.status_label, statusCls),
-          pl.stars ? h("span", { class: "stars", "aria-label": pl.stars + " Sterne", text: "★".repeat(pl.stars) }) : null,
-          h("span", { class: "target", text: "Ziel " + money(pl.target_eur) }),
-          pl.gap_eur !== null && pl.gap_eur !== undefined ? h("span", { class: pl.gap_eur <= 0 ? "up" : "down", text: pl.gap_eur <= 0 ? money(-pl.gap_eur) + " darunter" : money(pl.gap_eur) + " darüber" }) : null],
-    facts: facts,
-    lines: [(pl.event ? pl.event : "") + (pl.placement ? ", " + pl.placement : ""), pl.tcg_name !== pl.title ? "TCGplayer: " + pl.tcg_name : ""].filter(Boolean).concat(pl.strategy || []),
-    links: pl.links, copy: cm ? cm.code : (pl.code || null) });
+/* ---------- Suche ---------- */
+
+function systemTier(id) {
+  var plans = allPlans();
+  for (var i = 0; i < plans.length; i++) if (plans[i].product_id === id) return { tier: tierFor(plans[i]), kind: plans[i].kind, placement: plans[i].placement };
+  return null;
 }
 
-function renderPrize() {
-  var v = document.getElementById("v-prize"); v.textContent = "";
-  var plans = (state.daily && state.daily.plans) || { must: [], nice: [] };
-  var filters = h("div", { class: "filters", role: "group", "aria-label": "Auswahl" });
-  [["must", "Must-have", plans.must.length], ["nice", "Nice-to-have", plans.nice.length]].forEach(function (f) {
-    var b = h("button", { type: "button", "aria-pressed": state.prizeFilter === f[0] ? "true" : "false", text: f[1] + " (" + f[2] + ")" });
-    b.addEventListener("click", function () { state.prizeFilter = f[0]; renderPrize(); });
-    filters.appendChild(b);
-  });
-  var tier = state.prizeFilter === "nice" ? "nice" : "must";
-  var items = plans[tier] || [];
-  v.appendChild(tier === "must"
-    ? groupHead("1", "Must-have", "Turnierkarten Top 64 bis Champion, Store-Sieger, Chase-Karten unter Marktpreis, wichtigste Watchlist", items.length)
-    : groupHead("2", "Nice-to-have", "Übrige Watchlist-Karten", items.length));
-  v.appendChild(filters);
-  v.appendChild(items.length ? list(items.map(function (pl, i) { return planRow(pl, i); })) : empty("Noch keine Karten in dieser Gruppe."));
-  var info = h("p", { class: "plain", text: "Der Kartenname ist der genaue Cardmarket-Name. Der Link sucht dort nur nach dem Kartencode, also nur nach den Versionen dieser Karte. Preise von Cardmarket stammen aus der Tagesliste und sind ohne Versand." });
-  v.appendChild(info);
-  var missing = (state.daily && state.daily.prize_unmatched) || [];
-  if (missing.length) { v.appendChild(h("div", { style: "height:14px" })); v.appendChild(list([row({ title: missing.length + " Katalogkarten nicht gefunden", price: "",
-    sub: [h("span", { text: "Antippen für die Liste. Die Namen schickst du Claude zum Korrigieren." })], lines: missing })])); }
+function searchRow(c) {
+  var sys = systemTier(c.id), mine = choiceOf(c.id);
+  var current = mine || (sys && sys.tier) || null;
+  var target = c.ref ? c.ref * 0.9 : null;
+  var tags = [];
+  if (current) tags.push(chip(current === "must" ? "Must-have" : "Nice-to-have", current === "must" ? "straw" : "kelp"));
+  if (sys && !mine) tags.push(h("span", { text: "automatisch (" + (CARD_LABEL[sys.kind] || "Karte") + (sys.placement ? ", " + sys.placement : "") + ")" }));
+  tags.push(h("span", { text: [c.code, c.set, c.rarity].filter(Boolean).join(", ") }));
+  if (target) tags.push(h("span", { class: "target", text: "Ziel " + money(target) }));
+  var facts = [["Jetzt", money(c.now)], ["Zielpreis", money(target)], ["Marktpreis", money(c.ref)], ["Tiefstwert 90 Tage", money(c.low90)]];
+  if (c.cmLow || c.cmTrend) facts.push(["Cardmarket ab", money(c.cmLow)], ["Cardmarket-Trend", money(c.cmTrend)]);
+  if (c.release) facts.push(["Set erschienen", fullDate(c.release)]);
+  var meta = { name: c.name, number: c.code };
+  return row({ title: c.cmName || c.name, label: c.cmName && c.cmName !== c.name ? "TCGplayer: " + c.name : null, price: money(c.now), img: cardImage(c.id),
+    sub: tags, facts: facts, lines: c.now ? [] : ["Noch kein Preis: Die App verfolgt Karten ab etwa 5 $. Sobald du sie auswählst, kommt sie ab dem nächsten Lauf dazu."],
+    links: Object.assign(c.code ? { "Cardmarket": cmCodeUrl(c.code) } : {}, { "TCGplayer": "https://www.tcgplayer.com/product/" + c.id }),
+    copy: c.code || null, actions: choiceControl(c.id, meta, current), actionsOutside: true });
 }
+
+function renderSyncLine() {
+  var el = document.getElementById("syncline"); if (!el) return;
+  el.textContent = "";
+  var s = state.sync, has = !!token();
+  var cls = { ok: "ok", busy: "busy", err: "err" }[s.status] || "";
+  var text = s.text || (has ? "Mit GitHub verbunden" : "Nur auf diesem Handy gespeichert. Für Telegram: Mehr › Speichern.");
+  el.appendChild(h("span", { class: "dot " + cls, "aria-hidden": "true" }));
+  el.appendChild(h("span", { text: text }));
+}
+
+function renderSearch() {
+  renderSyncLine();
+  var box = document.getElementById("results"); if (!box) return;
+  box.textContent = "";
+  var q = norm(state.query);
+  if (!state.cards) {
+    if (state.cardsFailed) box.appendChild(empty("Der Kartenindex ist noch nicht da. Er entsteht beim nächsten täglichen Lauf."));
+    else box.appendChild(empty("Lade alle Karten …"));
+    return;
+  }
+  if (!q) {
+    var mine = wishCards(), ids = Object.keys(mine);
+    box.appendChild(groupHead("★", "Deine Auswahl", ids.length ? "Karten, die du selbst einsortiert hast" : "Suche oben nach einer Karte und schiebe sie in Must-have oder Nice-to-have.", ids.length, "calm"));
+    if (ids.length) box.appendChild(list(ids.map(function (id) {
+      var c = state.cardsById[id];
+      return c ? searchRow(c) : row({ title: mine[id].name, sub: [h("span", { text: mine[id].number || "" })], actions: choiceControl(id, mine[id], mine[id].list), actionsOutside: true });
+    })));
+    box.appendChild(h("p", { class: "plain", text: state.cards.length.toLocaleString("de-DE") + " Karten durchsuchbar, Preise vom " + dayText(state.cardsDay) }));
+    return;
+  }
+  var words = q.split(" ");
+  var code = compact(state.query);
+  var hits = state.cards.filter(function (c) { return words.every(function (w) { return c.hay.indexOf(w) >= 0; }); });
+  hits.sort(function (a, b) {
+    var ea = compact(a.code) === code ? 1 : 0, eb = compact(b.code) === code ? 1 : 0;
+    if (ea !== eb) return eb - ea;
+    return (b.now || 0) - (a.now || 0);
+  });
+  box.appendChild(groupHead("⌕", hits.length ? hits.length + " Treffer" : "Keine Treffer", hits.length > 40 ? "Die 40 teuersten zuerst. Genauer suchen: z. B. „Manga“, „SP“ oder den Code." : null, undefined, "calm"));
+  if (hits.length) box.appendChild(list(hits.slice(0, 40).map(searchRow)));
+  else box.appendChild(empty("Tipp: nur einen Teil des Namens oder den Code eingeben, z. B. „Luffy“ oder „OP05-119“."));
+}
+
+/* ---------- Mehr ---------- */
 
 function evalRow(e, withTarget) {
   return row({ title: e.name, price: money(e.market_eur),
@@ -326,25 +807,10 @@ function evalRow(e, withTarget) {
     lines: e.reasons, warnings: e.warnings, links: e.links });
 }
 
-function renderWatch() {
-  var v = document.getElementById("v-watch"); v.textContent = "";
-  var d = state.daily || {};
-  var watch = (d.watch || []).slice().sort(function (a, b) { return b.score - a.score; });
-  v.appendChild(groupHead("3", "Deine Watchlist", "Kaufen nur am oder unter dem Zielpreis", watch.length));
-  v.appendChild(watch.length ? list(watch.map(function (e) { return evalRow(e, true); })) : empty("Noch keine Karten in watchlist.toml."));
-  if ((d.watch_unmatched || []).length) v.appendChild(h("p", { class: "plain", text: "Nicht gefunden in watchlist.toml: " + d.watch_unmatched.join(", ") }));
-  var scanner = d.scanner || [];
-  v.appendChild(groupHead("3", "Scanner", "Andere Karten mit hohem Kauf-Score", scanner.length));
-  v.appendChild(scanner.length ? list(scanner.map(function (e) { return evalRow(e, false); })) : empty("Heute keine Scanner-Funde."));
-  var spikes = d.spikes || [];
-  v.appendChild(groupHead("4", "Vorsicht: Preissprünge", "Nicht hinterherkaufen, Spitzen fallen oft zurück", spikes.length, "sell"));
-  v.appendChild(spikes.length ? list(spikes.map(function (e) { return evalRow(e, false); })) : empty("Keine auffälligen Sprünge."));
-}
-
 function releaseRow(r, i) {
   var dated = r.release && /^\d{4}-\d{2}-\d{2}$/.test(r.release);
   var when = dated ? (r.kind === "Event" ? "Event am " : "Erscheint ") + fullDate(r.release) : "Termin offen";
-  var cls = { preorder: "buy", soon: "straw", announced: "straw", released: "", event: "" }[r.status] || "";
+  var cls = { preorder: "buy", soon: "straw", announced: "straw", listed: "", released: "", event: "" }[r.status] || "";
   var links = {};
   (r.shops || []).forEach(function (sh) { links[sh.name + (sh.price_eur ? " " + money(sh.price_eur) : "")] = sh.url; });
   Object.keys(r.links || {}).forEach(function (k) { links[k] = r.links[k]; });
@@ -355,105 +821,120 @@ function releaseRow(r, i) {
   if (r.tcg_market_eur) facts.push(["TCGplayer", money(r.tcg_market_eur)]);
   if (r.where) facts.push(["Wo", r.where]);
   return row({ rank: i + 1, label: r.kind, title: r.name, price: r.lowest_eur ? money(r.lowest_eur) : "", img: r.image, imgKind: "product",
-    sub: [chip(r.status_label, cls), h("span", { class: "when", text: when })],
+    sub: [chip(r.status_label, cls), h("span", { class: "when", text: when })], why: r.timing && r.timing.why,
     facts: facts, lines: [r.contents, r.strategy, r.note, r.source ? "Quelle: " + r.source : ""].filter(Boolean),
     links: links, copy: r.cm_name || null });
 }
 
-function renderProducts() {
-  var v = document.getElementById("v-products"); v.textContent = "";
-  var d = state.daily || {}, s = state.displays || {};
-  var rel = (state.releases && state.releases.releases) || [];
-  v.appendChild(groupHead("1", "Releases und Vorbestellungen", "Wichtigstes zuerst: was jetzt vorbestellbar ist, dann die nächsten Termine", rel.length));
-  v.appendChild(rel.length ? list(rel.map(releaseRow)) : empty("Noch keine Termine. Sie erscheinen nach dem nächsten Bau der App."));
-
-  var promos = d.promos || [];
-  v.appendChild(groupHead("2", "Promo-Sets", "Must-have: alle englischen Bandai-Promo-Sets, günstigstes Cardmarket-Angebot", promos.length));
-  v.appendChild(promos.length ? list(promos.map(function (x, i) {
-    var cls = { preorder: "straw", buy: "buy", watch: "" }[x.status];
-    var label = { preorder: "Vorbestellen", buy: "Kaufen", watch: "Beobachten" }[x.status];
-    var facts = [["Günstigstes auf Cardmarket", money(x.low_eur)], ["Marktpreis (Trend)", money(x.trend_eur)]];
-    if (x.msrp_eur) facts.push(["UVP", money(x.msrp_eur)]);
-    if (x.content_value_eur) facts.push(["Wert der Karten", money(x.content_value_eur)]);
-    facts.push(["Erschienen", x.released ? fullDate(x.released) : "–"]);
-    if (x.tcg_market_eur) facts.push(["TCGplayer", money(x.tcg_market_eur)]);
-    return row({ rank: i + 1, title: x.name, price: money(x.low_eur), img: x.image, imgKind: "product",
-      sub: [chip(label, cls), x.released ? h("span", { text: (x.upcoming ? "erscheint " : "seit ") + fullDate(x.released) }) : null],
-      facts: facts, lines: [x.advice, x.tcg_name && x.tcg_name !== x.name ? "TCGplayer: " + x.tcg_name : ""].filter(Boolean),
-      links: x.links, copy: x.name });
-  })) : empty("Die Promo-Sets kommen mit der Cardmarket-Liste. Nach dem nächsten täglichen Lauf stehen sie hier."));
-
-  var ds = s.displays || [];
-  v.appendChild(groupHead("3", "Deine Displays", "Must-have: OP-05, OP-09, OP-11, OP-13, OP-17, OP-18 und alle neuen Sets", ds.length));
-  v.appendChild(ds.length ? list(ds.map(function (x) {
-    var gap = x.ebay_median_eur && x.cm_trend_eur ? x.ebay_median_eur - x.cm_trend_eur : null;
-    return row({ title: x.name, price: x.limit_eur ? money(x.limit_eur) : "–",
-      sub: [h("span", { text: "Cardmarket " + money(x.cm_trend_eur) }),
-            x.ebay_median_eur ? h("span", { text: "eBay " + money(x.ebay_median_eur) }) : h("span", { text: "eBay noch nicht verbunden" }),
-            gap !== null ? h("span", { class: gap > 0 ? "down" : "up", text: (gap > 0 ? "eBay +" : "eBay −") + money(Math.abs(gap)) }) : null],
-      facts: [["Kaufgrenze", money(x.limit_eur)], ["Cardmarket günstigst", money(x.cm_low_eur)], ["eBay günstigst", money(x.ebay_cheapest_eur)], ["eBay-Angebote", x.ebay_listings === null ? "–" : String(x.ebay_listings)]],
-      lines: [x.note, x.cm_name ? "Cardmarket: " + x.cm_name : "Noch nicht auf Cardmarket gelistet"].filter(Boolean),
-      links: (function () { var l = {}; (x.offers || []).forEach(function (o, k) { l["eBay " + money(o.total_eur)] = o.url; });
-                            if (x.cm_name) l["Cardmarket"] = "https://www.cardmarket.com/de/OnePiece/Products/Search?searchString=" + encodeURIComponent(x.cm_name); return l; })(),
-      copy: x.cm_name || null });
-  })) : empty("Noch keine Display-Daten. Starte unter Actions den Display-Sniper."));
-
-  var hits = s.hits || [];
-  if (hits.length) {
-    v.appendChild(groupHead("3", "eBay-Treffer", "Gemeldet in den letzten 7 Tagen", hits.length));
-    v.appendChild(list(hits.map(function (x) {
-      return row({ title: x.title, price: money(x.total_eur),
-        sub: [chip(x.display), h("span", { text: { fixed: "Sofort-Kaufen", auction: "Auktion", offer: "Preisvorschlag" }[x.kind] || x.kind }), h("span", { text: "gemeldet " + timeText(x.seen) })],
-        lines: [x.reason], warnings: x.warnings, links: { "Zum Angebot": x.url } });
-    })));
-  }
-
-  var boxes = (s.boxes || []).slice().sort(function (a, b) { return (b.new - a.new) || ((b.gap || -1) - (a.gap || -1)); });
-  v.appendChild(groupHead("4", "Alle englischen Displays", "Cardmarket, Stand " + dayText(s.guide_day) + ", ohne Versand", boxes.length));
-  v.appendChild(boxes.length ? list(boxes.map(function (b) {
-    return row({ title: b.name, price: money(b.low_eur),
-      sub: [b.new ? chip("Neu", "straw") : null, h("span", { text: "Trend " + money(b.trend_eur) }), b.gap !== null && b.gap !== undefined ? h("span", { class: b.gap > 0 ? "up" : "down", text: pct(-b.gap, true) + " zum Trend" }) : null, b.deal ? chip("Unter Trend", "buy") : null],
-      links: { "Cardmarket": b.link } });
-  })) : empty("Die Cardmarket-Liste wird beim nächsten Lauf des Display-Sniper geladen."));
-
+function renderGithubForm(v) {
+  var repo = repoName();
+  var has = !!token();
+  var input = h("input", { type: "password", autocomplete: "off", placeholder: has ? "Token gespeichert" : "github_pat_…", "aria-label": "GitHub-Token" });
+  var result = h("p", { class: "plain", text: has ? "Verbunden mit " + (repo || "?") + "." : "Nicht verbunden: deine Auswahl bleibt nur auf diesem Handy." });
+  var save = h("button", { type: "button", text: "Speichern und testen" });
+  save.addEventListener("click", function () {
+    var t = input.value.trim();
+    if (!t) { result.textContent = "Bitte zuerst den Token einfügen."; return; }
+    try { localStorage.setItem(TOKEN_KEY, t); } catch (e) { result.textContent = "Dieser Browser erlaubt kein Speichern."; return; }
+    result.textContent = "Teste …";
+    github("GET", "").then(function (info) {
+      if (!info || !info.permissions || !info.permissions.push) throw Object.assign(new Error("no push"), { status: 403 });
+      result.textContent = "Verbunden mit " + info.full_name + ". Deine Auswahl wird jetzt dort gespeichert.";
+      input.value = "";
+      return pullRemote();
+    }).catch(function (err) {
+      result.textContent = err.status === 401 ? "Token ungültig." : err.status === 403 || err.status === 404 ? "Token hat keinen Schreibzugriff auf " + repo + "." : "GitHub nicht erreichbar.";
+      try { localStorage.removeItem(TOKEN_KEY); } catch (e) { /* ignore */ }
+    }).then(function () { renderSyncLine(); });
+  });
+  var drop = h("button", { type: "button", class: "ghost", text: "Token entfernen" });
+  drop.addEventListener("click", function () { try { localStorage.removeItem(TOKEN_KEY); } catch (e) { /* ignore */ } setSync("local", ""); renderMore(); });
+  v.appendChild(h("div", { class: "form" },
+    h("p", { style: "margin-top:0", text: "Mit einem GitHub-Token speichert die App deine Must-have- und Nice-to-have-Auswahl in deinem Repository. Dann sieht der tägliche Lauf sie: mit Telegram-Meldung, Kaufzeitpunkt und auf allen Geräten." }),
+    h("ol", null,
+      h("li", null, "Auf GitHub: Settings › Developer settings › Personal access tokens › Fine-grained tokens › Generate new token."),
+      h("li", { text: "Repository access: Only select repositories › " + (repo || "OP-Sniper") + "." }),
+      h("li", { text: "Permissions › Repository permissions › Contents: Read and write. Sonst nichts." }),
+      h("li", { text: "Token kopieren und hier einfügen. Er bleibt nur auf diesem Handy." })),
+    input, h("div", { class: "btns" }, save, has ? drop : null), result));
 }
 
-function renderMine() {
-  var v = document.getElementById("v-mine"); v.textContent = "";
-  var d = state.daily || {};
-  var mine = d.purchases || [];
-  var paid = mine.reduce(function (s, p) { return s + (p.paid_eur || 0); }, 0);
-  var value = mine.reduce(function (s, p) { return s + (p.value_eur || 0); }, 0);
-  v.appendChild(groupHead("€", "Deine Käufe", mine.length ? "Bezahlt " + money(paid) + ", heute " + money(value) : "Trag Käufe in purchases.toml ein", mine.length, "calm"));
-  v.appendChild(mine.length ? list(mine.map(function (p) {
-    return row({ title: p.name, price: money(p.value_eur),
-      sub: [p.change !== null && p.change !== undefined ? h("span", { class: p.change >= 0 ? "up" : "down", text: pct(p.change, true) }) : null,
-            p.sell_signal ? chip("Verkaufen prüfen", "red") : null, h("span", { text: "Haltefrist endet " + fullDate(p.one_year_on) })],
-      facts: [["Bezahlt", money(p.paid_eur)], ["Gekauft am", dayText(p.bought_on)], ["Gehalten", p.held_days + " Tage"]],
-      lines: [p.sell_advice, p.note].filter(Boolean) });
-  })) : empty("Noch keine Käufe eingetragen."));
-
-  var stats = d.stats || [];
-  var names = { prize: "Preiskarten", watch: "Watchlist", scanner: "Scanner", sealed: "Sealed" };
-  v.appendChild(groupHead("✓", "Erfolgskontrolle", "Wie sich gemeldete Karten seitdem entwickelt haben", undefined, "calm"));
-  var withData = stats.filter(function (s) { return s.count > 0; });
-  v.appendChild(withData.length ? list(withData.map(function (s) {
-    return row({ title: (names[s.kind] || s.kind) + " nach " + s.horizon_days + " Tagen", price: pct(s.avg_return, true),
-      sub: [h("span", { text: s.count + " Alerts" }), h("span", { text: pct(s.share_up) + " gestiegen" })] });
-  })) : empty("Noch zu früh: Die Auswertung beginnt 30 Tage nach den ersten Alerts."));
-
-  var m = d.model || {};
-  v.appendChild(groupHead("i", "System", null, undefined, "calm"));
-  v.appendChild(list([row({ title: "Datenstand", price: "",
-      sub: [h("span", { text: "Kartenpreise vom " + dayText(d.day) }), h("span", { text: "Displays " + timeText(state.displays && state.displays.generated_at) }),
-            h("span", { text: d.usd_to_eur ? "1 $ = " + d.usd_to_eur.toFixed(3).replace(".", ",") + " €" : "" })] }),
-    row({ title: "KI-Modell", price: m.active ? "aktiv" : "aus",
-      sub: m.active ? [h("span", { text: "trainiert am " + dayText(m.trained_at) }), h("span", { text: pct(m.top10_hit_rate) + " Treffer bei den stärksten Signalen (alle Karten " + pct(m.base_rate) + ")" })]
-                    : [h("span", { text: "Startet nach Archiv-Import und erstem Training." })] })]));
+function renderMore() {
+  var v = document.getElementById("v-more"); v.textContent = "";
+  var d = state.daily || {}, s = state.displays || {};
+  var tabs = [["releases", "Releases"], ["github", "Speichern"], ["mine", "Käufe"], ["market", "Display-Markt"], ["watch", "Watchlist"], ["system", "System"]];
+  v.appendChild(filterBar(tabs, state.moreTab, function (pick) { state.moreTab = pick; renderMore(); }));
+  var tab = state.moreTab;
+  if (tab === "releases") {
+    var rel = (state.releases && state.releases.releases) || [];
+    v.appendChild(groupHead("1", "Releases und Termine", "Vorbestellungen, neue Produkte und Events", rel.length));
+    v.appendChild(rel.length ? list(rel.map(releaseRow)) : empty("Noch keine Termine."));
+  } else if (tab === "mine") {
+    var mine = d.purchases || [];
+    var paid = mine.reduce(function (t, p) { return t + (p.paid_eur || 0); }, 0);
+    var value = mine.reduce(function (t, p) { return t + (p.value_eur || 0); }, 0);
+    v.appendChild(groupHead("€", "Deine Käufe", mine.length ? "Bezahlt " + money(paid) + ", heute " + money(value) : "Trag Käufe in purchases.toml ein", mine.length, "calm"));
+    v.appendChild(mine.length ? list(mine.map(function (p) {
+      return row({ title: p.name, price: money(p.value_eur),
+        sub: [p.change !== null && p.change !== undefined ? h("span", { class: p.change >= 0 ? "up" : "down", text: pct(p.change, true) }) : null,
+              p.sell_signal ? chip("Verkaufen prüfen", "red") : null, h("span", { text: "Haltefrist endet " + fullDate(p.one_year_on) })],
+        facts: [["Bezahlt", money(p.paid_eur)], ["Gekauft am", dayText(p.bought_on)], ["Gehalten", p.held_days + " Tage"]],
+        lines: [p.sell_advice, p.note].filter(Boolean) });
+    })) : empty("Noch keine Käufe eingetragen."));
+    var stats = (d.stats || []).filter(function (x) { return x.count > 0; });
+    var names = { prize: "Preiskarten", watch: "Watchlist", scanner: "Scanner", sealed: "Sealed" };
+    v.appendChild(groupHead("✓", "Erfolgskontrolle", "Wie sich gemeldete Karten seitdem entwickelt haben", undefined, "calm"));
+    v.appendChild(stats.length ? list(stats.map(function (x) {
+      return row({ title: (names[x.kind] || x.kind) + " nach " + x.horizon_days + " Tagen", price: pct(x.avg_return, true),
+        sub: [h("span", { text: x.count + " Alerts" }), h("span", { text: pct(x.share_up) + " gestiegen" })] });
+    })) : empty("Noch zu früh: Die Auswertung beginnt 30 Tage nach den ersten Alerts."));
+  } else if (tab === "market") {
+    var hits = s.hits || [];
+    if (hits.length) {
+      v.appendChild(groupHead("3", "eBay-Treffer", "Gemeldet in den letzten 7 Tagen", hits.length));
+      v.appendChild(list(hits.map(function (x) {
+        return row({ title: x.title, price: money(x.total_eur),
+          sub: [chip(x.display), h("span", { text: { fixed: "Sofort-Kaufen", auction: "Auktion", offer: "Preisvorschlag" }[x.kind] || x.kind }), h("span", { text: "gemeldet " + timeText(x.seen) })],
+          lines: [x.reason], warnings: x.warnings, links: { "Zum Angebot": x.url } });
+      })));
+    }
+    var boxes = (s.boxes || []).slice().sort(function (a, b) { return (b.new - a.new) || ((b.gap || -1) - (a.gap || -1)); });
+    v.appendChild(groupHead("4", "Alle englischen Displays", "Cardmarket, Stand " + dayText(s.guide_day) + ", ohne Versand", boxes.length));
+    v.appendChild(boxes.length ? list(boxes.map(function (b) {
+      return row({ title: b.name, price: money(b.low_eur),
+        sub: [b.new ? chip("Neu", "straw") : null, h("span", { text: "Trend " + money(b.trend_eur) }), b.gap !== null && b.gap !== undefined ? h("span", { class: b.gap > 0 ? "up" : "down", text: pct(-b.gap, true) + " zum Trend" }) : null, b.deal ? chip("Unter Trend", "buy") : null],
+        links: { "Cardmarket": b.link }, copy: b.name });
+    })) : empty("Die Cardmarket-Liste wird beim nächsten Lauf des Display-Sniper geladen."));
+  } else if (tab === "watch") {
+    var watch = (d.watch || []).slice().sort(function (a, b) { return b.score - a.score; });
+    v.appendChild(groupHead("3", "Watchlist", "Kauf-Score aus watchlist.toml und deiner Auswahl", watch.length));
+    v.appendChild(watch.length ? list(watch.map(function (e) { return evalRow(e, true); })) : empty("Noch keine Karten in der Watchlist."));
+    var scanner = d.scanner || [];
+    v.appendChild(groupHead("3", "Scanner", "Andere Karten mit hohem Kauf-Score", scanner.length));
+    v.appendChild(scanner.length ? list(scanner.map(function (e) { return evalRow(e, false); })) : empty("Heute keine Scanner-Funde."));
+    var spikes = d.spikes || [];
+    v.appendChild(groupHead("4", "Vorsicht: Preissprünge", "Nicht hinterherkaufen, Spitzen fallen oft zurück", spikes.length, "sell"));
+    v.appendChild(spikes.length ? list(spikes.map(function (e) { return evalRow(e, false); })) : empty("Keine auffälligen Sprünge."));
+  } else if (tab === "github") {
+    v.appendChild(groupHead("★", "Auswahl speichern", "GitHub-Verbindung für Must-have und Nice-to-have", undefined, "calm"));
+    renderGithubForm(v);
+  } else {
+    var m = d.model || {};
+    v.appendChild(groupHead("i", "System", null, undefined, "calm"));
+    v.appendChild(list([row({ title: "Datenstand", price: "",
+        sub: [h("span", { text: "Kartenpreise vom " + dayText(d.day) }), h("span", { text: "Displays " + timeText(state.displays && state.displays.generated_at) }),
+              h("span", { text: d.usd_to_eur ? "1 $ = " + d.usd_to_eur.toFixed(3).replace(".", ",") + " €" : "" })] }),
+      row({ title: "KI-Modell", price: m.active ? "aktiv" : "aus",
+        sub: m.active ? [h("span", { text: "trainiert am " + dayText(m.trained_at) }), h("span", { text: pct(m.top10_hit_rate) + " Treffer bei den stärksten Signalen (alle Karten " + pct(m.base_rate) + ")" })]
+                      : [h("span", { text: "Startet nach Archiv-Import und erstem Training." })] })]));
+    var missing = d.prize_unmatched || [];
+    if (missing.length) v.appendChild(h("div", { style: "margin-top:14px" }, list([row({ title: missing.length + " Katalogkarten nicht gefunden", price: "",
+      sub: [h("span", { text: "Antippen für die Liste. Die Namen schickst du Claude zum Korrigieren." })], lines: missing })])));
+  }
 }
 
 function renderAll() {
-  renderNow(); renderPrize(); renderWatch(); renderProducts(); renderMine();
+  renderNow(); renderLists(); renderSearch(); renderMore();
   var d = state.daily, s = state.displays;
   var fresh = document.getElementById("fresh"); fresh.textContent = "";
   fresh.appendChild(h("div", { text: "Karten " + (d ? dayText(d.day) : "–") }));
@@ -468,11 +949,15 @@ function load() {
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .catch(function () { return null; });
   }
-  return Promise.all([get("daily.json"), get("displays.json"), get("releases.json")]).then(function (res) {
+  return Promise.all([get("daily.json"), get("displays.json"), get("releases.json"), get("wishlist.json")]).then(function (res) {
     state.daily = res[0]; state.displays = res[1]; state.releases = res[2];
+    if (res[3] && res[3].cards && !token()) { wish.base = res[3]; saveWish(); }
     if (!res[0]) state.errors.push("Noch keine Kartendaten. Starte auf GitHub unter Actions den „Täglichen Sniper-Lauf“.");
     if (!res[1]) state.errors.push("Noch keine Display-Daten. Starte auf GitHub unter Actions den „Display-Sniper“.");
+    var pending = Object.keys(wishCards()).some(function (id) { return !allPlans().some(function (p) { return String(p.product_id) === id; }); });
+    if (pending) loadCards();
     renderAll();
+    return pullRemote().then(function () { renderLists(); renderSearch(); });
   });
 }
 
@@ -482,7 +967,13 @@ document.querySelectorAll("nav button").forEach(function (b) {
     b.setAttribute("aria-current", "page");
     document.querySelectorAll(".view").forEach(function (x) { x.classList.toggle("on", x.id === b.dataset.view); });
     window.scrollTo(0, 0);
+    if (b.dataset.view === "v-search") loadCards();
   });
+});
+var searchTimer = null;
+document.getElementById("q").addEventListener("input", function (ev) {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(function () { state.query = ev.target.value; renderSearch(); }, 150);
 });
 document.getElementById("refresh").addEventListener("click", load);
 document.addEventListener("visibilitychange", function () { if (!document.hidden) load(); });

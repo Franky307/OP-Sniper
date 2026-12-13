@@ -1,7 +1,7 @@
 """Preiskarten-Radar: tournament prize cards (Top 64 and better) with stars, phase and buying advice.
 
 Stars (1-5), same rules as the strategy doc:
-  base by placement: Top 4 / serial / regional winner / Top 8 = 4, Top 16 = 3, Top 32 / store winner = 2,
+  base by placement: Top 4 / serial / regional winner / Top 8 = 4, Top 16 / finalist = 3, Top 32 / store winner = 2,
   Top 64 = 1
   +1 top character, -1 re-issued or broadly distributed (prize walls, store events), -1 little trading
 Phase by weeks since the first price on record:
@@ -24,7 +24,7 @@ from .engine import load_snapshots
 from .fmt import cardmarket_search_url
 from .signals import median_before, price_on_or_before
 
-PLACEMENT_BASE = {"Top 4": 4, "Serial": 4, "Regional-Sieger": 4, "Top 8": 4, "Top 16": 3, "Top 32": 2,
+PLACEMENT_BASE = {"Top 4": 4, "Serial": 4, "Regional-Sieger": 4, "Top 8": 4, "Top 16": 3, "Finalist": 3, "Top 32": 2,
                   "Store-Sieger": 2, "Top 64": 1}
 TOP_PLACEMENTS = {"Champion", "1st Place", "2nd Place", "Trophy"}  # auction-house cards, not for sniping
 
@@ -135,6 +135,8 @@ def detect(product_name: str) -> PrizeEntry | None:
     """Recognise prize cards that are not in the catalogue by their TCGplayer name."""
     name = product_name or ""
     lowered = name.lower()
+    if "particip" in lowered:
+        return None  # participation cards and packs go to every player, they are no prize cards
     match = _TOP_RE.search(name)
     if match:
         placement = f"Top {match.group(1)}"
@@ -146,7 +148,7 @@ def detect(product_name: str) -> PrizeEntry | None:
         word = _TOP_PLACEMENT_RE.search(name).group(1).lower()
         placement = next(w for w in ("Champion", "1st Place", "2nd Place", "Trophy") if w.lower() == word)
     elif "finalist" in lowered:
-        placement = "Top 16"  # finalist sets go to the top cut
+        placement = "Finalist"  # finalist card sets go to the top cut (Franky: nice-to-have)
     elif "winner" in lowered and "participant" not in lowered:
         # one copy per event: rare at a regional, common at store level (store championships, winner packs)
         placement = "Regional-Sieger" if "regional" in lowered else "Store-Sieger"

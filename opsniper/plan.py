@@ -4,11 +4,16 @@ Must-have (Franky's rules):
 - every tournament prize card from Top 64 up to winner and champion, including winners of small tournaments,
 - every chase card (alternate art, manga, SP, gold, secret rare ...) whose price drops below its market price,
 - watchlist entries marked `tier1`,
-- all English Bandai promo sets and the displays in `displays.toml` (handled in the product and display lists).
-Nice-to-have: the other watchlist entries.
+- all English Bandai promo sets and the displays in `displays.toml` (`display_plans`, prices from the display sniper),
+- cards Franky put on his must-have list in the app (`wishlist.json`).
+Nice-to-have: finalist card sets (`nice_placements`), chase cards with the coolest artworks (`art_cards`: manga, SP,
+gold, alternate art ...), the other watchlist entries and cards put on the nice-to-have list in the app. A choice in
+the app (`overrides`) always wins over these rules.
 
 A card is a buy when its current price is at least `below_market` under the market price. The market price is the
 Cardmarket trend of the matching version when known, otherwise the TCGplayer 30-day median in euros.
+Every entry also gets `timing` (when to buy, e.g. after the tournament distribution of a prize card) and the lowest
+price of the last 90 days, so the target price can be judged as realistic or not.
 
 Every entry gets a `score` from 0 to 100; the app shows everything sorted by it, so the most important thing to
 buy or to know is always on top.
@@ -18,6 +23,7 @@ and Cardmarket (new listings, lowest price), merged with the hand-kept `calendar
 """
 from __future__ import annotations
 
+import math
 import re
 import sqlite3
 import statistics
@@ -44,8 +50,19 @@ class PlanSettings:
     chase_markers: list[str] = field(default_factory=lambda: [
         "alternate art", "manga", "(sp)", "(gold)", "treasure rare", "parallel", "wanted poster", "super alternate"])
     chase_rarities: list[str] = field(default_factory=lambda: ["SEC"])
-    chase_max: int = 40
+    chase_max: int = 150
     release_days: int = 120
+    # prize cards with these placements are nice-to-have instead of must-have
+    nice_placements: list[str] = field(default_factory=lambda: ["Finalist"])
+    # chase cards with cool artworks for the nice-to-have list
+    art_max: int = 60
+    # promo products that are no card sets
+    promo_exclude: list[str] = field(default_factory=lambda: ["sound loader", "card sleeves", "binder"])
+
+
+# Order of the nice-to-have artworks: manga first, then SP, gold and other special parallels
+ART_RANK = {"manga": 3, "(sp)": 2, "(gold)": 2, "super alternate": 2, "treasure rare": 2, "alternate art": 1,
+            "parallel": 1, "wanted poster": 1}
 
 
 def load_plan_settings(config_path: str | Path) -> PlanSettings:
@@ -60,30 +77,83 @@ def load_plan_settings(config_path: str | Path) -> PlanSettings:
     return settings
 
 
-def _round(value: float | None) -> float | None:
-    return round(value, 2) if value is not None else None
-
-
-def _images(conn: sqlite3.Connection, product_ids: list[int]) -> dict[int, dict]:
+def _product_info(conn: sqlite3.Connection, product_ids: list[int]) -> dict[int, dict]:
+    """Picture, release date of the product and release date of its set."""
     if not product_ids:
         return {}
-    marks = ",".join("?" * len(product_ids))
-    rows = conn.execute(f"SELECT product_id, image_url, released_on FROM products WHERE product_id IN ({marks})",
-                        product_ids)
-    return {r["product_id"]: dict(r) for r in rows}
+    out = {}
+    ids = sorted(set(product_ids))
+    for chunk in range(0, len(ids), 500):
+        part = ids[chunk:chunk + 500]
+        marks = ",".join("?" * len(part))
+        rows = conn.execute(f"SELECT p.product_id, p.image_url, p.released_on, g.published_on FROM products p "
+                            f"LEFT JOIN groups g USING (group_id) WHERE p.product_id IN ({marks})", part)
+        out.update({r["product_id"]: dict(r) for r in rows})
+    return out
+
+
+def _lows(conn: sqlite3.Connection, product_ids: list[int], since: str) -> dict[int, float]:
+    """Lowest TCGplayer market price (USD) per product since `since`."""
+    out: dict[int, float] = {}
+    ids = sorted(set(product_ids))
+    for chunk in range(0, len(ids), 500):
+        part = ids[chunk:chunk + 500]
+        marks = ",".join("?" * len(part))
+        for r in conn.execute(f"SELECT product_id, MIN(market) AS low FROM prices WHERE day >= ? AND market IS NOT NULL "
+                              f"AND product_id IN ({marks}) GROUP BY product_id", [since, *part]):
+            out[r["product_id"]] = r["low"]
+    return out
+
+
+def _set_release(info: dict | None) -> str | None:
+    info = info or {}
+    value = info.get("released_on") or (info.get("published_on") or "")[:10]
+    return value if value and DATE_RE.fullmatch(value) else None
+
+
+def _de(iso: str) -> str:
+    return date.fromisoformat(iso).strftime("%d.%m.%Y")
+
+
+def _plus(iso: str, days: int) -> str:
+    return (date.fromisoformat(iso) + timedelta(days=days)).isoformat()
+
+
+def _round(value: float | None) -> float | None:
+    return round(value, 2) if value is not None else None
 
 
 def _money(value: float | None) -> str:
     return f"{value:,.0f} €".replace(",", ".") if value else "deinen Zielpreis"
 
 
-def _score(kind: str, tier: str, status: str, stars: int, gap: float | None) -> int:
-    base = {"prize": 70, "chase": 60, "watch": 64}.get(kind, 50) if tier == "must" else 40
+def _closeness(price: float | None, target: float | None) -> float:
+    """1 at or under the target, 0 at twice the target or more."""
+    if not price or not target:
+        return 0.0
+    return max(0.0, min(1.0, 2 - price / target))
+
+
+def _value_bonus(price: float | None) -> float:
+    """Up to 10 points for valuable cards: 10 EUR = 4, 100 EUR = 8, 300 EUR and more = 10."""
+    return min(10.0, max(0.0, 4 * math.log10(price))) if price and price > 0 else 0.0
+
+
+def _score(kind: str, tier: str, status: str, stars: int, gap: float | None, closeness: float = 0.0,
+           price: float | None = None) -> int:
+    """Priority 0-100. A buy ranks higher the more stars, the further under the market price and the more valuable
+    the card is, so a 300 EUR card 20 % under its price comes before a 9 EUR card with the same discount."""
+    base = {"prize": 70, "chase": 60, "watch": 64, "own": 66}.get(kind, 50) if tier == "must" else 40
     if status == "buy":
-        return int(min(94, base + stars * 3 + min(max(gap or 0, 0), 0.4) * 50))
+        return int(min(94, base + stars * 2 + min(max(gap or 0, 0), 0.4) * 30 + _value_bonus(price)))
     if status == "watch":
-        return max(1, base - 45)
+        return max(1, int((base - 45 if tier == "must" else base - 30) + 10 * closeness))
     return max(1, base - 55)
+
+
+def _rescore(pl: dict) -> None:
+    pl["score"] = _score(pl["kind"], pl["tier"], pl["status"], pl["stars"] or 0, pl["below_market"],
+                         _closeness(pl["price_now_eur"], pl["target_eur"]), pl["price_now_eur"])
 
 
 def _tactics(cm: dict | None) -> list[str]:
@@ -96,10 +166,81 @@ def _tactics(cm: dict | None) -> list[str]:
     return lines
 
 
+def prize_timing(status: str, phase: str | None, first_seen: str | None, placement: str | None, reissued: bool,
+                 today: str, prize_settings: prize.PrizeSettings) -> dict:
+    """When to buy a prize card, from the tournament distribution (weeks since the first listing)."""
+    if status == "skip":
+        return {"when": "Nicht kaufen", "date": None, "why": "Kaufstopp."}
+    if status == "wait":
+        return {"when": "Warten", "date": None,
+                "why": "Gerade Preissprung: nicht hinterherkaufen, warten bis der Preis zurückgeht."}
+    if placement in prize.TOP_PLACEMENTS:
+        why = ("Gibt es nur einmal pro Turnier, Nachschub kommt kaum. Jederzeit kaufen, wenn ein echtes Angebot unter "
+               "dem Zielpreis auftaucht.")
+        return {"when": "Jetzt" if status == "buy" else "Unter Ziel", "date": None, "why": why}
+    when, day = "Unter Ziel", None
+    if phase == "Ausgabe läuft" and first_seen:
+        day = _plus(first_seen, prize_settings.snipe_weeks * 7)
+        when = f"Ab {_de(day)}"
+        why = (f"Wird gerade bei Turnieren ausgegeben: bis etwa {_de(day)} kommen weitere Karten auf den Markt und der "
+               "Preis fällt meist. Vorher nur kaufen, wenn ein Angebot unter dem Zielpreis liegt. Neue Angebote kommen "
+               "vor allem Sonntagabend und Montag nach Turnier-Wochenenden.")
+    elif phase == "Angebotsspitze" and first_seen:
+        day = _plus(first_seen, prize_settings.fair_price_weeks * 7)
+        when = f"Jetzt bis {_de(day)}"
+        why = (f"Angebotsspitze nach der Ausgabe: Viele Spieler verkaufen gerade. Bestes Zeitfenster bis etwa "
+               f"{_de(day)}, danach wird die Karte meist knapper.")
+    else:
+        why = ("Ausgabe vorbei: Der Preis fällt nur noch selten. Kaufen, sobald ein Angebot unter dem Zielpreis "
+               "auftaucht, die App zeigt es dann unter „Jetzt“.")
+    if status == "buy":
+        when = "Jetzt"
+        if phase == "Ausgabe läuft" and day:
+            why = (f"Liegt unter dem Zielpreis. Die Karte wird aber noch bis etwa {_de(day)} ausgegeben und kann "
+                   "weiter fallen: ein Exemplar kaufen, für weitere auf die Zeit danach warten.")
+        elif phase == "Angebotsspitze" and day:
+            why = "Liegt unter dem Zielpreis, und gerade ist Angebotsspitze nach der Ausgabe: guter Zeitpunkt, jetzt kaufen."
+        else:
+            why = "Liegt unter dem Zielpreis. Die Ausgabe ist vorbei, so günstig wird es selten: jetzt kaufen."
+    if reissued:
+        why += " Bandai gibt sie erneut aus (Prize Wall oder Store-Events): Ziel nicht anheben, der Preis kann weiter fallen."
+    return {"when": when, "date": day, "why": why}
+
+
+def set_timing(status: str, release: str | None, today: str) -> dict:
+    """When to buy a single card of a set: chase cards of new sets not at release, but 3 to 8 weeks later."""
+    if status == "skip":
+        return {"when": "Nicht kaufen", "date": None, "why": "Reprint angekündigt oder Kaufstopp."}
+    if status == "wait":
+        return {"when": "Warten", "date": None,
+                "why": "Gerade Preissprung: nicht hinterherkaufen, warten bis der Preis zurückgeht."}
+    when, day = "Unter Ziel", None
+    age = (date.fromisoformat(today) - date.fromisoformat(release)).days if release else None
+    if age is not None and age < 21:
+        day = _plus(release, 21)
+        when = f"Ab {_de(day)}"
+        why = (f"Neues Set ({'erscheint' if age < 0 else 'seit'} {_de(release)}): Chase-Karten nicht zum Release kaufen. "
+               f"3 bis 8 Wochen danach sind die Preise meist am tiefsten, also ab etwa {_de(day)}.")
+    elif age is not None and age < 56:
+        day = _plus(release, 56)
+        when = f"Jetzt bis {_de(day)}"
+        why = (f"Set seit {_de(release)} draußen: 3 bis 8 Wochen nach Release sind die Preise meist am tiefsten. "
+               "Jetzt mit Zielpreis kaufen.")
+    else:
+        why = "Älteres Set: Kaufen, sobald ein Angebot unter dem Zielpreis auftaucht."
+    if status == "buy":
+        when = "Jetzt"
+        why = ("Liegt unter dem Zielpreis, aber das Set ist noch neu: Die Preise können bis etwa "
+               f"{_de(day)} weiter fallen. Nur kaufen, wenn du sie sicher willst." if age is not None and age < 21
+               else "Liegt unter dem Zielpreis: jetzt kaufen, gute Angebote sind schnell weg.")
+    return {"when": when, "date": day, "why": why}
+
+
 def _plan(kind: str, tier: str, title: str, tcg_name: str, code: str | None, image: str | None,
           price_now: float | None, price_source: str, tcg_market: float | None, ref: float | None, target: float | None,
           spiking: bool, cm: dict | None, strategy: list[str], links: dict, stars: int = 0, event: str | None = None,
-          placement: str | None = None, phase: str | None = None, stop: bool = False) -> dict:
+          placement: str | None = None, phase: str | None = None, stop: bool = False, product_id: int | None = None,
+          low90: float | None = None, release: str | None = None) -> dict:
     if stop:
         status, label = "skip", "Kaufstopp"
     elif spiking:
@@ -112,88 +253,125 @@ def _plan(kind: str, tier: str, title: str, tcg_name: str, code: str | None, ima
     lines = ["Gerade unter dem Marktpreis: jetzt kaufen, gute Angebote sind schnell weg."] if status == "buy" else []
     if spiking:
         lines.append("Gerade Preissprung: nicht hinterherkaufen. Warten, bis der Preis wieder fällt.")
-    return {
-        "kind": kind, "tier": tier, "title": title, "tcg_name": tcg_name, "code": code, "image": image,
-        "event": event, "placement": placement, "stars": stars or None, "phase": phase,
+    pl = {
+        "product_id": product_id, "kind": kind, "tier": tier, "title": title, "tcg_name": tcg_name, "code": code,
+        "image": image, "event": event, "placement": placement, "stars": stars or None, "phase": phase,
+        "set_release": release,
         "price_now_eur": _round(price_now), "price_source": price_source, "tcg_market_eur": _round(tcg_market),
         "reference_eur": _round(ref), "target_eur": _round(target), "below_market": _round(gap),
         "gap_eur": _round(price_now - target) if price_now is not None and target else None,
-        "status": status, "status_label": label, "score": _score(kind, tier, status, stars, gap),
+        "low90_eur": _round(low90), "reachable": (low90 <= target) if low90 is not None and target else None,
+        "status": status, "status_label": label, "score": 0, "timing": None,
         "cardmarket": cm, "strategy": lines + strategy + _tactics(cm), "links": links,
     }
+    _rescore(pl)
+    return pl
+
+
+def _retier(pl: dict, tier: str) -> dict:
+    if pl["tier"] != tier:
+        pl["tier"] = tier
+        _rescore(pl)
+    return pl
 
 
 def card_plans(conn: sqlite3.Connection, prize_cards: list, watch_evals: list, by_number: dict, rate: float,
-               spike: float, settings: PlanSettings, chase: list[dict] | None = None) -> dict[str, list[dict]]:
-    images = _images(conn, [c.product_id for c in prize_cards] + [ev.card.product_id for ev in watch_evals])
+               spike: float, settings: PlanSettings, chase: list[dict] | None = None, today: str | None = None,
+               overrides: dict[int, str] | None = None, art: list[dict] | None = None,
+               prize_settings: prize.PrizeSettings | None = None) -> dict[str, list[dict]]:
+    """Must-have and nice-to-have cards. `overrides` (product id -> "must"/"nice") are the choices from the app."""
+    today = today or date.today().isoformat()
+    overrides = overrides or {}
+    prize_settings = prize_settings or prize.PrizeSettings()
+    ids = [c.product_id for c in prize_cards] + [ev.card.product_id for ev in watch_evals]
+    info = _product_info(conn, ids)
+    since = (date.fromisoformat(today) - timedelta(days=90)).isoformat()
+    lows = _lows(conn, ids, since)
     plans: dict[str, list[dict]] = {"must": [], "nice": []}
     seen = set()
     keep = 1 - settings.below_market
 
     for c in prize_cards:
+        if c.product_id in seen:
+            continue
+        tier = overrides.get(c.product_id) or ("nice" if c.entry.placement in settings.nice_placements else "must")
         market_eur = c.market_usd * rate if c.market_usd is not None else None
         cm = match.cardmarket_card(c.number, market_eur, by_number)
         ref = (cm and (cm["trend_eur"] or cm["avg30_eur"])) or (c.median30_usd * rate if c.median30_usd else market_eur)
         price_now = (cm and cm["low_eur"]) or market_eur
-        if c.phase == "Ausgabe läuft":
-            strategy = ["Die Karte wird noch ausgegeben: bis etwa Woche 8 kommen weitere auf den Markt, der Preis "
-                        "kann noch fallen."]
-        elif c.phase == "Angebotsspitze":
-            strategy = ["Angebotsspitze: Jetzt verkaufen viele Spieler, gute Zeit für Schnäppchen."]
-        else:
-            strategy = ["Etablierter Preis: Angebote unter dem Marktpreis sind selten, dann schnell sein."]
-        if c.entry.reissued:
-            strategy.append("Bandai gibt sie erneut aus (Prize Wall oder Store-Events): der Preis kann weiter fallen.")
+        strategy = []
         if c.entry.placement in prize.TOP_PLACEMENTS:
             strategy.append("Fälschungsrisiko bei Sieger- und Championkarten: nur mit Käuferschutz kaufen, Fotos von "
                             "Vorder- und Rückseite verlangen, Verkäuferbewertungen prüfen.")
-        plans["must"].append(_plan(
-            "prize", "must", cm["name"] if cm else c.product_name, c.product_name, c.number,
-            images.get(c.product_id, {}).get("image_url"), price_now,
+        low = lows.get(c.product_id)
+        pl = _plan(
+            "prize", tier, cm["name"] if cm else c.product_name, c.product_name, c.number,
+            info.get(c.product_id, {}).get("image_url"), price_now,
             "Cardmarket" if cm and cm["low_eur"] else "TCGplayer", market_eur, ref, ref * keep if ref else None,
             c.change7 is not None and c.change7 >= spike, cm, strategy,
             {**c.links, **({"Cardmarket": cm["url"]} if cm else {}), **({"TCGplayer": c.url} if c.url else {})},
-            stars=c.stars, event=c.entry.event, placement=c.entry.placement, phase=c.phase))
+            stars=c.stars, event=c.entry.event, placement=c.entry.placement, phase=c.phase, product_id=c.product_id,
+            low90=low * rate if low else None)
+        pl["timing"] = prize_timing(pl["status"], c.phase, c.first_seen, c.entry.placement, c.entry.reissued, today,
+                                    prize_settings)
+        plans[tier].append(pl)
         seen.add(c.product_id)
 
     for item in chase or []:
         if item["product_id"] in seen:
             continue
         seen.add(item["product_id"])
-        plans["must"].append(item["plan"])
+        plans[overrides.get(item["product_id"], "must")].append(
+            _retier(item["plan"], overrides.get(item["product_id"], "must")))
 
     for ev in watch_evals:
         card = ev.card
         if card.product_id in seen:
             continue
-        tier = "must" if ev.watch and ev.watch.tier1 else "nice"
+        own = bool(ev.watch and ev.watch.source == "app")
+        tier = overrides.get(card.product_id) or ("must" if ev.watch and ev.watch.tier1 else "nice")
         market_eur = card.market_usd * rate if card.market_usd is not None else None
         cm = match.cardmarket_card(card.number, market_eur, by_number)
         ref = (cm and (cm["trend_eur"] or cm["avg30_eur"])) or (ev.median30_usd * rate if ev.median30_usd else market_eur)
         target = ev.watch.target_eur if ev.watch and ev.watch.target_eur else (ref * keep if ref else None)
         price_now = (cm and cm["low_eur"]) or market_eur
-        plans[tier].append(_plan(
-            "watch", tier, cm["name"] if cm else card.name, card.name, card.number,
-            images.get(card.product_id, {}).get("image_url"), price_now,
+        release = _set_release(info.get(card.product_id))
+        low = lows.get(card.product_id)
+        pl = _plan(
+            "own" if own else "watch", tier, cm["name"] if cm else card.name, card.name, card.number,
+            info.get(card.product_id, {}).get("image_url"), price_now,
             "Cardmarket" if cm and cm["low_eur"] else "TCGplayer", market_eur, ref, target,
             ev.change7 is not None and ev.change7 >= spike, cm,
-            [f"Watchlist: kaufen bis {_money(target)}. Neue Sets erst 3 bis 4 Wochen nach Release kaufen."]
+            [("Deine Auswahl aus der Suche" if own else "Watchlist") + f": kaufen bis {_money(target)}."]
             + list(ev.warnings),
             {**({"Cardmarket": cm["url"]} if cm else {}), **({"TCGplayer": card.url} if card.url else {})},
-            event=card.group_name, stop=ev.stop))
+            event=card.group_name, stop=ev.stop, product_id=card.product_id, low90=low * rate if low else None,
+            release=release)
+        pl["timing"] = set_timing(pl["status"], release, today)
+        plans[tier].append(pl)
         seen.add(card.product_id)
+
+    added = 0
+    for item in art or []:
+        if item["product_id"] in seen or added >= settings.art_max:
+            continue
+        seen.add(item["product_id"])
+        added += 1
+        tier = overrides.get(item["product_id"], "nice")
+        plans[tier].append(_retier(item["plan"], tier))
 
     for tier in plans:
         plans[tier].sort(key=lambda p: -p["score"])
     return plans
 
 
-def chase_cards(conn: sqlite3.Connection, day: str, rate: float, by_number: dict, settings: PlanSettings,
-                min_history_days: int = 14, spike: float = 0.30) -> list[dict]:
-    """Chase cards (alternate art, manga, SP, gold, secret rare) whose price is below their market price."""
+def _chase_rows(conn: sqlite3.Connection, day: str, rate: float, by_number: dict, settings: PlanSettings,
+                min_history_days: int) -> list[dict]:
+    """Chase cards (alternate art, manga, SP, gold, secret rare) with their 30-day median and price dip."""
     rows = conn.execute(
-        "SELECT p.product_id, p.sub_type, p.market, d.name, d.number, d.rarity, d.url, d.image_url, "
-        "g.name AS group_name FROM prices p JOIN products d USING (product_id) LEFT JOIN groups g USING (group_id) "
+        "SELECT p.product_id, p.sub_type, p.market, d.name, d.number, d.rarity, d.url, d.image_url, d.released_on, "
+        "g.name AS group_name, g.published_on FROM prices p JOIN products d USING (product_id) "
+        "LEFT JOIN groups g USING (group_id) "
         "WHERE p.day = ? AND d.number IS NOT NULL AND p.market IS NOT NULL AND p.market * ? >= ?",
         (day, rate, settings.chase_min_eur)).fetchall()
     markers = [m.lower() for m in settings.chase_markers]
@@ -212,8 +390,8 @@ def chase_cards(conn: sqlite3.Connection, day: str, rate: float, by_number: dict
         for h in conn.execute(f"SELECT product_id, sub_type, day, market FROM prices WHERE day >= ? AND day < ? "
                               f"AND product_id IN ({marks})", [start, day, *part]):
             history.setdefault((h["product_id"], h["sub_type"]), []).append((h["day"], h["market"]))
+    lows = _lows(conn, ids, (date.fromisoformat(day) - timedelta(days=90)).isoformat())
     out = []
-    keep = 1 - settings.below_market
     for r in candidates:
         series = sorted(history.get((r["product_id"], r["sub_type"]), []))
         points = [m for _, m in series if m]
@@ -222,30 +400,156 @@ def chase_cards(conn: sqlite3.Connection, day: str, rate: float, by_number: dict
         median30 = statistics.median(points)
         week_ago = [m for d, m in series if d <= week and m]
         change7 = r["market"] / week_ago[-1] - 1 if week_ago else None
-        if change7 is not None and change7 >= spike:
-            continue
         market_eur = r["market"] * rate
         cm = match.cardmarket_card(r["number"], market_eur, by_number)
         tcg_dip = 1 - r["market"] / median30
         cm_dip = 1 - cm["avg7_eur"] / cm["avg30_eur"] if cm and cm.get("avg7_eur") and cm.get("avg30_eur") else None
-        dip = max(tcg_dip, cm_dip or 0)
-        if dip < settings.below_market:
+        name = (r["name"] or "").lower()
+        out.append({"row": r, "median30": median30, "change7": change7, "market_eur": market_eur, "cm": cm,
+                    "tcg_dip": tcg_dip, "cm_dip": cm_dip, "dip": max(tcg_dip, cm_dip or 0),
+                    "rank": max([v for k, v in ART_RANK.items() if k in name] or [0]),
+                    "low90": lows[r["product_id"]] * rate if lows.get(r["product_id"]) else None,
+                    "release": _set_release(dict(r))})
+    return out
+
+
+def _chase_plan(x: dict, tier: str, kind: str, strategy: list[str], spiking: bool, rate: float,
+                settings: PlanSettings, today: str) -> dict:
+    r, cm = x["row"], x["cm"]
+    ref = (cm and (cm["trend_eur"] or cm["avg30_eur"])) or x["median30"] * rate
+    price_now = (cm and cm["low_eur"]) or x["market_eur"]
+    plan = _plan(kind, tier, cm["name"] if cm else r["name"], r["name"], r["number"], r["image_url"],
+                 price_now, "Cardmarket" if cm and cm["low_eur"] else "TCGplayer", x["market_eur"], ref,
+                 ref * (1 - settings.below_market), spiking, cm, strategy,
+                 {**({"Cardmarket": cm["url"]} if cm else {}), **({"TCGplayer": r["url"]} if r["url"] else {})},
+                 event=r["group_name"], product_id=r["product_id"], low90=x["low90"], release=x["release"])
+    return plan
+
+
+def chase_cards(conn: sqlite3.Connection, day: str, rate: float, by_number: dict, settings: PlanSettings,
+                min_history_days: int = 14, spike: float = 0.30, rows: list[dict] | None = None) -> list[dict]:
+    """Chase cards whose price is below their market price (must-have)."""
+    rows = rows if rows is not None else _chase_rows(conn, day, rate, by_number, settings, min_history_days)
+    out = []
+    for x in rows:
+        if (x["change7"] is not None and x["change7"] >= spike) or x["dip"] < settings.below_market:
             continue
-        ref = (cm and (cm["trend_eur"] or cm["avg30_eur"])) or median30 * rate
-        price_now = (cm and cm["low_eur"]) or market_eur
-        source = "Cardmarket-Verkäufe" if cm_dip is not None and cm_dip >= tcg_dip else "TCGplayer-Markt"
-        plan = _plan("chase", "must", cm["name"] if cm else r["name"], r["name"], r["number"], r["image_url"],
-                     price_now, "Cardmarket" if cm and cm["low_eur"] else "TCGplayer", market_eur, ref, ref * keep,
-                     False, cm, [f"Chase-Karte {dip * 100:.0f} % unter ihrem üblichen Preis ({source})."],
-                     {**({"Cardmarket": cm["url"]} if cm else {}), **({"TCGplayer": r["url"]} if r["url"] else {})},
-                     event=r["group_name"])
+        source = "Cardmarket-Verkäufe" if x["cm_dip"] is not None and x["cm_dip"] >= x["tcg_dip"] else "TCGplayer-Markt"
+        plan = _chase_plan(x, "must", "chase", [f"Chase-Karte {x['dip'] * 100:.0f} % unter ihrem üblichen Preis "
+                                                f"({source})."], False, rate, settings, day)
         if plan["status"] != "buy":  # the price dipped even if the cheapest listing is not far below trend
             plan["status"], plan["status_label"] = "buy", "Kaufen"
-            plan["score"] = _score("chase", "must", "buy", 0, dip)
+            plan["score"] = _score("chase", "must", "buy", 0, x["dip"], price=plan["price_now_eur"])
             plan["strategy"].insert(0, "Gerade unter dem Marktpreis: jetzt kaufen, gute Angebote sind schnell weg.")
-        out.append({"product_id": r["product_id"], "dip": dip, "plan": plan})
-    out.sort(key=lambda x: -x["dip"])
+        plan["timing"] = set_timing(plan["status"], x["release"], day)
+        out.append({"product_id": x["row"]["product_id"], "dip": x["dip"], "plan": plan})
+    out.sort(key=lambda item: -item["dip"])
     return out[:settings.chase_max]
+
+
+def art_cards(conn: sqlite3.Connection, day: str, rate: float, by_number: dict, settings: PlanSettings,
+              min_history_days: int = 14, spike: float = 0.30, rows: list[dict] | None = None) -> list[dict]:
+    """Chase cards with the coolest artworks for the nice-to-have list: manga first, then SP, gold and other
+    parallels, each by price. Cards below market price are must-haves (`chase_cards`) and are skipped there."""
+    rows = rows if rows is not None else _chase_rows(conn, day, rate, by_number, settings, min_history_days)
+    out = []
+    for x in sorted(rows, key=lambda item: (-item["rank"], -item["market_eur"])):
+        if x["rank"] == 0:
+            continue
+        spiking = x["change7"] is not None and x["change7"] >= spike
+        plan = _chase_plan(x, "nice", "art", ["Karte mit besonderem Artwork: nur mit Zielpreis kaufen."], spiking,
+                           rate, settings, day)
+        plan["timing"] = set_timing(plan["status"], x["release"], day)
+        out.append({"product_id": x["row"]["product_id"], "rank": x["rank"], "plan": plan})
+    return out
+
+
+DISPLAY_CODE_RE = re.compile(r"^\s*(OP|EB|PRB|PEB|ST)\s*-?\s*(\d{1,2})\b", re.IGNORECASE)
+
+
+def _compact(text: str | None) -> str:
+    return re.sub(r"[^A-Z0-9]", "", (text or "").upper())
+
+
+def display_timing(release: str | None, today: str, max_price: float | None = None, watch_only: bool = False) -> dict:
+    """When to buy a display: pre-order at retail price, otherwise 3 to 8 weeks after release; older sets any time
+    below the buy limit."""
+    if watch_only and max_price:
+        return {"when": "Sofort", "date": None,
+                "why": f"Jedes Angebot bis {_money(max_price)} inklusive Versand sofort kaufen, es wird kaum günstiger."}
+    if not release:
+        return {"when": "Unter Ziel", "date": None,
+                "why": "Kaufen, sobald ein Angebot unter dem Zielpreis auftaucht."}
+    age = (date.fromisoformat(today) - date.fromisoformat(release)).days
+    if age < 0:
+        day = _plus(release, 21)
+        return {"when": "Vorbestellen zum UVP", "date": release,
+                "why": f"Erscheint am {_de(release)}. Nur zum UVP vorbestellen, nie beim Scalper. Ohne Vorbestellung "
+                       f"3 bis 8 Wochen nach Release kaufen, dann sind Displays oft am günstigsten (ab etwa {_de(day)})."}
+    if age < 21:
+        day = _plus(release, 21)
+        return {"when": f"Ab {_de(day)}", "date": day,
+                "why": f"Gerade erschienen ({_de(release)}): In den ersten Wochen fallen Displays oft noch. Ab etwa "
+                       f"{_de(day)} unter dem Zielpreis kaufen."}
+    if age < 56:
+        day = _plus(release, 56)
+        return {"when": f"Jetzt bis {_de(day)}", "date": day,
+                "why": "3 bis 8 Wochen nach Release sind Displays oft am günstigsten: jetzt unter dem Zielpreis kaufen."}
+    return {"when": "Unter Ziel", "date": None,
+            "why": f"Älteres Set (seit {_de(release)}): Displays werden mit der Zeit seltener und eher teurer. Jedes "
+                   "Angebot unter dem Zielpreis ist ein Kauf."}
+
+
+def display_plans(conn: sqlite3.Connection, searches: list, rate: float, today: str,
+                  calendar: list[dict] | None = None) -> list[dict]:
+    """Release date, picture, TCGplayer price and buying time for every display in `displays.toml`. The prices and
+    buy limit come from the display sniper (`app-displays.json`); the app joins both by name."""
+    groups = conn.execute("SELECT group_id, name, abbreviation, published_on FROM groups").fetchall()
+    sealed = None
+    out = []
+    for s in searches:
+        m = DISPLAY_CODE_RE.match(s.name)
+        code = f"{m.group(1).upper()}{int(m.group(2)):02d}" if m else None
+        group = None
+        if code:
+            for g in groups:
+                abbr = _compact(g["abbreviation"])
+                if (abbr == code or (abbr.startswith(code) and not abbr[len(code):len(code) + 1].isdigit())) \
+                        and "release event" not in (g["name"] or "").lower() and "RE" != abbr[len(code):]:
+                    group = g
+                    break
+        box = None
+        if group is not None:
+            box = conn.execute(
+                "SELECT p.product_id, p.name, p.image_url, p.url, p.released_on, "
+                "(SELECT market FROM prices x WHERE x.product_id = p.product_id ORDER BY day DESC LIMIT 1) AS market "
+                "FROM products p WHERE p.group_id = ? AND p.number IS NULL AND (lower(p.name) LIKE '%box%' "
+                "OR lower(p.name) LIKE '%display%') AND lower(p.name) NOT LIKE '%case%' "
+                "AND lower(p.name) NOT LIKE '%sleeved%' AND lower(p.name) NOT LIKE '%double pack%' "
+                "ORDER BY CASE WHEN lower(p.name) LIKE '%booster box%' THEN 0 WHEN lower(p.name) LIKE '%box' THEN 1 "
+                "ELSE 2 END, p.product_id LIMIT 1",
+                (group["group_id"],)).fetchone()
+        elif not code:
+            if sealed is None:
+                sealed = _sealed_candidates(conn, rate)
+            hit = match.best_match(re.sub(r"\(.*?\)", "", s.name), [(i, x["name"]) for i, x in enumerate(sealed)],
+                                   threshold=0.6)
+            box = sealed[hit[0]] if hit else None
+        release = (box["released_on"] if box and box["released_on"] else None) or \
+                  ((group["published_on"] or "")[:10] if group is not None else None)
+        if not release and calendar:
+            hit = match.best_match(s.name, [(i, e.get("name", "")) for i, e in enumerate(calendar)], threshold=0.5)
+            value = calendar[hit[0]].get("release") if hit else None
+            release = value if value and DATE_RE.fullmatch(str(value)) else None
+        market = box["market"] if box and box["market"] else None
+        out.append({
+            "name": s.name, "code": code, "set_name": getattr(s, "set_name", None), "release": release or None,
+            "image": box["image_url"] if box else None, "tcg_name": box["name"] if box else None,
+            "tcg_market_eur": _round(market * rate) if market else None, "tcg_url": box["url"] if box else None,
+            "max_price_eur": s.max_price_eur, "note": s.note,
+            "timing": display_timing(release or None, today, s.max_price_eur, bool(getattr(s, "alert_existing", False))),
+        })
+    return out
 
 
 def preorder_links(name: str) -> dict[str, str]:
@@ -270,6 +574,11 @@ def auto_releases(conn: sqlite3.Connection, cm_new: list[dict], rate: float, tod
     """New and upcoming sealed products from TCGplayer and Cardmarket, merged by name."""
     since = (date.fromisoformat(today) - timedelta(days=settings.release_days)).isoformat()
     recent = (date.fromisoformat(today) - timedelta(days=30)).isoformat()
+    # The first price on record only means "new" after the start of the price history; before that, every
+    # product looks new.
+    start = conn.execute("SELECT MIN(day) AS d FROM prices").fetchone()["d"]
+    if start:
+        since = max(since, (date.fromisoformat(start) + timedelta(days=7)).isoformat())
     rows = conn.execute(
         "SELECT d.product_id, d.name, d.number, d.image_url, d.released_on, d.presale, d.url, g.published_on, "
         "(SELECT MIN(day) FROM prices x WHERE x.product_id = d.product_id) AS first_seen, "
@@ -349,10 +658,16 @@ def _finish_release(item: dict, today: str) -> None:
     open_now = bool(shops or item.get("cm_low_eur") or item.get("presale")) or bool(
         start and DATE_RE.fullmatch(start) and start <= today)
     fresh = (item.get("first_seen") or "") >= (date.fromisoformat(today) - timedelta(days=14)).isoformat()
+    # already sold on Cardmarket, but no release date, pre-order or shop known: listed, not an open pre-order
+    only_cardmarket = (item.get("source") == "Cardmarket" and item.get("cm_low_eur") and not shops
+                       and not item.get("presale") and not item.get("preorder_start"))
     if item.get("kind") == "Event":
         status, score = "event", 55 if days is not None and 0 <= days <= 30 else 35
     elif days is not None and days < 0:
         status, score = "released", 45
+    elif only_cardmarket:
+        # newly listed on Cardmarket without a known release or pre-order: worth knowing, not the top priority
+        status, score = "listed", 58 if fresh else 40
     elif open_now:
         status, score = "preorder", 88 if item.get("kind") in ("Premium", "Promo-Set") else 84
     elif days is not None and days <= 14:
@@ -361,10 +676,37 @@ def _finish_release(item: dict, today: str) -> None:
         status, score = "announced", 66 if fresh else 42
     item["status"], item["score"], item["days_until"] = status, score, days
     item["status_label"] = {"preorder": "Vorbestellen", "soon": "Erscheint bald", "announced": "Angekündigt",
-                            "released": "Erschienen", "event": "Event"}[status]
+                            "released": "Erschienen", "event": "Event", "listed": "Neu auf Cardmarket"}[status]
+    item["timing"] = release_timing(item, today)
     item["links"] = {**preorder_links(item.get("cm_name") or item["name"]),
                      **({"Bandai-Seite": item["link"]} if item.get("link") else {}),
                      **({"TCGplayer": item["tcg_url"]} if item.get("tcg_url") else {})}
+
+
+def release_timing(item: dict, today: str) -> dict:
+    """When to buy a new product: pre-order at retail price as soon as it opens."""
+    start = item.get("preorder_start")
+    release = item.get("release") if item.get("release") and DATE_RE.fullmatch(item["release"]) else None
+    if item.get("status") == "event":
+        return {"when": f"Am {_de(release)}" if release else "Termin offen", "date": release,
+                "why": "Event: Promos und Preiskarten gibt es dort."}
+    if item.get("status") == "preorder":
+        return {"when": "Jetzt vorbestellen", "date": None,
+                "why": "Vorbestellung läuft: nur zum UVP oder knapp darüber bestellen, nie beim Scalper. Günstigste "
+                       "Shops stehen oben."}
+    if start and DATE_RE.fullmatch(start):
+        return {"when": f"Vorbestellen ab {_de(start)}", "date": start,
+                "why": f"Vorbestellung startet am {_de(start)}: direkt am ersten Tag zum UVP bestellen, Premium-Produkte "
+                       "sind oft nach Stunden weg."}
+    if item.get("status") == "released":
+        return display_timing(release, today)
+    if item.get("status") == "listed":
+        return {"when": "Preis abwarten", "date": None,
+                "why": "Neu auf Cardmarket gelistet, Termin und UVP noch unbekannt. Die ersten Angebote sind oft zu "
+                       "teuer: ein paar Tage warten und nie deutlich über UVP kaufen."}
+    return {"when": "Vorbestellstart offen", "date": release,
+            "why": "Vorbestellstart noch nicht bekannt. Die App trägt ihn ein, sobald ein Shop oder Bandai ihn nennt."
+                   + (f" Erscheint am {_de(release)}." if release else "")}
 
 
 def load_calendar(path: str | Path) -> list[dict]:
@@ -392,8 +734,10 @@ def _sealed_candidates(conn: sqlite3.Connection, rate: float) -> list[dict]:
 
 
 def promo_plans(conn: sqlite3.Connection, cm_promos: list[dict], collections: list, rate: float,
-                msrp_usd: dict, today: str) -> list[dict]:
-    """All English promo sets (must-have) with lowest price, picture, release date and priority."""
+                msrp_usd: dict, today: str, exclude: list[str] | None = None) -> list[dict]:
+    """All English promo sets (must-have) with lowest price, target price, picture, release date and priority."""
+    exclude = [w.lower() for w in (exclude if exclude is not None else PlanSettings().promo_exclude)]
+    cm_promos = [p for p in cm_promos if not any(w in (p.get("name") or "").lower() for w in exclude)]
     sealed = _sealed_candidates(conn, rate)
     sealed_names = [(i, s["name"]) for i, s in enumerate(sealed)]
     col_names = [(i, c.label) for i, c in enumerate(collections)]
@@ -409,6 +753,10 @@ def promo_plans(conn: sqlite3.Connection, cm_promos: list[dict], collections: li
         upcoming = bool(released and released > today) or bool(tcg and tcg.get("presale"))
         value_eur = col.value_usd * rate if col else None
         low, trend = p.get("low"), p.get("trend")
+        # buy below the highest of: retail price + 15 %, 90 % of the market price, card value / 1.2
+        limits = [x for x in [msrp_eur * 1.15 if msrp_eur else None, trend * 0.9 if trend else None,
+                              value_eur / 1.2 if value_eur else None] if x]
+        target = max(limits) if limits else None
         if upcoming:
             status, score, advice = "preorder", 86, "Erscheint noch: zum UVP vorbestellen, nie beim Scalper."
         elif low and msrp_eur and low <= msrp_eur * 1.15:
@@ -423,8 +771,17 @@ def promo_plans(conn: sqlite3.Connection, cm_promos: list[dict], collections: li
             status, score, advice = "watch", 30, "Gerade zum Marktpreis: warten, bis ein Angebot darunter auftaucht."
         else:
             status, score, advice = "watch", 20, "Gerade kein Angebot auf Cardmarket."
+        if upcoming:
+            timing = {"when": "Vorbestellen zum UVP", "date": released,
+                      "why": "Erscheint noch: zum UVP vorbestellen, nie beim Scalper."}
+        elif status == "buy":
+            timing = {"when": "Jetzt", "date": None, "why": advice}
+        else:
+            timing = display_timing(released, today)
+            timing["why"] = timing["why"].replace("Displays", "Promo-Sets")
         promos.append({
             "name": p["name"], "low_eur": low, "trend_eur": trend, "msrp_eur": _round(msrp_eur),
+            "target_eur": _round(target), "timing": timing,
             "content_value_eur": _round(value_eur), "released": released, "added": (p.get("date_added") or "")[:10],
             "upcoming": upcoming, "status": status, "score": score, "advice": advice,
             "image": (tcg or {}).get("image_url"), "tcg_name": (tcg or {}).get("name"),

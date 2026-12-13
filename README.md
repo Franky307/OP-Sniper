@@ -137,10 +137,23 @@ python -m opsniper search "Shanks"
 Die App ist eine Webseite, die du wie eine App auf den Startbildschirm legst. Sie wird nach jedem täglichen Lauf und jedem Lauf des Display-Sniper neu gebaut und zeigt:
 
 - **Jetzt:** eine einzige Reihenfolge, Nummer 1 zuerst kaufen. Oben „Jetzt kaufen“ (Verkaufssignale, Vorbestellungen, Must-have-Karten unter Marktpreis, Display- und Promo-Set-Angebote), darunter „Als Nächstes“ (kommende Releases, Events, weitere Gelegenheiten).
-- **Karten:** **Must-have** sind alle Turnierkarten von Top 64 bis Champion inklusive Store-Sieger, alle Chase-Karten (Alt-Art, Manga, SP, Gold, Secret Rare) unter Marktpreis und Watchlist-Karten mit `tier1 = true`. **Nice-to-have** ist die übrige Watchlist. Jede Karte mit genauem Cardmarket-Namen, aktuellem Preis, Zielpreis (10 % unter Marktpreis, einstellbar unter `[plan]` in `config.toml`), Status und Kaufstrategie, sortiert nach Priorität.
-- **Watchlist:** deine Karten mit Zielpreis, Scanner-Funde und Preissprünge (nicht hinterherkaufen).
-- **Produkte:** Releases und Vorbestellungen (Bild, Preis, Erscheinungsdatum, Vorbestellstart, Shops nach Preis sortiert, Links zu Cardmarket, idealo, eBay, Amazon und Galaxus), alle englischen Promo-Sets (Must-have), deine Displays (OP-05, OP-09, OP-11, OP-13, OP-17, OP-18, EB-02, PRB-01 The Best Vol. 1 und alle neuen Sets) mit den günstigsten eBay-Angeboten, alle englischen Displays auf Cardmarket.
-- **Käufe:** deine Käufe mit Wert und Haltefrist, Erfolgskontrolle, Datenstand und KI-Modell.
+- **Must-have:** alles, was du sammelst, in einer Liste nach Priorität, mit Filtern:
+  - **Turnierkarten** von Top 64 bis Champion inklusive Sieger kleiner Turniere (Store-, Release-Event- und Pre-Release-Sieger, Winner Packs). Teilnehmerkarten zählen nicht.
+  - **Chase-Karten** (Alt-Art, Manga, SP, Gold, Secret Rare ab 20 €), sobald sie unter den Marktpreis fallen.
+  - **Displays** OP-05, OP-09, OP-11, OP-13, OP-17, OP-18, EB-02, PRB-01 The Best Vol. 1 und alle neuen Sets (`displays.toml`).
+  - **Promo-Sets:** alle englischen Bandai-Promo-Sets.
+  - **Neu:** angekündigte Produkte mit Vorbestellstart und Shops.
+  - **Deine Auswahl:** Karten, die du in der Suche einsortiert hast, und Watchlist-Karten mit `tier1 = true`.
+- **Nice-to-have:** Finalisten-Karten (Finalist Card Sets, Event Pack Finalist), die 60 Karten mit den besonderen Artworks (Manga zuerst, dann SP, Gold, Alt-Art; einstellbar mit `art_max`), die übrige Watchlist und deine Auswahl.
+- **Suche:** alle Karten nach Name oder Code durchsuchen (z. B. „Shanks Manga“ oder „OP05-119“) und mit einem Tipp in Must-have oder Nice-to-have schieben. Das geht auch mit Karten, die die App schon automatisch einsortiert hat.
+- **Mehr:** Releases und Termine, Speichern (GitHub-Verbindung), Käufe mit Erfolgskontrolle, Display-Markt (alle englischen Displays auf Cardmarket, eBay-Treffer), Watchlist mit Scanner und Preissprüngen, System.
+
+**Jeder Eintrag zeigt:** Bild, genauen Cardmarket-Namen, aktuellen Preis, **Zielpreis** (10 % unter dem Marktpreis, einstellbar unter `[plan]` in `config.toml`; bei Displays Cardmarket-Trend minus 15 % mit Versand), den Tiefstwert der letzten 90 Tage (ob das Ziel realistisch ist) und **wann du kaufen solltest**:
+- **Turnierkarten** nach der Turnierausschüttung: In den ersten 8 Wochen nach der ersten Notierung wird die Karte noch ausgegeben und fällt meist („Ab 26.01.2027“), danach kommt die Angebotsspitze („Jetzt bis …“), später nur noch unter dem Zielpreis. Erneut ausgegebene Karten können weiter fallen.
+- **Chase-Karten und Displays** neuer Sets nicht zum Release: 3 bis 8 Wochen danach sind die Preise meist am tiefsten. Ältere Sets jederzeit unter dem Ziel.
+- **Neue Produkte** zum UVP vorbestellen, sobald die Vorbestellung startet.
+
+**Deine Auswahl speichern:** Ohne Verbindung merkt sich die App deine Auswahl nur auf dem Handy. Unter **Mehr → Speichern** trägst du einmal einen GitHub-Token ein, dann speichert sie die Auswahl in `wishlist.json` im Repository. Der tägliche Lauf beobachtet diese Karten dann wie Watchlist-Karten (mit Telegram-Meldung), und die Auswahl ist auf allen Geräten gleich. Token anlegen: GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token; Repository access „Only select repositories“ mit OP-Sniper; Permissions → Contents „Read and write“, sonst nichts. Der Token bleibt nur im Browser deines Handys.
 
 **Neue Produkte erscheinen automatisch:** Sobald TCGplayer ein neues Produkt (auch im Vorverkauf) oder Cardmarket ein neues Display oder Promo-Set listet, steht es nach dem nächsten Lauf unter Releases, mit Bild und Erscheinungsdatum von TCGplayer und günstigstem Cardmarket-Preis. Vorbestellstart und Shop-Preise stehen in `calendar.toml`. Änderungen daran sind nach wenigen Minuten in der App.
 
@@ -156,7 +169,7 @@ Antippen klappt Details und Links auf.
    - **iPhone (Safari):** Teilen → „Zum Home-Bildschirm“.
    - **Android (Chrome):** Menü (drei Punkte) → „App installieren“ oder „Zum Startbildschirm hinzufügen“.
 
-Die App lädt beim Öffnen die neuesten Daten und zeigt ohne Netz den letzten Stand. Bei einem öffentlichen Repository ist auch die App-Seite öffentlich, also auch Watchlist und Käufe.
+Die App lädt beim Öffnen die neuesten Daten und zeigt ohne Netz den letzten Stand. Bei einem öffentlichen Repository ist auch die App-Seite öffentlich, also auch Watchlist, Käufe und deine Auswahl.
 
 ## Display-Sniper (Cardmarket und eBay)
 

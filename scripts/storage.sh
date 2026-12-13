@@ -35,7 +35,7 @@ case "${1:-}" in
       gh release create "$TAG" --title "Sniper-Daten" --notes "Wird automatisch aktualisiert." --latest=false
     fi
     files=(/tmp/opsniper.sqlite.gz)
-    for f in models/model.pkl models/model.json reports/app-daily.json; do
+    for f in models/model.pkl models/model.json reports/app-daily.json reports/app-cards.json; do
       if [ -f "$f" ]; then files+=("$f"); fi
     done
     gh release upload "$TAG" "${files[@]}" --clobber

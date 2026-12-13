@@ -94,8 +94,15 @@ alerts = true
 # (Cardmarket-Trend der Version, sonst TCGplayer-30-Tage-Median). 0.10 = 10 %. Mit 0 wäre fast jede Karte
 # ein Kauf, weil das günstigste Cardmarket-Angebot meist etwas unter dem Trend liegt.
 below_market = 0.10
-# Chase-Karten (Alt-Art, Manga, SP, Gold, Secret Rare) erst ab diesem Preis beobachten.
+# Chase-Karten (Alt-Art, Manga, SP, Gold, Secret Rare) erst ab diesem Preis beobachten. Alle, die unter den
+# Marktpreis fallen, sind Must-have (höchstens chase_max).
 chase_min_eur = 20.0
-chase_max = 40
+chase_max = 150
+# Turnierkarten mit dieser Platzierung kommen in Nice-to-have statt Must-have.
+nice_placements = ["Finalist"]
+# So viele Karten mit besonderem Artwork (Manga zuerst, dann SP, Gold, Alt-Art) in Nice-to-have.
+art_max = 60
+# Promo-Produkte ohne Karten (nicht in der Must-have-Liste).
+promo_exclude = ["sound loader", "card sleeves", "binder"]
 # Neue Produkte so viele Tage lang als Release zeigen.
 release_days = 120

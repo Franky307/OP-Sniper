@@ -61,28 +61,37 @@ purchases.toml ──► outcomes.py (Alert-Ergebnisse, eigene Käufe)
   Warnzeichen (Sprache, Packzahl, Verkäufer, Nicht-EU, auffällig billig). Eigene kleine Datenbank
   `data/displays.sqlite` (nur Angebotsnummer, Preis, Datum – keine Verkäuferdaten, wegen der eBay-Befreiung von
   den Kontolöschungs-Benachrichtigungen). Erster Lauf je Display ist ein Basislauf ohne Alerts.
-- `appdata.py` – Daten für die Handy-App: `reports/app-daily.json` (täglicher Lauf) und `data/app-displays.json`
-  (Display-Sniper), als Release-Assets gespeichert. Feed nach Priorität: 0 Verkaufen, 1 Turnierkarten, 2 Premium zum UVP,
+- `appdata.py` – Daten für die Handy-App: `reports/app-daily.json` und `reports/app-cards.json` (täglicher Lauf) und
+  `data/app-displays.json` (Display-Sniper), als Release-Assets gespeichert. Feed nach Priorität: 0 Verkaufen, 1 Turnierkarten, 2 Premium zum UVP,
   3 Watchlist/Chase, 5 Displays/Sealed; Preissprünge nur als Warnung. Jede Karte nur einmal im Feed.
 - `app/` – statische Handy-App (PWA: `index.html`, `manifest.webmanifest`, `sw.js`, Icons). `scripts/build_app.sh` und
   `app.yml` bauen sie nach jedem täglichen Lauf und Display-Lauf und veröffentlichen sie auf GitHub Pages.
 - `match.py` – TCGplayer ↔ Cardmarket: Karten über den Code („Name (Code)“), Version nach Preisnähe mit Angabe der
   Sicherheit; Produkte über normalisierte Wortmengen.
-- `plan.py` – Franky's Must-have-Regeln: alle Turnierkarten Top 64 bis Champion (inkl. Store-Sieger), Chase-Karten
-  (Alt-Art, Manga, SP, Gold, SEC, ab `chase_min_eur`) nur wenn unter Marktpreis, Watchlist `tier1`; Nice-to-have =
-  übrige Watchlist. Kauf, wenn günstigstes Angebot ≤ Marktpreis × (1 − `below_market`, Standard 0,10). Jeder Eintrag
+- `plan.py` – Franky's Must-have-Regeln: alle Turnierkarten Top 64 bis Champion (inkl. Store-Sieger, ohne
+  Teilnehmerkarten), Chase-Karten (Alt-Art, Manga, SP, Gold, SEC, ab `chase_min_eur`) nur wenn unter Marktpreis,
+  Watchlist `tier1`, Displays aus `displays.toml` (`display_plans`: Set über den Code, Box, Release, Bild), Promo-Sets;
+  Nice-to-have = Finalisten (`nice_placements`), besondere Artworks (`art_cards`, `art_max`), übrige Watchlist.
+  Jeder Eintrag hat `timing` (Kaufzeitpunkt: Turnierkarten nach Ausgabe-Phase, Karten und Displays neuer Sets
+  3–8 Wochen nach Release, neue Produkte zum UVP vorbestellen) und den Tiefstwert der letzten 90 Tage.
+  Score für Käufe: Basis + Sterne + Abschlag + Wert der Karte (`_value_bonus`). Kauf, wenn günstigstes Angebot ≤ Marktpreis × (1 − `below_market`, Standard 0,10). Jeder Eintrag
   hat `score` (0–100); die App sortiert alles danach. Promo-Sets (Cardmarket 1628) mit Score; `auto_releases` findet
   neue Produkte bei TCGplayer (Presale, Datum, Bild) und Cardmarket (neue Listungen); `merge_releases` verbindet sie
   mit `calendar.toml` (Vorbestellstart, Shops) – das passiert beim App-Bau (`app-releases`), damit Kalender-Änderungen
   sofort sichtbar sind.
 - Cardmarket-Einzelkarten: `cm_singles` (nur letzter Stand, kein Verlauf) im Display-DB; der tägliche Lauf liest sie
   nur (restore-displays, read-only). Cardmarket-Links suchen immer nach dem Kartencode.
+- `wishlist.py` – Frankys Auswahl aus der App (`wishlist.json`, schreibt die App über die GitHub-API mit seinem
+  Token): Must-have = Watchlist `tier1`, Nice-to-have = Watchlist; die Wahl verschiebt auch Turnier- und Chase-Karten
+  (`overrides`). Kaputte Datei = keine Auswahl, der Lauf darf nicht abbrechen.
+- `cardindex.py` – Suchindex aller Einzelkarten für die App (`app-cards.json`, kompakte Zeilen, Bild-URL aus der Id).
 - `outcomes.py` – zusätzlich Verkaufssignale für eigene Käufe (Spike, Verdopplung, Hinweis auf Ein-Jahres-Frist).
 - Speicher: Datenbank (gzip) und Modell liegen als Assets im GitHub-Release `data`; der Bericht ist die
   Release-Beschreibung (`scripts/storage.sh`). Grund: Git erlaubt keine Dateien über 100 MB.
 - Workflows: `daily.yml` (täglich), `backfill.yml` (einmalig, blockweise mit Zwischenspeichern), `train.yml` (monatlich),
   `displays.yml` (alle 30 Minuten 06–22 UTC; Asset `displays.sqlite.gz`, ändert nie die Release-Beschreibung),
-  `app.yml` (nach den beiden Läufen; GitHub Pages, Quelle „GitHub Actions“).
+  `app.yml` (nach den beiden Läufen und bei Änderungen an `app/`, `calendar.toml`, `wishlist.json`; GitHub Pages,
+  Quelle „GitHub Actions“).
 
 ## Regeln
 
@@ -134,6 +143,8 @@ python -m unittest discover -s tests
       Promo-Produkte mit günstigstem Preis, Kalender (`calendar.toml`), Bilder von TCGplayer.
 - [x] Phase 14: Prioritäten-Score für alles, Must-have nach Frankys Regeln, Releases automatisch (TCGplayer, Cardmarket)
       plus Kalender mit Vorbestellstart und Shops, Displays per Set-Name (`set_name`).
+- [x] Phase 15: Must-have mit allen Kategorien, Zielpreis, Tiefstwert 90 Tage und Kaufzeitpunkt; Nice-to-have mit
+      Finalisten und Artworks; Suche über alle Karten mit Verschieben (`wishlist.json`, GitHub-Token in der App).
 - [ ] Phase 5 (Teil 2): Preisverlauf als Diagramm je Karte, Modellgüte über die Zeit.
 - [ ] Später: Kalibrierung der Wahrscheinlichkeiten prüfen; zweites Modell für Verlustrisiko (−15 % in 30 Tagen).
 

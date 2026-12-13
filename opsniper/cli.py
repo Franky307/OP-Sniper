@@ -10,7 +10,7 @@ import zlib
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from . import appdata, archive, backtest, cardmarket, db, displays, ebay, engine, features, ingest, notify, outcomes, plan, prize, products, report
+from . import appdata, archive, backtest, cardindex, cardmarket, db, displays, ebay, engine, features, ingest, notify, outcomes, plan, prize, products, report, wishlist
 from . import model as model_lib
 from .config import load_purchases, load_settings, load_watchlist
 from .fmt import eur, pct, usd
@@ -39,8 +39,18 @@ def _bundle(settings):
 
 
 def _load(args):
+    """Settings, watchlist (plus the cards chosen in the app, `wishlist.json`), purchases and database."""
     settings = load_settings(args.config)
-    return settings, load_watchlist(args.watchlist), load_purchases(args.purchases), db.connect(args.db)
+    watchlist = wishlist.merge_watchlist(load_watchlist(args.watchlist), wishlist.load(args.wishlist))
+    return settings, watchlist, load_purchases(args.purchases), db.connect(args.db)
+
+
+def _display_searches(path: str) -> list:
+    try:
+        return displays.load(path)[1] if Path(path).exists() else []
+    except (ValueError, KeyError) as error:
+        print(f"{path}: {error}")
+        return []
 
 
 def _cardmarket_data(displays_db: str) -> tuple[dict, list[dict], list[dict]]:
@@ -79,17 +89,30 @@ def _analyse_and_report(args, conn, settings, watchlist, purchases, refresh_rate
           f"{len(collections)} Produkte, {len(sealed)} Sealed)")
     by_number, cm_promos, cm_new = _cardmarket_data(args.displays_db)
     plan_settings = plan.load_plan_settings(args.config)
-    chase = plan.chase_cards(conn, day, rate, by_number, plan_settings, settings.min_history_days, settings.spike_7d)
-    plans = plan.card_plans(conn, prize_cards, analysis.watch, by_number, rate, settings.spike_7d, plan_settings, chase)
-    promos = plan.promo_plans(conn, cm_promos, collections, rate, product_settings.msrp_usd, day)
+    chase_rows = plan._chase_rows(conn, day, rate, by_number, plan_settings, settings.min_history_days)
+    chase = plan.chase_cards(conn, day, rate, by_number, plan_settings, settings.min_history_days, settings.spike_7d,
+                             rows=chase_rows)
+    art = plan.art_cards(conn, day, rate, by_number, plan_settings, settings.min_history_days, settings.spike_7d,
+                         rows=chase_rows)
+    choices = wishlist.overrides(wishlist.load(args.wishlist))
+    plans = plan.card_plans(conn, prize_cards, analysis.watch, by_number, rate, settings.spike_7d, plan_settings, chase,
+                            today=day, overrides=choices, art=art, prize_settings=prize_settings)
+    promos = plan.promo_plans(conn, cm_promos, collections, rate, product_settings.msrp_usd, day,
+                              exclude=plan_settings.promo_exclude)
     releases = plan.auto_releases(conn, cm_new, rate, day, plan_settings)
+    display_plans = plan.display_plans(conn, _display_searches(args.displays), rate, day,
+                                       plan.load_calendar(args.calendar))
     app_path = appdata.write(Path(args.reports) / "app-daily.json",
                              appdata.daily_payload(analysis, stats, bought, prize_cards, unmatched, collections,
                                                    sealed, summary, settings, plans=plans, promos=promos,
-                                                   releases=releases,
+                                                   releases=releases, display_plans=display_plans,
+                                                   wishlist_choices=choices,
                                                    cardmarket_cards=sum(len(v) for v in by_number.values())))
+    index = cardindex.build(conn, day, rate, by_number)
+    appdata.write(Path(args.reports) / "app-cards.json", index)
     print(f"App-Daten: {app_path} (Must-have {len(plans['must'])}, davon Chase {len(chase)}, "
-          f"Nice-to-have {len(plans['nice'])}, Promo-Sets {len(promos)}, Releases {len(releases)})")
+          f"Nice-to-have {len(plans['nice'])}, Promo-Sets {len(promos)}, Displays {len(display_plans)}, "
+          f"Releases {len(releases)}, Suchindex {len(index['cards'])} Karten)")
     analysis.extra = {
         "prize_cards": prize_cards if prize_settings.alerts else [],
         "purchases": bought,
@@ -357,7 +380,7 @@ def cmd_displays(args) -> int:
     for hit in hits:
         displays.store_hit(conn, hit, now)
     app_path = appdata.write(Path(args.displays_db).parent / "app-displays.json",
-                             appdata.displays_payload(conn, settings, stats, refs, now=now))
+                             appdata.displays_payload(conn, settings, stats, refs, now=now, searches=searches))
     print(f"App-Daten: {app_path}")
 
     messages += [notify.display_alert_text(hit) for hit in hits]
@@ -441,6 +464,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--db", default="data/opsniper.sqlite")
     parser.add_argument("--config", default="config.toml")
     parser.add_argument("--watchlist", default="watchlist.toml")
+    parser.add_argument("--wishlist", default="wishlist.json", help="Must-have/Nice-to-have aus der App")
     parser.add_argument("--purchases", default="purchases.toml")
     parser.add_argument("--prize-cards", dest="prize_cards", default="prize_cards.toml")
     parser.add_argument("--displays", default="displays.toml")

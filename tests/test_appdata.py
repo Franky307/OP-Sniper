@@ -99,9 +99,14 @@ class DisplaysPayloadTests(unittest.TestCase):
     def test_without_ebay_still_lists_configured_displays(self):
         cardmarket.sync(self.conn, FakeCardmarket(), now=NOW)
         refs = {"OP-16": cardmarket.reference_for(self.conn, "The Time of Battle Booster Box", today="2026-12-12")}
-        payload = appdata.displays_payload(self.conn, self.settings, [], refs, now=NOW)
-        self.assertEqual(payload["displays"][0]["name"], "OP-16")
-        self.assertIsNone(payload["displays"][0]["limit_eur"])
+        searches = [displays.DisplaySearch(name="OP-16", query="One Piece OP16 Display", set_name="Time of Battle"),
+                    displays.DisplaySearch(name="OP-20", query="One Piece OP20 Display", set_name="Unknown")]
+        payload = appdata.displays_payload(self.conn, self.settings, [], refs, now=NOW, searches=searches)
+        self.assertEqual([d["name"] for d in payload["displays"]], ["OP-16", "OP-20"])
+        # buy limit without eBay: Cardmarket trend 210 minus 15 % (178.50) is below cheapest offer + shipping (213)
+        self.assertEqual(payload["displays"][0]["limit_eur"], 178.5)
+        self.assertEqual(payload["displays"][0]["cm_name"], "The Time of Battle Booster Box")
+        self.assertIsNone(payload["displays"][1]["limit_eur"])
 
 
 if __name__ == "__main__":

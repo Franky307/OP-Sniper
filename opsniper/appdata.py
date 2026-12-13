@@ -11,11 +11,12 @@ Price spikes are warnings, never buys: they appear in the watchlist tab only.
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import cardmarket, plan
+from . import cardmarket, displays, plan
 from .fmt import cardmarket_search_url
 
 def _eur(usd: float | None, rate: float) -> float | None:
@@ -81,12 +82,14 @@ def _feed_item(score: int, kind: str, label: str, title: str, price_eur: float |
             "badge": badge, "image": image, "target_eur": target_eur, "copy": copy, "tier": tier}
 
 
-PLAN_LABELS = {"prize": "Turnierkarte", "chase": "Chase-Karte", "watch": "Watchlist"}
+PLAN_LABELS = {"prize": "Turnierkarte", "chase": "Chase-Karte", "watch": "Watchlist", "own": "Deine Auswahl",
+               "art": "Artwork"}
 
 
 def daily_payload(analysis, stats, bought, prize_cards, unmatched, collections, sealed, summary, settings,
                   generated_at: datetime | None = None, plans: dict | None = None, promos: list | None = None,
-                  releases: list | None = None, cardmarket_cards: int = 0) -> dict:
+                  releases: list | None = None, cardmarket_cards: int = 0,
+                  display_plans: list | None = None, wishlist_choices: dict | None = None) -> dict:
     rate = analysis.usd_to_eur
     generated_at = generated_at or datetime.now(timezone.utc)
     plans = plans or {"must": [], "nice": []}
@@ -129,8 +132,11 @@ def daily_payload(analysis, stats, bought, prize_cards, unmatched, collections, 
         "model": {"active": bool(meta), "trained_at": (meta.get("trained_at") or "")[:10] or None,
                   "auc": _r(metrics.get("auc"), 2), "top10_hit_rate": _r(metrics.get("top10_hit_rate"), 2),
                   "base_rate": _r(metrics.get("base_rate"), 2)},
+        "repo": os.environ.get("GITHUB_REPOSITORY") or None,
         "feed": feed,
         "plans": plans,
+        "display_plans": display_plans or [],
+        "wishlist": {str(k): v for k, v in (wishlist_choices or {}).items()},
         "promos": promos or [],
         "releases_auto": releases or [],
         "cardmarket_cards": cardmarket_cards,
@@ -165,7 +171,7 @@ def releases_payload(auto: list[dict], calendar: list[dict], today: str) -> dict
 
 
 def displays_payload(conn: sqlite3.Connection, settings, stats, refs: dict, now: datetime | None = None,
-                     hit_days: int = 7) -> dict:
+                     hit_days: int = 7, searches: list | None = None) -> dict:
     """Cardmarket box prices, per-display overview and recent eBay hits from the display database."""
     now = now or datetime.now(timezone.utc)
     guide_day = cardmarket.latest_day(conn)
@@ -181,19 +187,31 @@ def displays_payload(conn: sqlite3.Connection, settings, stats, refs: dict, now:
                                        and (ref.trend or 0) >= settings.cardmarket_min_trend),
                           "link": cardmarket_search_url(ref.name)})
 
+    def target(search, ref) -> float | None:
+        """Target price incl. shipping for any offer: Cardmarket trend minus the display's discount, capped by
+        `max_price_eur`. (The eBay buy limit is stricter: eBay must also beat the cheapest Cardmarket offer.)"""
+        bounds = [x for x in [ref.trend * (1 - search.discount) if ref and ref.trend else None, search.max_price_eur] if x]
+        return _r(min(bounds), 2) if bounds else None
+
     overview = []
     for item in stats:
         ref = item.ref
         overview.append({"name": item.search.name, "ebay_listings": item.listings, "ebay_median_eur": item.median,
                          "ebay_cheapest_eur": item.cheapest, "cm_trend_eur": ref.trend if ref else None,
                          "cm_low_eur": ref.low if ref else None, "cm_name": ref.name if ref else None,
-                         "limit_eur": _r(item.line, 2), "basis": item.basis,
+                         "limit_eur": _r(item.line, 2), "target_eur": target(item.search, ref), "basis": item.basis,
+                         "max_price_eur": item.search.max_price_eur,
                          "note": item.search.note, "offers": item.offers})
-    if not overview:  # no eBay access yet: still show the configured displays with their Cardmarket prices
-        for name, ref in refs.items():
-            overview.append({"name": name, "ebay_listings": None, "ebay_median_eur": None, "ebay_cheapest_eur": None,
-                             "cm_trend_eur": ref.trend, "cm_low_eur": ref.low, "limit_eur": None,
-                             "basis": "cardmarket", "note": ""})
+    if not overview:  # no eBay access yet: still show the configured displays with Cardmarket prices and buy limit
+        for search in searches or []:
+            ref = refs.get(search.name)
+            line, basis = displays._line(search, None, ref, settings)
+            overview.append({"name": search.name, "ebay_listings": None, "ebay_median_eur": None,
+                             "ebay_cheapest_eur": None, "cm_trend_eur": ref.trend if ref else None,
+                             "cm_low_eur": ref.low if ref else None, "cm_name": ref.name if ref else None,
+                             "limit_eur": _r(line, 2), "target_eur": target(search, ref), "basis": basis,
+                             "max_price_eur": search.max_price_eur,
+                             "note": search.note, "offers": []})
 
     since = (now - timedelta(days=hit_days)).isoformat(timespec="seconds")
     hits, feed = [], []
@@ -222,6 +240,7 @@ def displays_payload(conn: sqlite3.Connection, settings, stats, refs: dict, now:
         "kind": "displays",
         "generated_at": now.isoformat(timespec="seconds"),
         "guide_day": guide_day,
+        "cm_shipping_eur": settings.cardmarket_shipping_eur,
         "boxes": boxes,
         "displays": overview,
         "hits": hits,

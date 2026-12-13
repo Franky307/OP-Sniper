@@ -1,5 +1,5 @@
 // Network first, cache as fallback: always the newest data when online, the last data when offline.
-const CACHE = "op-sniper-v1";
+const CACHE = "op-sniper-v2";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 
 self.addEventListener("install", (event) => {
@@ -14,6 +14,9 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
+  // Only the app's own files are cached; pictures from other sites stay in the normal browser cache and
+  // GitHub API calls (your list) always go to the network.
+  if (url.origin !== location.origin) return;
   const key = url.origin === location.origin ? url.origin + url.pathname : event.request.url;
   event.respondWith(
     fetch(event.request).then((response) => {
