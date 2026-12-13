@@ -40,50 +40,59 @@ cardmarket_radar = true
 cardmarket_discount = 0.10
 cardmarket_min_trend = 40.0
 
+# Deine Must-have-Displays. `set_name` ist der englische Set-Name: Damit findet die App das Display auf
+# Cardmarket automatisch, auch bei neuen Sets, sobald Cardmarket sie listet.
+
 [[display]]
-name = "OP-18 The Dominance of God"
-query = "One Piece (\"Dominance of God\",OP18,OP-18) (Display,Box)"
-cardmarket = "The Dominance of God Booster Box"
+name = "OP-05 Awakening of the New Era"
+query = "One Piece (\"Awakening of the New Era\",OP05,OP-05) (Display,Box)"
+set_name = "Awakening of the New Era"
+
+[[display]]
+name = "OP-09 Emperors in the New World"
+query = "One Piece (\"Emperors in the New World\",OP09,OP-09) (Display,Box)"
+set_name = "Emperors in the New World"
+
+[[display]]
+name = "OP-11 A Fist of Divine Speed"
+query = "One Piece (\"Fist of Divine Speed\",OP11,OP-11) (Display,Box)"
+set_name = "A Fist of Divine Speed"
+
+[[display]]
+name = "OP-13 Carrying On His Will"
+query = "One Piece (\"Carrying On His Will\",OP13,OP-13) (Display,Box)"
+set_name = "Carrying On His Will"
 
 [[display]]
 name = "OP-17 The World's Strongest Warriors"
 query = "One Piece (\"Strongest Warriors\",OP17,OP-17) (Display,Box)"
-cardmarket = "The World's Strongest Warriors Booster Box"
+set_name = "The World's Strongest Warriors"
 
 [[display]]
-name = "OP-16 The Time of Battle"
-query = "One Piece (\"Time of Battle\",OP16,OP-16) (Display,Box)"
-cardmarket = "The Time of Battle Booster Box"
+name = "OP-18 The Dominance of God"
+query = "One Piece (\"Dominance of God\",OP18,OP-18) (Display,Box)"
+set_name = "The Dominance of God"
+
+# Neue Sets: werden automatisch mit Cardmarket verknüpft, sobald dort gelistet. Bis dahin zeigt die App
+# die günstigsten eBay-Angebote (Vorverkauf).
+[[display]]
+name = "EB-06 East Blue"
+query = "One Piece (\"East Blue\",EB06,EB-06) (Display,Box)"
+set_name = "East Blue"
+note = "Erscheint am 29.01.2027"
 
 [[display]]
-name = "OP-15 Adventure on Kami's Island"
-query = "One Piece (\"Kami's Island\",\"Kamis Island\",OP15,OP-15) (Display,Box)"
-cardmarket = "Adventure on Kami's Island Booster Box"
+name = "OP-19 Come In, World"
+query = "One Piece (\"Come In, World\",\"Come In World\",OP19,OP-19) (Display,Box)"
+set_name = "Come In, World"
+note = "Erscheint am 05.03.2027"
 
 [[display]]
-name = "OP-14 The Azure Sea's Seven"
-query = "One Piece (\"Azure Sea\",OP14,OP-14) (Display,Box)"
-cardmarket = "The Azure Sea's Seven Booster Box"
-
-[[display]]
-name = "Heroines Edition"
-query = "One Piece \"Heroines Edition\" (Display,Box)"
-cardmarket = "Heroines Edition Booster Box"
-exclude = ["vol.2", "vol. 2", "vol 2"]
-
-[[display]]
-name = "PRB-02 The Best Vol. 2"
-query = "One Piece (PRB02,PRB-02,\"Best Vol.2\",\"Best Vol. 2\") (Display,Box)"
-cardmarket = "The Best Vol.2 Booster Box"
+name = "PEB-01 The Drawing of Your Dreams"
+query = "One Piece (\"Drawing of Your Dreams\",PEB01,PEB-01) (Display,Box)"
+set_name = "The Drawing of Your Dreams"
 expected_packs = 0
-
-# Vorlage für das nächste Set: Ladenpreis als Obergrenze, dann meldet die App auch Vorverkäufe darunter.
-# [[display]]
-# name = "OP-19"
-# query = "One Piece (OP19,OP-19) (Display,Box)"
-# cardmarket = "OP19 Booster Box"
-# max_price_eur = 110.0
-# note = "Vorverkauf über dem Ladenpreis meiden"
+note = "Premium Extra Booster, erscheint am 23.04.2027"
 
 # 4th Anniversary Set auf Englisch ("Japanese 4th Anniversary Set - EN", Bandai 2873815, EAN 810199503820).
 # Jedes Angebot bis 300 € inkl. Versand wird gemeldet, auch beim ersten Lauf.

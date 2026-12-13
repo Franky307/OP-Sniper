@@ -136,15 +136,15 @@ python -m opsniper search "Shanks"
 
 Die App ist eine Webseite, die du wie eine App auf den Startbildschirm legst. Sie wird nach jedem täglichen Lauf und jedem Lauf des Display-Sniper neu gebaut und zeigt:
 
-- **Jetzt:** alle aktuellen Chancen, sortiert nach Priorität: Verkaufen prüfen, Turnierkarten, Premium zum UVP, Watchlist und Chase-Karten, Displays und Sealed.
-- **Karten:** getrennt nach **Must-have** (Top 8 und besser, nummeriert, Regional-Sieger, Watchlist mit `tier1 = true`) und **Nice-to-have** (Top 16 bis Top 32, Store-Sieger, übrige Watchlist). Jede Karte mit genauem Cardmarket-Namen, aktuellem Preis, Zielkaufpreis, Status (Kaufen, Beobachten, Warten) und Kaufstrategie.
+- **Jetzt:** eine einzige Reihenfolge, Nummer 1 zuerst kaufen. Oben „Jetzt kaufen“ (Verkaufssignale, Vorbestellungen, Must-have-Karten unter Marktpreis, Display- und Promo-Set-Angebote), darunter „Als Nächstes“ (kommende Releases, Events, weitere Gelegenheiten).
+- **Karten:** **Must-have** sind alle Turnierkarten von Top 64 bis Champion inklusive Store-Sieger, alle Chase-Karten (Alt-Art, Manga, SP, Gold, Secret Rare) unter Marktpreis und Watchlist-Karten mit `tier1 = true`. **Nice-to-have** ist die übrige Watchlist. Jede Karte mit genauem Cardmarket-Namen, aktuellem Preis, Zielpreis (10 % unter Marktpreis, einstellbar unter `[plan]` in `config.toml`), Status und Kaufstrategie, sortiert nach Priorität.
 - **Watchlist:** deine Karten mit Zielpreis, Scanner-Funde und Preissprünge (nicht hinterherkaufen).
-- **Produkte:** Kalender (was wann erscheint, Vorbestellung, Preis, Inhalt), alle englischen Promo-Produkte mit dem günstigsten Cardmarket-Angebot, deine Displays, eBay-Treffer, alle englischen Displays.
+- **Produkte:** Releases und Vorbestellungen (Bild, Preis, Erscheinungsdatum, Vorbestellstart, Shops nach Preis sortiert, Links zu Cardmarket, idealo, eBay, Amazon und Galaxus), alle englischen Promo-Sets (Must-have), deine Displays (OP-05, OP-09, OP-11, OP-13, OP-17, OP-18 und alle neuen Sets) mit den günstigsten eBay-Angeboten, alle englischen Displays auf Cardmarket.
 - **Käufe:** deine Käufe mit Wert und Haltefrist, Erfolgskontrolle, Datenstand und KI-Modell.
 
-**Genaue Namen:** Cardmarket nennt jede Karte „Name (Code)“, z. B. „Shanks (OP01-120)“. Die App zeigt diesen Namen, und der Cardmarket-Link sucht nur nach dem Code, also nur nach den Versionen genau dieser Karte. Gibt es mehrere Versionen (normal, Alt-Art, Preiskarte), nimmt die App die mit dem passenden Preis und zeigt, wie sicher die Zuordnung ist. Mit „kopieren“ landet der Code in der Zwischenablage. Preise von Cardmarket stammen aus der Tagesliste und sind ohne Versand.
+**Neue Produkte erscheinen automatisch:** Sobald TCGplayer ein neues Produkt (auch im Vorverkauf) oder Cardmarket ein neues Display oder Promo-Set listet, steht es nach dem nächsten Lauf unter Releases, mit Bild und Erscheinungsdatum von TCGplayer und günstigstem Cardmarket-Preis. Vorbestellstart und Shop-Preise stehen in `calendar.toml`. Änderungen daran sind nach wenigen Minuten in der App.
 
-**Kalender pflegen:** `calendar.toml`. Vergangene Termine blendet die App aus. Schick Claude neue Ankündigungen, dann trägt er sie mit Quelle ein.
+**Genaue Namen:** Cardmarket nennt jede Karte „Name (Code)“, z. B. „Shanks (OP01-120)“. Die App zeigt diesen Namen, und der Cardmarket-Link sucht nur nach dem Code, also nur nach den Versionen genau dieser Karte. Gibt es mehrere Versionen (normal, Alt-Art, Preiskarte), nimmt die App die mit dem passenden Preis und zeigt, wie sicher die Zuordnung ist. Mit „kopieren“ landet der Code in der Zwischenablage. Preise von Cardmarket stammen aus der Tagesliste und sind ohne Versand.
 
 Antippen klappt Details und Links auf.
 

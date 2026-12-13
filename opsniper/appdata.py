@@ -1,15 +1,12 @@
 """Data for the phone app (static page on GitHub Pages).
 
-The daily run writes `app-daily.json`, the display sniper `app-displays.json`. The page merges both and shows
-a feed sorted by the strategy's priorities, plus one tab per category. Prices go out in euros.
+The daily run writes `app-daily.json`, the display sniper `app-displays.json`, and the app build merges the calendar
+into `releases.json`. Every actionable entry carries a `score` (0 to 100): the app's first tab lists all of them in
+one order, so the most important thing to buy or to know is always on top.
 
-Feed priorities (lower = more important), matching the strategy ranking in CLAUDE.md:
-  0  sell signals for own purchases (time-critical)
-  1  tournament prize cards with a buy signal (real scarcity)
-  2  new premium products: pre-order at retail price
-  3  watchlist and chase cards at or below target
-  5  displays and sealed below market (Cardmarket, eBay, fixed-limit watches)
-Price spikes (rule 4) are warnings, not actions: they appear in the watchlist tab only.
+Rough score bands: 95 sell signal, 84 to 90 pre-order open, 70 to 94 must-have below market, 76 to 85 display deals,
+60 to 66 releases soon or newly announced, 40 to 60 nice-to-have and other deals.
+Price spikes are warnings, never buys: they appear in the watchlist tab only.
 """
 from __future__ import annotations
 
@@ -18,17 +15,8 @@ import sqlite3
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import cardmarket
+from . import cardmarket, plan
 from .fmt import cardmarket_search_url
-
-GROUPS = {
-    0: "Verkaufen prüfen",
-    1: "Turnierkarten",
-    2: "Premium zum UVP",
-    3: "Watchlist und Chase-Karten",
-    5: "Displays und Sealed",
-}
-
 
 def _eur(usd: float | None, rate: float) -> float | None:
     return round(usd * rate, 2) if usd is not None else None
@@ -84,79 +72,49 @@ def prize_card(c, rate: float) -> dict:
     }
 
 
-def _feed_item(prio: int, kind: str, title: str, price_eur: float | None, detail: str, strength: float,
-               reasons: list[str] | None = None, warnings: list[str] | None = None,
-               links: dict | None = None, badge: str = "") -> dict:
-    return {"prio": prio, "group": GROUPS[prio], "kind": kind, "title": title, "price_eur": price_eur,
-            "detail": detail, "strength": round(strength, 3), "reasons": reasons or [], "warnings": warnings or [],
-            "links": links or {}, "badge": badge}
+def _feed_item(score: int, kind: str, label: str, title: str, price_eur: float | None, detail: str,
+               reasons: list[str] | None = None, warnings: list[str] | None = None, links: dict | None = None,
+               badge: str = "", image: str | None = None, target_eur: float | None = None, copy: str | None = None,
+               tier: str = "must") -> dict:
+    return {"score": int(score), "kind": kind, "label": label, "title": title, "price_eur": price_eur,
+            "detail": detail, "reasons": reasons or [], "warnings": warnings or [], "links": links or {},
+            "badge": badge, "image": image, "target_eur": target_eur, "copy": copy, "tier": tier}
+
+
+PLAN_LABELS = {"prize": "Turnierkarte", "chase": "Chase-Karte", "watch": "Watchlist"}
 
 
 def daily_payload(analysis, stats, bought, prize_cards, unmatched, collections, sealed, summary, settings,
-                  generated_at: datetime | None = None, plans: dict | None = None, product_info: dict | None = None,
-                  cardmarket_cards: int = 0) -> dict:
+                  generated_at: datetime | None = None, plans: dict | None = None, promos: list | None = None,
+                  releases: list | None = None, cardmarket_cards: int = 0) -> dict:
     rate = analysis.usd_to_eur
     generated_at = generated_at or datetime.now(timezone.utc)
+    plans = plans or {"must": [], "nice": []}
     feed = []
 
     for p in bought:
         if p.sell_signal:
-            feed.append(_feed_item(0, "sell", p.name, p.value_eur, p.sell_advice, (p.change or 0),
+            feed.append(_feed_item(95, "sell", "Verkaufen prüfen", p.name, p.value_eur, p.sell_advice,
                                    links={"Cardmarket": cardmarket_search_url(p.name)},
                                    badge=f"{p.change * 100:+.0f} %" if p.change is not None else ""))
-
-    prize_ids = {(c.product_id, c.sub_type) for c in prize_cards if c.buy_signal}
-    for c in prize_cards:
-        if c.buy_signal:
-            feed.append(_feed_item(1, "prize", c.product_name, _eur(c.market_usd, rate), c.advice,
-                                   c.stars * 10 + (c.discount or 0) * 10, reasons=list(c.star_notes),
-                                   links=prize_card(c, rate)["links"], badge="★" * c.stars))
-
-    for col in collections:
-        if col.is_new:
-            detail = "Neu aufgetaucht: zum UVP vorbestellen, nie beim Scalper."
-            if col.ratio:
-                detail += f" Inhalt aktuell rund das {col.ratio:.1f}-Fache des UVP.".replace(".", ",", 1)
-            feed.append(_feed_item(2, "product", col.label, _eur(col.msrp_usd, rate), detail, col.ratio or 0,
-                                   links={"Cardmarket": cardmarket_search_url(col.label)}))
-    for s in sealed:
-        if s.is_new:
-            feed.append(_feed_item(2, "product", s.name, _eur(s.market_usd, rate),
-                                   "Neues Sealed-Produkt: nur zum Ladenpreis kaufen.", 0,
-                                   links={"Cardmarket": cardmarket_search_url(s.name)}))
-
-    shown = set(prize_ids)  # a card appears once in the feed, in its most important group
-    for ev in analysis.watch:
-        key = (ev.card.product_id, ev.card.sub_type)
-        if not ev.stop and ev.score >= settings.watch_alert_threshold and key not in shown:
-            shown.add(key)
-            e = evaluation(ev, rate)
-            feed.append(_feed_item(3, "watch", ev.card.name, e["market_eur"],
-                                   "Zielpreis erreicht" if ev.target_hit else "Watchlist-Karte mit Kaufsignal",
-                                   ev.score, ev.reasons, ev.warnings, e["links"], badge=f"{ev.score} P."))
-    for ev in analysis.scanner:
-        key = (ev.card.product_id, ev.card.sub_type)
-        if not ev.stop and ev.score >= settings.scan_alert_threshold and key not in shown:
-            shown.add(key)
-            e = evaluation(ev, rate)
-            feed.append(_feed_item(3, "scanner", ev.card.name, e["market_eur"], "Scanner-Fund", ev.score - 5,
-                                   ev.reasons, ev.warnings, e["links"], badge=f"{ev.score} P."))
-
+    for tier in ("must", "nice"):
+        for pl in plans.get(tier, []):
+            if pl["status"] != "buy":
+                continue
+            label = ("Must-have: " if tier == "must" else "Nice-to-have: ") + PLAN_LABELS.get(pl["kind"], "Karte")
+            below = f"{pl['below_market'] * 100:.0f} % unter Marktpreis" if pl.get("below_market") else "unter dem Ziel"
+            feed.append(_feed_item(pl["score"], pl["kind"], label, pl["title"], pl["price_now_eur"], below,
+                                   reasons=[x for x in [pl.get("event"), pl.get("placement")] if x] + pl["strategy"][:2],
+                                   links=pl["links"], badge="★" * (pl["stars"] or 0), image=pl.get("image"),
+                                   target_eur=pl.get("target_eur"), copy=pl.get("code"), tier=tier))
+    for pr in promos or []:
+        if pr["status"] == "buy":
+            feed.append(_feed_item(pr["score"], "promo", "Must-have: Promo-Set", pr["name"], pr["low_eur"], pr["advice"],
+                                   links=pr["links"], image=pr.get("image"), copy=pr["name"]))
     for s in sealed:
         if s.buy_signal:
-            feed.append(_feed_item(5, "sealed", s.name, _eur(s.market_usd, rate), s.advice,
-                                   (s.discount30 or 0) * 10, links={"Cardmarket": cardmarket_search_url(s.name)}))
-
-    if plans:
-        by_name = {pl["tcg_name"]: pl for tier in plans.values() for pl in tier}
-        for entry in feed:
-            pl = by_name.get(entry["title"])
-            if pl:
-                entry["tcg_name"] = entry["title"]
-                entry["title"] = pl["title"]
-                entry["image"] = pl.get("image")
-                entry["target_eur"] = pl.get("target_eur")
-                entry["links"] = {**entry["links"], **pl["links"]}
+            feed.append(_feed_item(50, "sealed", "Sealed", s.name, _eur(s.market_usd, rate), s.advice,
+                                   links={"Cardmarket": cardmarket_search_url(s.name)}, tier="nice"))
 
     meta = analysis.model_meta or {}
     metrics = meta.get("metrics") or {}
@@ -172,25 +130,15 @@ def daily_payload(analysis, stats, bought, prize_cards, unmatched, collections, 
                   "auc": _r(metrics.get("auc"), 2), "top10_hit_rate": _r(metrics.get("top10_hit_rate"), 2),
                   "base_rate": _r(metrics.get("base_rate"), 2)},
         "feed": feed,
-        "plans": plans or {"must": [], "nice": []},
-        "promos": (product_info or {}).get("promos", []),
-        "calendar": (product_info or {}).get("calendar", []),
+        "plans": plans,
+        "promos": promos or [],
+        "releases_auto": releases or [],
         "cardmarket_cards": cardmarket_cards,
-        "prize_cards": [prize_card(c, rate) for c in prize_cards],
         "prize_unmatched": [e.name for e in unmatched],
         "watch": [evaluation(ev, rate) for ev in analysis.watch],
         "watch_unmatched": [w.name for w in analysis.unmatched_watch],
         "scanner": [evaluation(ev, rate) for ev in analysis.scanner[:30]],
         "spikes": [evaluation(ev, rate) for ev in analysis.spikes[:20]],
-        "drops": [evaluation(ev, rate) for ev in analysis.biggest_drops[:20]],
-        "collections": [{"label": c.label, "cards": c.cards, "value_eur": _eur(c.value_usd, rate),
-                         "msrp_eur": _eur(c.msrp_usd, rate), "ratio": _r(c.ratio, 2), "first_seen": c.first_seen,
-                         "is_new": c.is_new} for c in collections],
-        "collections_summary": {k: _r(v, 2) if isinstance(v, float) else v for k, v in (summary or {}).items()},
-        "sealed": [{"name": s.name, "set": s.group_name, "market_eur": _eur(s.market_usd, rate),
-                    "first_price_eur": _eur(s.first_price_usd, rate), "weeks_listed": s.weeks_listed,
-                    "change_since_start": _r(s.change_since_start), "discount30": _r(s.discount30),
-                    "is_new": s.is_new, "signal": s.buy_signal, "advice": s.advice} for s in sealed],
         "purchases": [{"name": p.name, "bought_on": p.bought_on, "paid_eur": p.paid_eur, "value_eur": p.value_eur,
                        "change": _r(p.change), "held_days": p.held_days, "one_year_on": p.one_year_on,
                        "note": p.note, "sell_signal": p.sell_signal, "sell_advice": p.sell_advice}
@@ -200,6 +148,22 @@ def daily_payload(analysis, stats, bought, prize_cards, unmatched, collections, 
     }
 
 
+def releases_payload(auto: list[dict], calendar: list[dict], today: str) -> dict:
+    releases = plan.merge_releases(auto, calendar, today)
+    feed = []
+    for r in releases:
+        if r["status"] in ("preorder", "soon") or (r["status"] == "announced" and r["score"] >= 60):
+            dated = r.get("release") and plan.DATE_RE.fullmatch(r["release"])
+            when = f"erscheint {datetime.fromisoformat(r['release']).strftime('%d.%m.%Y')}" if dated else "Termin offen"
+            detail = {"preorder": "Vorbestellungen laufen", "soon": "Erscheint in den nächsten zwei Wochen",
+                      "announced": "Neu angekündigt"}[r["status"]] + f", {when}"
+            feed.append(_feed_item(r["score"], "release", "Release: " + r["status_label"], r["name"], r.get("lowest_eur"),
+                                   detail, reasons=[x for x in [r.get("preorder"), r.get("price")] if x],
+                                   links=r["links"], image=r.get("image")))
+    return {"kind": "releases", "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "today": today, "releases": releases, "feed": feed}
+
+
 def displays_payload(conn: sqlite3.Connection, settings, stats, refs: dict, now: datetime | None = None,
                      hit_days: int = 7) -> dict:
     """Cardmarket box prices, per-display overview and recent eBay hits from the display database."""
@@ -207,9 +171,12 @@ def displays_payload(conn: sqlite3.Connection, settings, stats, refs: dict, now:
     guide_day = cardmarket.latest_day(conn)
     boxes = []
     if guide_day:
+        added = {r[0]: (r[1] or "")[:10] for r in conn.execute("SELECT id_product, date_added FROM cm_products")}
+        new_since = (now - timedelta(days=120)).date().isoformat()
         for ref in cardmarket.boxes(conn, guide_day):
             gap = 1 - ref.low / ref.trend if ref.low and ref.trend else None
             boxes.append({"name": ref.name, "low_eur": ref.low, "trend_eur": ref.trend, "gap": _r(gap),
+                          "added": added.get(ref.id_product), "new": added.get(ref.id_product, "") >= new_since,
                           "deal": bool(gap is not None and gap >= settings.cardmarket_discount
                                        and (ref.trend or 0) >= settings.cardmarket_min_trend),
                           "link": cardmarket_search_url(ref.name)})
@@ -219,8 +186,9 @@ def displays_payload(conn: sqlite3.Connection, settings, stats, refs: dict, now:
         ref = item.ref
         overview.append({"name": item.search.name, "ebay_listings": item.listings, "ebay_median_eur": item.median,
                          "ebay_cheapest_eur": item.cheapest, "cm_trend_eur": ref.trend if ref else None,
-                         "cm_low_eur": ref.low if ref else None, "limit_eur": _r(item.line, 2), "basis": item.basis,
-                         "note": item.search.note})
+                         "cm_low_eur": ref.low if ref else None, "cm_name": ref.name if ref else None,
+                         "limit_eur": _r(item.line, 2), "basis": item.basis,
+                         "note": item.search.note, "offers": item.offers})
     if not overview:  # no eBay access yet: still show the configured displays with their Cardmarket prices
         for name, ref in refs.items():
             overview.append({"name": name, "ebay_listings": None, "ebay_median_eur": None, "ebay_cheapest_eur": None,
@@ -237,15 +205,19 @@ def displays_payload(conn: sqlite3.Connection, settings, stats, refs: dict, now:
                "warnings": json.loads(row["warnings"] or "[]"), "seen": row["seen"], "ends": row["ends"]}
         hits.append(hit)
         label = {"fixed": "eBay Sofort-Kaufen", "auction": "eBay-Auktion", "offer": "eBay Preisvorschlag"}[row["kind"]]
-        feed.append(_feed_item(5, "ebay", row["search"], row["total"], f"{label}: {row['reason']}",
-                               (1 - row["total"] / row["line"]) * 10 if row["line"] else 0,
-                               warnings=hit["warnings"], links={"Zum Angebot": row["url"]}))
+        gap = (1 - row["total"] / row["line"]) if row["line"] else 0
+        score = (84 if row["kind"] == "auction" else 80) + min(max(gap, 0), 0.2) * 25
+        feed.append(_feed_item(score, "ebay", "Must-have: Display · " + label, row["search"], row["total"],
+                               row["reason"], warnings=hit["warnings"], links={"Zum Angebot": row["url"]}))
+    mine = {item["cm_name"] for item in overview if item.get("cm_name")}
     for box in boxes:
         if box["deal"]:
-            feed.append(_feed_item(5, "cardmarket", box["name"], box["low_eur"],
-                                   f"Cardmarket: günstigstes Angebot {box['gap'] * 100:.0f} % unter Trend "
-                                   "(Stand der Nacht, ohne Versand)", box["gap"] * 10,
-                                   links={"Cardmarket": box["link"]}))
+            own = box["name"] in mine
+            feed.append(_feed_item((78 if own else 52) + min(box["gap"], 0.3) * 25, "cardmarket",
+                                   ("Must-have: Display" if own else "Display") + " · Cardmarket", box["name"],
+                                   box["low_eur"], f"Günstigstes Angebot {box['gap'] * 100:.0f} % unter Trend "
+                                   "(Stand der Nacht, ohne Versand)", links={"Cardmarket": box["link"]},
+                                   copy=box["name"], tier="must" if own else "nice"))
     return {
         "kind": "displays",
         "generated_at": now.isoformat(timespec="seconds"),

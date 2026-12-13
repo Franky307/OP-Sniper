@@ -209,8 +209,39 @@ def promo_products(conn: sqlite3.Connection, day: str | None = None) -> list[dic
     return [dict(r) for r in rows if not NOT_ENGLISH.search(r["name"] or "")]
 
 
+def new_products(conn: sqlite3.Connection, day: str | None = None) -> list[dict]:
+    """English booster boxes and promo products with their date on Cardmarket and latest prices."""
+    day = day or latest_day(conn)
+    rows = conn.execute(
+        "SELECT c.id_product, c.name, c.id_category, c.date_added, p.low, p.trend FROM cm_products c "
+        "LEFT JOIN cm_prices p ON p.id_product = c.id_product AND p.day = ? "
+        "WHERE c.id_category IN (?, ?) ORDER BY c.date_added DESC",
+        (day, BOOSTER_BOX_CATEGORY, PROMO_PRODUCT_CATEGORY)).fetchall()
+    out = []
+    for r in rows:
+        if r["id_category"] == BOOSTER_BOX_CATEGORY and not is_eu_english_box(r["name"], r["id_category"]):
+            continue
+        if NOT_ENGLISH.search(r["name"] or ""):
+            continue
+        out.append(dict(r))
+    return out
+
+
 def is_eu_english_box(name: str, id_category: int | None) -> bool:
     return id_category == BOOSTER_BOX_CATEGORY and not NOT_EU_ENGLISH.search(name or "")
+
+
+def find_box(conn: sqlite3.Connection, set_name: str) -> sqlite3.Row | None:
+    """English booster box of a set by its name ("Emperors in the New World"), newest first."""
+    connect(conn)
+    stop = {"the", "of", "a", "booster", "box"}
+    words = {w for w in re.findall(r"[a-z0-9']+", set_name.lower()) if w not in stop}
+    for row in conn.execute("SELECT * FROM cm_products WHERE id_category = ? ORDER BY date_added DESC",
+                            (BOOSTER_BOX_CATEGORY,)):
+        name_words = set(re.findall(r"[a-z0-9']+", (row["name"] or "").lower()))
+        if words and is_eu_english_box(row["name"], row["id_category"]) and words <= name_words:
+            return row
+    return None
 
 
 def find(conn: sqlite3.Connection, name: str) -> sqlite3.Row | None:

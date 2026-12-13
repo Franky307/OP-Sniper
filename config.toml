@@ -88,3 +88,14 @@ new_product_days = 7
 sealed_min_weeks_for_dip = 12
 sealed_dip = 0.10
 alerts = true
+
+[plan]
+# Must-have-Karten gelten als Kauf, wenn das günstigste Angebot mindestens so weit unter dem Marktpreis liegt
+# (Cardmarket-Trend der Version, sonst TCGplayer-30-Tage-Median). 0.10 = 10 %. Mit 0 wäre fast jede Karte
+# ein Kauf, weil das günstigste Cardmarket-Angebot meist etwas unter dem Trend liegt.
+below_market = 0.10
+# Chase-Karten (Alt-Art, Manga, SP, Gold, Secret Rare) erst ab diesem Preis beobachten.
+chase_min_eur = 20.0
+chase_max = 40
+# Neue Produkte so viele Tage lang als Release zeigen.
+release_days = 120

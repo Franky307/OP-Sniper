@@ -43,18 +43,18 @@ def _load(args):
     return settings, load_watchlist(args.watchlist), load_purchases(args.purchases), db.connect(args.db)
 
 
-def _cardmarket_data(displays_db: str) -> tuple[dict, list[dict]]:
-    """Cardmarket single prices and promo products from the display database (read only, may be missing)."""
+def _cardmarket_data(displays_db: str) -> tuple[dict, list[dict], list[dict]]:
+    """Cardmarket single prices, promo products and new products from the display database (read only)."""
     path = Path(displays_db)
     if not path.exists():
-        return {}, []
+        return {}, [], []
     conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
     conn.row_factory = sqlite3.Row
     try:
         tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
         if "cm_singles" not in tables:
-            return {}, []
-        return cardmarket.singles_by_number(conn), cardmarket.promo_products(conn)
+            return {}, [], []
+        return cardmarket.singles_by_number(conn), cardmarket.promo_products(conn), cardmarket.new_products(conn)
     finally:
         conn.close()
 
@@ -77,16 +77,19 @@ def _analyse_and_report(args, conn, settings, watchlist, purchases, refresh_rate
                         (collections, sealed, summary))
     print(f"Bericht: {path} ({len(prize_cards)} Preiskarten, {sum(c.buy_signal for c in prize_cards)} Kaufsignale, "
           f"{len(collections)} Produkte, {len(sealed)} Sealed)")
-    by_number, cm_promos = _cardmarket_data(args.displays_db)
-    plans = plan.card_plans(conn, prize_cards, analysis.watch, by_number, rate, prize_settings, settings.spike_7d)
-    product_info = plan.product_plans(conn, cm_promos, collections, rate, product_settings.msrp_usd, day,
-                                      plan.load_calendar(args.calendar))
+    by_number, cm_promos, cm_new = _cardmarket_data(args.displays_db)
+    plan_settings = plan.load_plan_settings(args.config)
+    chase = plan.chase_cards(conn, day, rate, by_number, plan_settings, settings.min_history_days, settings.spike_7d)
+    plans = plan.card_plans(conn, prize_cards, analysis.watch, by_number, rate, settings.spike_7d, plan_settings, chase)
+    promos = plan.promo_plans(conn, cm_promos, collections, rate, product_settings.msrp_usd, day)
+    releases = plan.auto_releases(conn, cm_new, rate, day, plan_settings)
     app_path = appdata.write(Path(args.reports) / "app-daily.json",
                              appdata.daily_payload(analysis, stats, bought, prize_cards, unmatched, collections,
-                                                   sealed, summary, settings, plans=plans, product_info=product_info,
+                                                   sealed, summary, settings, plans=plans, promos=promos,
+                                                   releases=releases,
                                                    cardmarket_cards=sum(len(v) for v in by_number.values())))
-    print(f"App-Daten: {app_path} (Must-have {len(plans['must'])}, Nice-to-have {len(plans['nice'])}, "
-          f"Promo-Produkte {len(product_info['promos'])}, Cardmarket-Karten {sum(len(v) for v in by_number.values())})")
+    print(f"App-Daten: {app_path} (Must-have {len(plans['must'])}, davon Chase {len(chase)}, "
+          f"Nice-to-have {len(plans['nice'])}, Promo-Sets {len(promos)}, Releases {len(releases)})")
     analysis.extra = {
         "prize_cards": prize_cards if prize_settings.alerts else [],
         "purchases": bought,
@@ -271,12 +274,15 @@ def _cardmarket_refs(conn, settings, searches, today: str) -> dict:
     """Cardmarket reference prices per display; prints hints for names that are not found."""
     refs = {}
     for search in searches:
-        if not search.cardmarket:
+        if not (search.cardmarket or search.set_name):
             continue
-        product = cardmarket.find(conn, search.cardmarket)
+        product = cardmarket.find(conn, search.cardmarket) if search.cardmarket else None
+        if product is None and search.set_name:
+            product = cardmarket.find_box(conn, search.set_name)
         if product is None:
-            hint = ", ".join(f'"{name}"' for name in cardmarket.suggestions(conn, search.cardmarket)) or "keine"
-            print(f"{search.name}: Cardmarket-Produkt \"{search.cardmarket}\" nicht gefunden. Vorschläge: {hint}")
+            wanted = search.cardmarket or f"{search.set_name} Booster Box"
+            hint = ", ".join(f'"{name}"' for name in cardmarket.suggestions(conn, wanted)) or "keine"
+            print(f"{search.name}: Cardmarket-Produkt \"{wanted}\" (noch) nicht gefunden. Vorschläge: {hint}")
             continue
         ref = cardmarket.latest(conn, product["id_product"], today=today)
         if ref:
@@ -367,6 +373,17 @@ def cmd_displays(args) -> int:
     return 0
 
 
+def cmd_app_releases(args) -> int:
+    """Merge the calendar with the automatically found releases for the phone app (runs when the app is built)."""
+    daily = json.loads(Path(args.daily).read_text(encoding="utf-8")) if Path(args.daily).exists() else {}
+    today = args.today or datetime.now(timezone.utc).date().isoformat()
+    payload = appdata.releases_payload(daily.get("releases_auto", []), plan.load_calendar(args.calendar), today)
+    appdata.write(args.out, payload)
+    print(f"Releases: {len(payload['releases'])}, davon {sum(r['status'] == 'preorder' for r in payload['releases'])} "
+          "zum Vorbestellen")
+    return 0
+
+
 def cmd_cm_search(args) -> int:
     """Find the exact Cardmarket product name for displays.toml."""
     conn = displays.connect(args.displays_db)
@@ -452,6 +469,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_model_info)
     p = sub.add_parser("displays", help="Display-Sniper: eBay nach Displays unter Marktpreis durchsuchen")
     p.set_defaults(func=cmd_displays)
+    p = sub.add_parser("app-releases", help="Kalender und gefundene Releases für die App zusammenführen")
+    p.add_argument("--daily", default="_site/data/daily.json")
+    p.add_argument("--out", default="_site/data/releases.json")
+    p.add_argument("--today", default=None)
+    p.set_defaults(func=cmd_app_releases)
     p = sub.add_parser("cm-search", help="Cardmarket-Produktnamen für displays.toml finden")
     p.add_argument("text")
     p.set_defaults(func=cmd_cm_search)

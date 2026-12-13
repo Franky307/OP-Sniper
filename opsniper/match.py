@@ -61,6 +61,7 @@ def cardmarket_card(number: str | None, price_eur: float | None, by_number: dict
         "low_eur": version.get("low") if version else None,
         "trend_eur": version.get("trend") if version else None,
         "avg30_eur": version.get("avg30") if version else None,
+        "avg7_eur": version.get("avg7") if version else None,
         "url": cardmarket_search_url("", number.upper()),
     }
 

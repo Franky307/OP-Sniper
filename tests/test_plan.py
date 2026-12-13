@@ -59,8 +59,10 @@ class PlanTests(unittest.TestCase):
         self.by_number = cardmarket.singles_by_number(cm)
 
     def plans(self):
+        settings = plan.load_plan_settings(ROOT / "config.toml")
+        chase = plan.chase_cards(self.conn, day(20), 0.9, self.by_number, settings, 14, self.settings.spike_7d)
         return plan.card_plans(self.conn, self.cards, self.analysis.watch, self.by_number, 0.9,
-                               self.prize_settings, self.settings.spike_7d)
+                               self.settings.spike_7d, settings, chase)
 
     def test_must_and_nice_with_targets_and_exact_names(self):
         plans = self.plans()
@@ -69,31 +71,60 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(shanks["title"], "Shanks (P-100)")  # exact Cardmarket name
         self.assertEqual(shanks["cardmarket"]["versions"], 2)
         self.assertEqual(shanks["price_now_eur"], 110.0)  # the expensive version, not the 1,50 € one
-        self.assertAlmostEqual(shanks["target_eur"], 135.0 * (1 - self.prize_settings.discount_4), places=2)
+        self.assertAlmostEqual(shanks["target_eur"], 135.0 * 0.9, places=2)  # 10 % under market
         self.assertEqual(shanks["status"], "buy")
         self.assertTrue(shanks["links"]["Cardmarket"].endswith("searchString=P-100"))
         luffy = must["Monkey.D.Luffy (Super Pre-Release) [Participant]"]
         self.assertEqual(luffy["target_eur"], 120.0)
-        self.assertIn("Luffy Manga", [w.name for w in self.watch])
         self.assertTrue(any(p["tcg_name"] == "Monkey.D.Luffy (Manga)" for p in plans["nice"]))
+        scores = [p["score"] for p in plans["must"]]
+        self.assertEqual(scores, sorted(scores, reverse=True))  # ordered by priority
         for tier in plans.values():
             for p in tier:
                 self.assertTrue(p["strategy"])
         json.dumps(plans)
 
-    def test_products_and_calendar(self):
+    def test_every_prize_card_is_must_have(self):
+        plans = self.plans()
+        prize_names = {c.product_name for c in self.cards}
+        must_names = {p["tcg_name"] for p in plans["must"]}
+        self.assertTrue(prize_names <= must_names)
+
+    def test_promo_sets_and_releases(self):
         promos = [{"id_product": 1, "name": "Premium Card Collection - Best Selection Vol.3", "date_added": "2025-04-01",
                    "low": 24.0, "trend": 30.0},
-                  {"id_product": 2, "name": "Treasure Boosters Set", "date_added": "2024-08-30", "low": 90.0, "trend": 95.0}]
+                  {"id_product": 2, "name": "Treasure Boosters Set", "date_added": "2024-08-30", "low": 95.0, "trend": 95.0}]
+        result = plan.promo_plans(self.conn, promos, [], 0.9, {"Premium Card Collection": 25.0}, day(20))
+        self.assertEqual(result[0]["name"], "Premium Card Collection - Best Selection Vol.3")
+        self.assertEqual(result[0]["status"], "buy")
+        self.assertEqual(result[1]["status"], "watch")
+        self.assertIn("searchString=Premium%20Card%20Collection", result[0]["links"]["Cardmarket"])
+
         calendar = plan.load_calendar(ROOT / "calendar.toml")
-        info = plan.product_plans(self.conn, promos, [], 0.9, {"Premium Card Collection": 25.0}, day(20), calendar)
-        first = info["promos"][0]
-        self.assertEqual(first["name"], "Premium Card Collection - Best Selection Vol.3")
-        self.assertEqual(first["status"], "buy")  # 24 € is close to 22,50 € retail price
-        self.assertIn("searchString=Premium%20Card%20Collection", first["links"]["Cardmarket"])
-        self.assertTrue(all(e["name"] for e in info["calendar"]))
-        names = [e["name"] for e in info["calendar"]]
-        self.assertIn("4th Anniversary Set (Englisch)", names)
-        json.dumps(info)
-        past = plan.product_plans(self.conn, [], [], 0.9, {}, "2027-12-31", calendar)["calendar"]
+        auto = [{"name": "Extra Booster East Blue Booster Box", "release": "2027-01-29", "image": "https://img/eb06.jpg",
+                 "presale": True, "first_seen": "2026-12-10", "tcg_market_eur": 110.0, "tcg_low_eur": 99.0,
+                 "cm_low_eur": None, "cm_trend_eur": None, "cm_name": None, "source": "TCGplayer", "tcg_url": None},
+                {"name": "Brand New Gift Collection 2027", "release": None, "image": None, "presale": False,
+                 "first_seen": "2026-12-12", "tcg_market_eur": None, "tcg_low_eur": None, "cm_low_eur": None,
+                 "cm_trend_eur": None, "cm_name": None, "source": "Cardmarket", "tcg_url": None}]
+        payload = appdata.releases_payload(auto, calendar, "2026-12-13")
+        releases = payload["releases"]
+        eb06 = next(r for r in releases if "EAST BLUE" in r["name"])
+        self.assertEqual(eb06["image"], "https://img/eb06.jpg")  # picture from TCGplayer merged into the calendar
+        self.assertEqual(eb06["status"], "preorder")  # TCGplayer presale with a price
+        self.assertEqual(eb06["lowest_eur"], 99.0)
+        self.assertIn("eBay günstigste", eb06["links"])
+        new = next(r for r in releases if r["name"] == "Brand New Gift Collection 2027")
+        self.assertEqual(new["status"], "announced")
+        self.assertEqual(releases, sorted(releases, key=lambda r: (-r["score"], r.get("release") or "9999")))
+        self.assertTrue(payload["feed"])
+        json.dumps(payload)
+        past = appdata.releases_payload([], calendar, "2027-12-31")["releases"]
         self.assertNotIn("Extra Booster -EAST BLUE- [EB-06]", [e["name"] for e in past])
+
+    def test_shops_sorted_by_price(self):
+        cal = [{"name": "Test Premium Set", "kind": "Premium", "release": "2027-05-01", "preorder_start": "2026-12-01",
+                "shops": [{"name": "B", "price_eur": 129.0, "url": "https://b"}, {"name": "A", "price_eur": 109.0, "url": "https://a"}]}]
+        r = appdata.releases_payload([], cal, "2026-12-13")["releases"][0]
+        self.assertEqual([s["name"] for s in r["shops"]], ["A", "B"])
+        self.assertEqual((r["status"], r["lowest_eur"]), ("preorder", 109.0))

@@ -60,6 +60,7 @@ class DisplaySearch:
     alert_existing: bool = False
     expected_packs: int | None = 24
     cardmarket: str | None = None
+    set_name: str | None = None
     note: str = ""
 
 
@@ -119,6 +120,7 @@ class SearchStats:
     ref: cardmarket.Reference | None = None
     line: float | None = None
     basis: str = ""
+    offers: list = field(default_factory=list)
 
 
 def load(path: str | Path) -> tuple[DisplaySettings, list[DisplaySearch]]:
@@ -254,7 +256,7 @@ def _line(search: DisplaySearch, median: float | None, ref: cardmarket.Reference
         return min(bounds), basis
     # eBay prices sit well above Cardmarket. Fall back to the eBay median only for displays without a
     # Cardmarket product; if the Cardmarket price is missing for a while, wait instead of guessing.
-    if median and not search.cardmarket:
+    if median and not (search.cardmarket or search.set_name):
         return median * (1 - search.discount), "ebay"
     return None, ""
 
@@ -327,8 +329,10 @@ def run(conn: sqlite3.Connection, settings: DisplaySettings, searches: list[Disp
                                        warnings_for(listing, search, ref_price, settings), minutes_left=minutes,
                                        ref=ref))
 
+        cheapest = sorted(fixed, key=lambda l: l.total_eur)[:3]
+        offers = [{"title": l.title, "total_eur": round(l.total_eur, 2), "url": l.url} for l in cheapest]
         stats.append(SearchStats(search, len(fixed), median, min(totals) if totals else None, baseline,
-                                 ref=ref, line=line, basis=basis))
+                                 ref=ref, line=line, basis=basis, offers=offers))
     conn.commit()
     return hits, stats
 

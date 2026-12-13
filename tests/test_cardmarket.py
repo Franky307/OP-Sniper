@@ -167,3 +167,13 @@ class SinglesTests(unittest.TestCase):
         self.assertEqual(sorted(by_number), ["P-001", "P-100", "P-101"])
         self.assertEqual(len(by_number["P-100"]), 2)
         self.assertEqual(by_number["P-001"][0]["trend"], 125.0)
+
+
+class FindBoxTests(unittest.TestCase):
+    def test_find_box_by_set_name(self):
+        conn = displays.connect(":memory:")
+        self.addCleanup(conn.close)
+        cardmarket.sync(conn, FakeCardmarket(), now=NOW)
+        self.assertEqual(cardmarket.find_box(conn, "The Dominance of God")["name"], "The Dominance of God Booster Box")
+        self.assertEqual(cardmarket.find_box(conn, "Time of Battle")["name"], "The Time of Battle Booster Box")
+        self.assertIsNone(cardmarket.find_box(conn, "Come In, World"))  # not listed yet

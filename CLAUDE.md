@@ -68,9 +68,13 @@ purchases.toml ──► outcomes.py (Alert-Ergebnisse, eigene Käufe)
   `app.yml` bauen sie nach jedem täglichen Lauf und Display-Lauf und veröffentlichen sie auf GitHub Pages.
 - `match.py` – TCGplayer ↔ Cardmarket: Karten über den Code („Name (Code)“), Version nach Preisnähe mit Angabe der
   Sicherheit; Produkte über normalisierte Wortmengen.
-- `plan.py` – Must-have (≥4 Sterne oder Watchlist `tier1`) und Nice-to-have (2–3 Sterne, übrige Watchlist) mit Zielpreis
-  (Cardmarket-Trend der Version, sonst TCGplayer-Median, minus sternabhängiger Abschlag) und Strategie; Promo-Produkte
-  aus Cardmarket-Kategorie 1628 mit Bild und Erscheinungsdatum von TCGplayer; Kalender aus `calendar.toml`.
+- `plan.py` – Franky's Must-have-Regeln: alle Turnierkarten Top 64 bis Champion (inkl. Store-Sieger), Chase-Karten
+  (Alt-Art, Manga, SP, Gold, SEC, ab `chase_min_eur`) nur wenn unter Marktpreis, Watchlist `tier1`; Nice-to-have =
+  übrige Watchlist. Kauf, wenn günstigstes Angebot ≤ Marktpreis × (1 − `below_market`, Standard 0,10). Jeder Eintrag
+  hat `score` (0–100); die App sortiert alles danach. Promo-Sets (Cardmarket 1628) mit Score; `auto_releases` findet
+  neue Produkte bei TCGplayer (Presale, Datum, Bild) und Cardmarket (neue Listungen); `merge_releases` verbindet sie
+  mit `calendar.toml` (Vorbestellstart, Shops) – das passiert beim App-Bau (`app-releases`), damit Kalender-Änderungen
+  sofort sichtbar sind.
 - Cardmarket-Einzelkarten: `cm_singles` (nur letzter Stand, kein Verlauf) im Display-DB; der tägliche Lauf liest sie
   nur (restore-displays, read-only). Cardmarket-Links suchen immer nach dem Kartencode.
 - `outcomes.py` – zusätzlich Verkaufssignale für eigene Käufe (Spike, Verdopplung, Hinweis auf Ein-Jahres-Frist).
@@ -128,6 +132,8 @@ python -m unittest discover -s tests
 - [x] Phase 5 (Teil 1): Handy-App als PWA auf GitHub Pages mit Feed nach Priorität und Tabs je Kategorie.
 - [x] Phase 13: Must-have/Nice-to-have mit Zielpreis und Strategie, genaue Cardmarket-Namen und Preise für Einzelkarten,
       Promo-Produkte mit günstigstem Preis, Kalender (`calendar.toml`), Bilder von TCGplayer.
+- [x] Phase 14: Prioritäten-Score für alles, Must-have nach Frankys Regeln, Releases automatisch (TCGplayer, Cardmarket)
+      plus Kalender mit Vorbestellstart und Shops, Displays per Set-Name (`set_name`).
 - [ ] Phase 5 (Teil 2): Preisverlauf als Diagramm je Karte, Modellgüte über die Zeit.
 - [ ] Später: Kalibrierung der Wahrscheinlichkeiten prüfen; zweites Modell für Verlustrisiko (−15 % in 30 Tagen).
 

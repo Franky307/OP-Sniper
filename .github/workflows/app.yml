@@ -9,7 +9,7 @@ on:
     types: [completed]
   push:
     branches: [main]
-    paths: ["app/**", "scripts/build_app.sh", ".github/workflows/app.yml"]
+    paths: ["app/**", "calendar.toml", "scripts/build_app.sh", ".github/workflows/app.yml"]
   workflow_dispatch:
 
 permissions:

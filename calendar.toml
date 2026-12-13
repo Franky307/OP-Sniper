@@ -1,7 +1,12 @@
-# Kalender: kommende englische Produkte und Events, von Hand gepflegt (Quelle immer angeben).
-# Felder: name, kind (Booster | Premium | Event), release oder date (JJJJ-MM-TT), preorder (Text),
-#         price (Text), contents, where, link, strategy, source, note, image (optional, Bild-URL)
-# Vergangene Einträge blendet die App aus, außer mit keep = true.
+# Kalender: kommende englische Produkte und Events. Die App führt ihn mit den Produkten zusammen, die sie
+# automatisch bei TCGplayer (Vorverkauf, Erscheinungsdatum, Bild) und Cardmarket (neue Angebote) findet.
+# Änderungen hier stehen nach wenigen Minuten in der App (der Workflow „App aktualisieren“ startet von selbst).
+#
+# Felder: name, kind (Booster | Premium | Promo-Set | Event), release oder date (JJJJ-MM-TT),
+#         preorder_start (JJJJ-MM-TT), preorder (Text), price (Text), contents, where, link, strategy,
+#         source (Quelle, Pflicht), note, image (Bild-URL), keep = true (auch ohne Datum anzeigen)
+#         [[entry.shops]] name, price_eur, url  (Vorbesteller; die App sortiert nach Preis)
+# Vergangene Termine blendet die App aus.
 
 [[entry]]
 name = "Extra Booster -EAST BLUE- [EB-06]"

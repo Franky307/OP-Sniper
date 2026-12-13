@@ -11,5 +11,7 @@ if gh release view "$TAG" > /dev/null 2>&1; then
 fi
 [ -f _site/data/app-daily.json ] && mv _site/data/app-daily.json _site/data/daily.json
 [ -f _site/data/app-displays.json ] && mv _site/data/app-displays.json _site/data/displays.json
+# Calendar (calendar.toml) merged with the releases found automatically: changes to the calendar show up at once.
+python3 -m opsniper app-releases --daily _site/data/daily.json --calendar calendar.toml --out _site/data/releases.json
 touch _site/.nojekyll
 ls -la _site _site/data
