@@ -137,10 +137,14 @@ python -m opsniper search "Shanks"
 Die App ist eine Webseite, die du wie eine App auf den Startbildschirm legst. Sie wird nach jedem täglichen Lauf und jedem Lauf des Display-Sniper neu gebaut und zeigt:
 
 - **Jetzt:** alle aktuellen Chancen, sortiert nach Priorität: Verkaufen prüfen, Turnierkarten, Premium zum UVP, Watchlist und Chase-Karten, Displays und Sealed.
-- **Preiskarten:** Sterne, Phase und Kaufsignal aller Turnier-Preiskarten.
+- **Karten:** getrennt nach **Must-have** (Top 8 und besser, nummeriert, Regional-Sieger, Watchlist mit `tier1 = true`) und **Nice-to-have** (Top 16 bis Top 32, Store-Sieger, übrige Watchlist). Jede Karte mit genauem Cardmarket-Namen, aktuellem Preis, Zielkaufpreis, Status (Kaufen, Beobachten, Warten) und Kaufstrategie.
 - **Watchlist:** deine Karten mit Zielpreis, Scanner-Funde und Preissprünge (nicht hinterherkaufen).
-- **Produkte:** Premium-Produkte gegen UVP, deine Displays mit Kaufgrenze, eBay-Treffer, alle englischen Displays auf Cardmarket, Sealed-Produkte.
+- **Produkte:** Kalender (was wann erscheint, Vorbestellung, Preis, Inhalt), alle englischen Promo-Produkte mit dem günstigsten Cardmarket-Angebot, deine Displays, eBay-Treffer, alle englischen Displays.
 - **Käufe:** deine Käufe mit Wert und Haltefrist, Erfolgskontrolle, Datenstand und KI-Modell.
+
+**Genaue Namen:** Cardmarket nennt jede Karte „Name (Code)“, z. B. „Shanks (OP01-120)“. Die App zeigt diesen Namen, und der Cardmarket-Link sucht nur nach dem Code, also nur nach den Versionen genau dieser Karte. Gibt es mehrere Versionen (normal, Alt-Art, Preiskarte), nimmt die App die mit dem passenden Preis und zeigt, wie sicher die Zuordnung ist. Mit „kopieren“ landet der Code in der Zwischenablage. Preise von Cardmarket stammen aus der Tagesliste und sind ohne Versand.
+
+**Kalender pflegen:** `calendar.toml`. Vergangene Termine blendet die App aus. Schick Claude neue Ankündigungen, dann trägt er sie mit Quelle ein.
 
 Antippen klappt Details und Links auf.
 

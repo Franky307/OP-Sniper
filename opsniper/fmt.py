@@ -25,11 +25,19 @@ def pct(value: float | None, signed: bool = False) -> str:
 
 
 def cardmarket_search_url(name: str, number: str | None = None) -> str:
-    """Cardmarket search link for a card (Cardmarket has no open API, so we link to the search)."""
-    base_name = re.sub(r"\s*[\(\[].*?[\)\]]", "", name or "").strip()  # drop "(Manga)", "[Participant]", ...
+    """Cardmarket search link (Cardmarket has no open API).
+
+    With a card code ("OP01-120") the search uses only the code: Cardmarket names every single
+    "<Name> (<Code>)", so the result is just the versions of that one card instead of every card
+    with the same character. Without a code the name is cleaned of TCGplayer extras.
+    """
     if number:
-        base_name = re.sub(rf"\s*-\s*{re.escape(number)}\b", "", base_name, flags=re.IGNORECASE).strip()
-    query = base_name or name or ""
-    if number and number.lower() not in query.lower():
-        query = f"{query} {number}".strip()
+        query = number.strip()
+    else:
+        query = re.sub(r"\s*[\(\[].*?[\)\]]", "", name or "").strip() or (name or "")
     return "https://www.cardmarket.com/de/OnePiece/Products/Search?searchString=" + urllib.parse.quote(query)
+
+
+def cardmarket_exact_url(name: str) -> str:
+    """Search for an exact Cardmarket product name (sealed and promo products)."""
+    return "https://www.cardmarket.com/de/OnePiece/Products/Search?searchString=" + urllib.parse.quote(name or "")

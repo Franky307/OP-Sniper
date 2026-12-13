@@ -1,0 +1,77 @@
+# Kalender: kommende englische Produkte und Events, von Hand gepflegt (Quelle immer angeben).
+# Felder: name, kind (Booster | Premium | Event), release oder date (JJJJ-MM-TT), preorder (Text),
+#         price (Text), contents, where, link, strategy, source, note, image (optional, Bild-URL)
+# Vergangene Einträge blendet die App aus, außer mit keep = true.
+
+[[entry]]
+name = "Extra Booster -EAST BLUE- [EB-06]"
+kind = "Booster"
+release = "2027-01-29"
+preorder = "Bei deinen Händlern noch nicht bestätigt"
+price = "4,99 $ pro Booster (UVP USA)"
+contents = "Set mit 67+1 Kartenarten rund um das East Blue"
+where = "Händler und Spieleläden"
+link = "https://en.onepiece-cardgame.com/products/eb06.html"
+strategy = "Display beim Händler zum Ladenpreis vorbestellen; Chase-Karten erst 3 bis 4 Wochen nach Release kaufen."
+source = "Bandai (en.onepiece-cardgame.com)"
+
+[[entry]]
+name = "Booster Pack -COME IN, WORLD- [OP-19]"
+kind = "Booster"
+release = "2027-03-05"
+preorder = "Bei deinen Händlern noch nicht bestätigt"
+price = "4,99 $ pro Booster (UVP USA)"
+contents = "Hauptset OP-19"
+where = "Händler und Spieleläden"
+link = "https://en.onepiece-cardgame.com/products/op19.html"
+strategy = "Display zum Ladenpreis vorbestellen, nie über UVP; Einzelkarten mit Zielpreis nach dem Release-Dip."
+source = "Bandai (en.onepiece-cardgame.com)"
+
+[[entry]]
+name = "Premium Extra Booster -THE DRAWING OF YOUR DREAMS- [PEB-01]"
+kind = "Premium"
+release = "2027-04-23"
+preorder = "Bei deinen Händlern noch nicht bestätigt"
+price = "7,99 $ pro Booster (UVP USA)"
+contents = "Erste Premium-Extra-Reihe: 16 Karten pro Booster, alle Holo, 88+30 Kartenarten"
+where = "Händler und Spieleläden"
+link = "https://en.onepiece-cardgame.com/products/peb01.html"
+strategy = "Neue Premium-Reihe: Display nur zum Ladenpreis vorbestellen. Versiegelt keine Wertanlage, solange Bandai nachdruckt."
+source = "Bandai (en.onepiece-cardgame.com)"
+
+[[entry]]
+name = "4th Anniversary Set (Englisch)"
+kind = "Premium"
+release = "unbekannt"
+preorder = "Offizielle Vorbestellung vorbei; Händler führen es als „Japanese 4th Anniversary Set - EN“"
+price = "Händler-UVP rund 218 €"
+contents = "9 Promo-Karten, 70 Sleeves, Playmat, Deck Case, Storage Box (Design GOO CHOKI PAR)"
+where = "EU-Händler über Blackfire; Bandai-Nr. 2873815, EAN 810199503820"
+strategy = "Ziel höchstens 300 € inkl. Versand. Der Display-Sniper meldet eBay-Angebote bis 300 €."
+source = "Händlerseiten (boardgamezone.eu, blackfire.eu)"
+keep = true
+
+[[entry]]
+name = "Premium Card Collection -Ace & Sabo & Luffy-"
+kind = "Premium"
+release = "unbekannt"
+preorder = "Premium Bandai; Termin auf der Bandai-Seite nicht angegeben"
+price = "30 $ (UVP USA)"
+contents = "14 Karten und ein Kartenheft, Ace, Sabo und Luffy als Marine"
+where = "Premium Bandai (USA, Australien, Neuseeland); in Europa über Händler"
+link = "https://en.onepiece-cardgame.com/products/card_collection_asl.html"
+strategy = "Premium Card Collections waren bisher deutlich mehr wert als der UVP: unbedingt zum UVP sichern."
+source = "Bandai (en.onepiece-cardgame.com)"
+keep = true
+
+[[entry]]
+name = "BANDAI CARD GAMES Fest 26-27 London"
+kind = "Event"
+date = "2027-01-15"
+preorder = "Event vom 15. bis 17.01.2027"
+price = "Vor Ort: Premium Card Collection -6 assort vol.2- (15 $) und Playmat&Card Set -Luffy&Bonney- (43 $)"
+contents = "Event-Produkte und Turnier-Preiskarten"
+where = "London"
+link = "https://en.onepiece-cardgame.com/events/bcgfest26-27.html"
+strategy = "Event-Produkte tauchen danach bei Cardmarket und eBay auf: in den ersten Wochen nach dem Event Preise beobachten."
+source = "Bandai (en.onepiece-cardgame.com)"

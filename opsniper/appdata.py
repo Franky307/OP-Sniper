@@ -93,7 +93,8 @@ def _feed_item(prio: int, kind: str, title: str, price_eur: float | None, detail
 
 
 def daily_payload(analysis, stats, bought, prize_cards, unmatched, collections, sealed, summary, settings,
-                  generated_at: datetime | None = None) -> dict:
+                  generated_at: datetime | None = None, plans: dict | None = None, product_info: dict | None = None,
+                  cardmarket_cards: int = 0) -> dict:
     rate = analysis.usd_to_eur
     generated_at = generated_at or datetime.now(timezone.utc)
     feed = []
@@ -146,6 +147,17 @@ def daily_payload(analysis, stats, bought, prize_cards, unmatched, collections, 
             feed.append(_feed_item(5, "sealed", s.name, _eur(s.market_usd, rate), s.advice,
                                    (s.discount30 or 0) * 10, links={"Cardmarket": cardmarket_search_url(s.name)}))
 
+    if plans:
+        by_name = {pl["tcg_name"]: pl for tier in plans.values() for pl in tier}
+        for entry in feed:
+            pl = by_name.get(entry["title"])
+            if pl:
+                entry["tcg_name"] = entry["title"]
+                entry["title"] = pl["title"]
+                entry["image"] = pl.get("image")
+                entry["target_eur"] = pl.get("target_eur")
+                entry["links"] = {**entry["links"], **pl["links"]}
+
     meta = analysis.model_meta or {}
     metrics = meta.get("metrics") or {}
     return {
@@ -160,6 +172,10 @@ def daily_payload(analysis, stats, bought, prize_cards, unmatched, collections, 
                   "auc": _r(metrics.get("auc"), 2), "top10_hit_rate": _r(metrics.get("top10_hit_rate"), 2),
                   "base_rate": _r(metrics.get("base_rate"), 2)},
         "feed": feed,
+        "plans": plans or {"must": [], "nice": []},
+        "promos": (product_info or {}).get("promos", []),
+        "calendar": (product_info or {}).get("calendar", []),
+        "cardmarket_cards": cardmarket_cards,
         "prize_cards": [prize_card(c, rate) for c in prize_cards],
         "prize_unmatched": [e.name for e in unmatched],
         "watch": [evaluation(ev, rate) for ev in analysis.watch],

@@ -22,6 +22,9 @@ from datetime import date, datetime, timedelta, timezone
 BASE_URL = "https://downloads.s3.cardmarket.com/productCatalog"
 ONE_PIECE_GAME = 18
 BOOSTER_BOX_CATEGORY = 1624
+PROMO_PRODUCT_CATEGORY = 1628
+CODE_RE = re.compile(r"\(([A-Z]{1,5}\d{0,2}-\d{3})\)")
+NOT_ENGLISH = re.compile(r"non-english|chinese|japanese|korean|asia region|\bempty\b", re.IGNORECASE)
 USER_AGENT = "op-sniper/0.6 (private collection tracker; daily download)"
 
 NOT_EU_ENGLISH = re.compile(r"asia region|non-english|\bcase\b|sleeved|booster pack case", re.IGNORECASE)
@@ -32,6 +35,9 @@ CREATE TABLE IF NOT EXISTS cm_products (id_product INTEGER PRIMARY KEY, name TEX
                                         category TEXT, id_expansion INTEGER, date_added TEXT);
 CREATE TABLE IF NOT EXISTS cm_prices (day TEXT, id_product INTEGER, low REAL, trend REAL, avg7 REAL, avg30 REAL,
                                       PRIMARY KEY (id_product, day)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS cm_singles (id_product INTEGER PRIMARY KEY, name TEXT, number TEXT, id_expansion INTEGER,
+                                       low REAL, trend REAL, avg7 REAL, avg30 REAL, day TEXT);
+CREATE INDEX IF NOT EXISTS idx_cm_singles_number ON cm_singles (number);
 CREATE TABLE IF NOT EXISTS cm_alerts (id_product INTEGER PRIMARY KEY, day TEXT, low REAL);
 """
 
@@ -89,6 +95,9 @@ class CardmarketClient:
 
     def products(self) -> dict:
         return self._get(f"productList/products_nonsingles_{self.game}.json")
+
+    def singles(self) -> dict:
+        return self._get(f"productList/products_singles_{self.game}.json")
 
 
 def connect(conn: sqlite3.Connection) -> None:
@@ -148,6 +157,7 @@ def sync(conn: sqlite3.Connection, client, now: datetime | None = None, recheck_
             for g in guide.get("priceGuides") or [] if g.get("idProduct") in sealed]
     conn.executemany("INSERT OR REPLACE INTO cm_prices (day, id_product, low, trend, avg7, avg30) "
                      "VALUES (?, ?, ?, ?, ?, ?)", rows)
+    _store_singles(conn, client, guide, day)
     cutoff = (date.fromisoformat(day) - timedelta(days=keep_days)).isoformat()
     conn.execute("DELETE FROM cm_prices WHERE day < ?", (cutoff,))
     _set_meta(conn, "cm_guide_created", created)
@@ -157,9 +167,46 @@ def sync(conn: sqlite3.Connection, client, now: datetime | None = None, recheck_
 
 def latest_day(conn: sqlite3.Connection) -> str | None:
     """Day of the newest stored price guide."""
-    connect(conn)
     created = _meta(conn, "cm_guide_created")
     return guide_day(created) if created else None
+
+
+def _store_singles(conn: sqlite3.Connection, client, guide: dict, day: str) -> int:
+    """Latest Cardmarket prices of all single cards (no history: TCGplayer data has that)."""
+    if not hasattr(client, "singles"):
+        return 0
+    catalog = client.singles().get("products") or []
+    prices = {g["idProduct"]: g for g in guide.get("priceGuides") or [] if "idProduct" in g}
+    rows = []
+    for p in catalog:
+        g = prices.get(p.get("idProduct"))
+        if not g or (g.get("low") is None and g.get("trend") is None):
+            continue
+        code = CODE_RE.search(p.get("name") or "")
+        rows.append((p["idProduct"], p.get("name"), code.group(1) if code else None, p.get("idExpansion"),
+                     g.get("low"), g.get("trend"), g.get("avg7"), g.get("avg30"), day))
+    conn.execute("DELETE FROM cm_singles")
+    conn.executemany("INSERT INTO cm_singles (id_product, name, number, id_expansion, low, trend, avg7, avg30, day) "
+                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
+    return len(rows)
+
+
+def singles_by_number(conn: sqlite3.Connection) -> dict[str, list[dict]]:
+    """Card code -> all Cardmarket versions of that card with their prices."""
+    out: dict[str, list[dict]] = {}
+    for row in conn.execute("SELECT * FROM cm_singles WHERE number IS NOT NULL ORDER BY id_product"):
+        out.setdefault(row["number"], []).append(dict(row))
+    return out
+
+
+def promo_products(conn: sqlite3.Connection, day: str | None = None) -> list[dict]:
+    """English Cardmarket promo products (collections, anniversary sets, gift boxes ...) with prices."""
+    day = day or latest_day(conn)
+    rows = conn.execute(
+        "SELECT c.id_product, c.name, c.date_added, p.low, p.trend FROM cm_products c "
+        "LEFT JOIN cm_prices p ON p.id_product = c.id_product AND p.day = ? "
+        "WHERE c.id_category = ? ORDER BY c.date_added DESC", (day, PROMO_PRODUCT_CATEGORY)).fetchall()
+    return [dict(r) for r in rows if not NOT_ENGLISH.search(r["name"] or "")]
 
 
 def is_eu_english_box(name: str, id_category: int | None) -> bool:

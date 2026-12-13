@@ -37,6 +37,8 @@ def product_row(product: dict) -> dict:
         "rarity": extended_value(product, "Rarity"),
         "url": product.get("url"),
         "image_url": product.get("imageUrl"),
+        "released_on": ((product.get("presaleInfo") or {}).get("releasedOn") or "")[:10] or None,
+        "presale": 1 if (product.get("presaleInfo") or {}).get("isPresale") else 0,
     }
 
 

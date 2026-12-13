@@ -24,7 +24,9 @@ CREATE TABLE IF NOT EXISTS products (
     number TEXT,
     rarity TEXT,
     url TEXT,
-    image_url TEXT
+    image_url TEXT,
+    released_on TEXT,
+    presale INTEGER
 );
 CREATE TABLE IF NOT EXISTS prices (
     product_id INTEGER,
@@ -61,7 +63,19 @@ def connect(path: str | Path) -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     _migrate_v1_prices(conn)
     conn.executescript(SCHEMA)
+    _migrate_release_columns(conn)
     return conn
+
+
+def _migrate_release_columns(conn: sqlite3.Connection) -> None:
+    """Version 0.9 stores TCGplayer release dates; older databases get the columns and reload products once."""
+    columns = [row[1] for row in conn.execute("PRAGMA table_info(products)")]
+    if "released_on" in columns:
+        return
+    conn.execute("ALTER TABLE products ADD COLUMN released_on TEXT")
+    conn.execute("ALTER TABLE products ADD COLUMN presale INTEGER")
+    conn.execute("UPDATE groups SET modified_on = NULL")  # next sync fetches the products again
+    conn.commit()
 
 
 def _migrate_v1_prices(conn: sqlite3.Connection) -> None:
@@ -124,12 +138,15 @@ def group_has_products(conn: sqlite3.Connection, group_id: int) -> bool:
 
 def upsert_product(conn: sqlite3.Connection, product: dict) -> None:
     conn.execute(
-        """INSERT INTO products (product_id, group_id, name, clean_name, number, rarity, url, image_url)
-           VALUES (:product_id, :group_id, :name, :clean_name, :number, :rarity, :url, :image_url)
+        """INSERT INTO products (product_id, group_id, name, clean_name, number, rarity, url, image_url,
+                                 released_on, presale)
+           VALUES (:product_id, :group_id, :name, :clean_name, :number, :rarity, :url, :image_url,
+                   :released_on, :presale)
            ON CONFLICT(product_id) DO UPDATE SET group_id = excluded.group_id, name = excluded.name,
                clean_name = excluded.clean_name, number = excluded.number, rarity = excluded.rarity,
-               url = excluded.url, image_url = excluded.image_url""",
-        product,
+               url = excluded.url, image_url = excluded.image_url, released_on = excluded.released_on,
+               presale = excluded.presale""",
+        {"released_on": None, "presale": None, **product},
     )
 
 

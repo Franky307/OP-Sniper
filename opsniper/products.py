@@ -26,7 +26,9 @@ COLLECTION_RE = re.compile(
     re.IGNORECASE,
 )
 SEALED_WORDS = ("booster box", "booster case", "case", "booster pack", "premium booster", "extra booster",
-                "double pack", "starter deck", "gift collection", "tin", "bundle", "display")
+                "double pack", "starter deck", "gift collection", "tin", "bundle", "display",
+                "premium card collection", "card collection", "anniversary set", "illustration box",
+                "devil fruits collection", "storage box set", "gift box", "pack set", "playmat&card set")
 
 
 @dataclass

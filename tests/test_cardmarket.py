@@ -138,3 +138,32 @@ class EbayAgainstCardmarketTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+SINGLES = {"version": 1, "createdAt": "2026-12-12T02:40:00+0100", "products": [
+    {"idProduct": 1, "name": "Shanks (P-100)", "idCategory": 1621, "idExpansion": 9},
+    {"idProduct": 2, "name": "Shanks (P-100)", "idCategory": 1621, "idExpansion": 9},
+    {"idProduct": 3, "name": "Monkey.D.Luffy (P-001)", "idCategory": 1621, "idExpansion": 9},
+    {"idProduct": 4, "name": "Nami (P-101)", "idCategory": 1621, "idExpansion": 9},
+]}
+SINGLE_PRICES = [(1, 1.5, 2.0), (2, 110.0, 135.0), (3, 108.0, 125.0), (4, 30.0, 35.0)]
+
+
+class FakeCardmarketWithSingles(FakeCardmarket):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.prices = self.prices + SINGLE_PRICES
+
+    def singles(self):
+        return SINGLES
+
+
+class SinglesTests(unittest.TestCase):
+    def test_singles_stored_by_code(self):
+        conn = displays.connect(":memory:")
+        self.addCleanup(conn.close)
+        cardmarket.sync(conn, FakeCardmarketWithSingles(), now=NOW)
+        by_number = cardmarket.singles_by_number(conn)
+        self.assertEqual(sorted(by_number), ["P-001", "P-100", "P-101"])
+        self.assertEqual(len(by_number["P-100"]), 2)
+        self.assertEqual(by_number["P-001"][0]["trend"], 125.0)

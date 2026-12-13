@@ -4,12 +4,13 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sqlite3
 import sys
 import zlib
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from . import appdata, archive, backtest, cardmarket, db, displays, ebay, engine, features, ingest, notify, outcomes, prize, products, report
+from . import appdata, archive, backtest, cardmarket, db, displays, ebay, engine, features, ingest, notify, outcomes, plan, prize, products, report
 from . import model as model_lib
 from .config import load_purchases, load_settings, load_watchlist
 from .fmt import eur, pct, usd
@@ -42,6 +43,22 @@ def _load(args):
     return settings, load_watchlist(args.watchlist), load_purchases(args.purchases), db.connect(args.db)
 
 
+def _cardmarket_data(displays_db: str) -> tuple[dict, list[dict]]:
+    """Cardmarket single prices and promo products from the display database (read only, may be missing)."""
+    path = Path(displays_db)
+    if not path.exists():
+        return {}, []
+    conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    conn.row_factory = sqlite3.Row
+    try:
+        tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+        if "cm_singles" not in tables:
+            return {}, []
+        return cardmarket.singles_by_number(conn), cardmarket.promo_products(conn)
+    finally:
+        conn.close()
+
+
 def _analyse_and_report(args, conn, settings, watchlist, purchases, refresh_rate: bool):
     day = db.latest_price_day(conn)
     if day is None:
@@ -60,10 +77,16 @@ def _analyse_and_report(args, conn, settings, watchlist, purchases, refresh_rate
                         (collections, sealed, summary))
     print(f"Bericht: {path} ({len(prize_cards)} Preiskarten, {sum(c.buy_signal for c in prize_cards)} Kaufsignale, "
           f"{len(collections)} Produkte, {len(sealed)} Sealed)")
+    by_number, cm_promos = _cardmarket_data(args.displays_db)
+    plans = plan.card_plans(conn, prize_cards, analysis.watch, by_number, rate, prize_settings, settings.spike_7d)
+    product_info = plan.product_plans(conn, cm_promos, collections, rate, product_settings.msrp_usd, day,
+                                      plan.load_calendar(args.calendar))
     app_path = appdata.write(Path(args.reports) / "app-daily.json",
                              appdata.daily_payload(analysis, stats, bought, prize_cards, unmatched, collections,
-                                                   sealed, summary, settings))
-    print(f"App-Daten: {app_path}")
+                                                   sealed, summary, settings, plans=plans, product_info=product_info,
+                                                   cardmarket_cards=sum(len(v) for v in by_number.values())))
+    print(f"App-Daten: {app_path} (Must-have {len(plans['must'])}, Nice-to-have {len(plans['nice'])}, "
+          f"Promo-Produkte {len(product_info['promos'])}, Cardmarket-Karten {sum(len(v) for v in by_number.values())})")
     analysis.extra = {
         "prize_cards": prize_cards if prize_settings.alerts else [],
         "purchases": bought,
@@ -404,6 +427,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--purchases", default="purchases.toml")
     parser.add_argument("--prize-cards", dest="prize_cards", default="prize_cards.toml")
     parser.add_argument("--displays", default="displays.toml")
+    parser.add_argument("--calendar", default="calendar.toml")
     parser.add_argument("--displays-db", dest="displays_db", default="data/displays.sqlite")
     parser.add_argument("--reports", default="reports")
     sub = parser.add_subparsers(dest="command", required=True)

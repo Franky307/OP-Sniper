@@ -66,6 +66,13 @@ purchases.toml ──► outcomes.py (Alert-Ergebnisse, eigene Käufe)
   3 Watchlist/Chase, 5 Displays/Sealed; Preissprünge nur als Warnung. Jede Karte nur einmal im Feed.
 - `app/` – statische Handy-App (PWA: `index.html`, `manifest.webmanifest`, `sw.js`, Icons). `scripts/build_app.sh` und
   `app.yml` bauen sie nach jedem täglichen Lauf und Display-Lauf und veröffentlichen sie auf GitHub Pages.
+- `match.py` – TCGplayer ↔ Cardmarket: Karten über den Code („Name (Code)“), Version nach Preisnähe mit Angabe der
+  Sicherheit; Produkte über normalisierte Wortmengen.
+- `plan.py` – Must-have (≥4 Sterne oder Watchlist `tier1`) und Nice-to-have (2–3 Sterne, übrige Watchlist) mit Zielpreis
+  (Cardmarket-Trend der Version, sonst TCGplayer-Median, minus sternabhängiger Abschlag) und Strategie; Promo-Produkte
+  aus Cardmarket-Kategorie 1628 mit Bild und Erscheinungsdatum von TCGplayer; Kalender aus `calendar.toml`.
+- Cardmarket-Einzelkarten: `cm_singles` (nur letzter Stand, kein Verlauf) im Display-DB; der tägliche Lauf liest sie
+  nur (restore-displays, read-only). Cardmarket-Links suchen immer nach dem Kartencode.
 - `outcomes.py` – zusätzlich Verkaufssignale für eigene Käufe (Spike, Verdopplung, Hinweis auf Ein-Jahres-Frist).
 - Speicher: Datenbank (gzip) und Modell liegen als Assets im GitHub-Release `data`; der Bericht ist die
   Release-Beschreibung (`scripts/storage.sh`). Grund: Git erlaubt keine Dateien über 100 MB.
@@ -119,6 +126,8 @@ python -m unittest discover -s tests
       `reprint_numbers`, Ende von Promo-Ausgabezeiträumen für `distribution_ended`, neue Premium-Produkte mit
       Vorbestellstart.
 - [x] Phase 5 (Teil 1): Handy-App als PWA auf GitHub Pages mit Feed nach Priorität und Tabs je Kategorie.
+- [x] Phase 13: Must-have/Nice-to-have mit Zielpreis und Strategie, genaue Cardmarket-Namen und Preise für Einzelkarten,
+      Promo-Produkte mit günstigstem Preis, Kalender (`calendar.toml`), Bilder von TCGplayer.
 - [ ] Phase 5 (Teil 2): Preisverlauf als Diagramm je Karte, Modellgüte über die Zeit.
 - [ ] Später: Kalibrierung der Wahrscheinlichkeiten prüfen; zweites Modell für Verlustrisiko (−15 % in 30 Tagen).
 
