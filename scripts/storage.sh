@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Database and model live as files in the GitHub release "data" (gzip-compressed database).
+# A release asset may be up to 2 GB, far more than a git file. The daily report becomes the release notes,
+# so it is readable on the release page and in the GitHub app.
+#
+# Usage: scripts/storage.sh restore | save      (needs GH_TOKEN in the environment)
+set -euo pipefail
+
+TAG="${RELEASE_TAG:-data}"
+mkdir -p data models reports
+
+case "${1:-}" in
+  restore)
+    if gh release view "$TAG" > /dev/null 2>&1; then
+      gh release download "$TAG" --pattern "opsniper.sqlite.gz" --dir data --clobber || true
+      gh release download "$TAG" --pattern "model.pkl" --dir models --clobber || true
+      gh release download "$TAG" --pattern "model.json" --dir models --clobber || true
+      if [ -f data/opsniper.sqlite.gz ]; then
+        gunzip -f data/opsniper.sqlite.gz
+      fi
+    elif git ls-remote --exit-code --heads origin data > /dev/null 2>&1; then
+      # Version 0.1 kept the database in the branch "data": take it over once.
+      git fetch --depth=1 origin data
+      git cat-file blob FETCH_HEAD:opsniper.sqlite > data/opsniper.sqlite || rm -f data/opsniper.sqlite
+    fi
+    ls -la data models
+    ;;
+  save)
+    if [ ! -f data/opsniper.sqlite ]; then
+      echo "Keine Datenbank zum Speichern." >&2
+      exit 1
+    fi
+    gzip -c -9 data/opsniper.sqlite > /tmp/opsniper.sqlite.gz
+    if ! gh release view "$TAG" > /dev/null 2>&1; then
+      gh release create "$TAG" --title "Sniper-Daten" --notes "Wird automatisch aktualisiert." --latest=false
+    fi
+    files=(/tmp/opsniper.sqlite.gz)
+    for f in models/model.pkl models/model.json; do
+      if [ -f "$f" ]; then files+=("$f"); fi
+    done
+    gh release upload "$TAG" "${files[@]}" --clobber
+    if [ -f reports/latest.md ]; then
+      gh release edit "$TAG" --notes-file reports/latest.md
+    fi
+    ;;
+  restore-displays)
+    if gh release view "$TAG" > /dev/null 2>&1; then
+      gh release download "$TAG" --pattern "displays.sqlite.gz" --dir data --clobber || true
+      if [ -f data/displays.sqlite.gz ]; then gunzip -f data/displays.sqlite.gz; fi
+    fi
+    ;;
+  save-displays)
+    if [ ! -f data/displays.sqlite ]; then
+      echo "Keine Display-Datenbank zum Speichern (eBay-Zugang noch nicht eingerichtet?)."
+      exit 0
+    fi
+    gzip -c -9 data/displays.sqlite > /tmp/displays.sqlite.gz
+    if ! gh release view "$TAG" > /dev/null 2>&1; then
+      gh release create "$TAG" --title "Sniper-Daten" --notes "Wird automatisch aktualisiert." --latest=false
+    fi
+    gh release upload "$TAG" /tmp/displays.sqlite.gz --clobber
+    ;;
+  *)
+    echo "Aufruf: scripts/storage.sh restore|save|restore-displays|save-displays" >&2
+    exit 2
+    ;;
+esac
