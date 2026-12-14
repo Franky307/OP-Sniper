@@ -46,13 +46,13 @@ note = "Termin je nach Händler 25.12.2026 (universetcg.com, onytcg.it) bis 08.0
 name = "Extra Booster -EAST BLUE- [EB-06]"
 kind = "Booster"
 release = "2027-01-29"
-preorder = "Stand 14.12.2026 keine Vorbestellung zum Ladenpreis offen (oupi.eu 119,76 € ausverkauft, cardcosmos.de Preis folgt); offene EU-Vorbestellungen nur weit über UVP (universetcg.com 288 €)"
+preorder = "Stand 14.12.2026 keine Vorbestellung zum Ladenpreis offen (oupi.eu 119,76 € ausverkauft, cardcosmos.de Preis folgt, comicplanet.de 114,99 € und zenocards.com 129,99 € noch nicht bestellbar); offene EU-Vorbestellungen nur weit über UVP (universetcg.com 288 €)"
 price = "4,99 $ pro Booster (UVP USA)"
 contents = "Set mit 67+1 Kartenarten rund um das East Blue"
 where = "Händler und Spieleläden"
 link = "https://en.onepiece-cardgame.com/products/eb06.html"
 strategy = "Display beim Händler zum Ladenpreis vorbestellen; Chase-Karten erst 3 bis 4 Wochen nach Release kaufen."
-source = "Bandai (en.onepiece-cardgame.com); Shops: oupi.eu, cardcosmos.de, universetcg.com"
+source = "Bandai (en.onepiece-cardgame.com); Shops: oupi.eu, cardcosmos.de, comicplanet.de, zenocards.com, universetcg.com"
 
 [[entry]]
 name = "Booster Pack -COME IN, WORLD- [OP-19]"
@@ -101,6 +101,17 @@ strategy = "Nur bei Bedarf zum Ladenpreis kaufen."
 source = "Händlerkalender man-of-games.de; miniaturemarket.com (ST-39, April 2027)"
 
 [[entry]]
+name = "Booster Pack [OP-20]"
+kind = "Booster"
+release = "2027-06-04"
+preorder = "Stand 14.12.2026 keine Vorbestellung zum Ladenpreis offen (mr-collect.de „Coming soon“, Preis folgt; onytcg.com 149,90 € ausverkauft; miniaturemarket.com öffnet erst näher am Release); offene EU-Vorbestellung nur weit über UVP (universetcg.com 240 € pro Display)"
+contents = "Hauptset OP-20, Display mit 24 Boostern"
+where = "Händler und Spieleläden"
+strategy = "Display zum Ladenpreis vorbestellen, nie über UVP; Einzelkarten mit Zielpreis nach dem Release-Dip."
+source = "Händler: mr-collect.de, universetcg.com, onytcg.com, miniaturemarket.com, bananagames.ca"
+note = "Von Bandai auf Englisch noch nicht angekündigt, Name und UVP offen. Termin laut mr-collect.de und universetcg.com 04.06.2027, vorbehaltlich (bananagames.ca nennt auch 21.05.2027, onytcg.com 30.06.2027)."
+
+[[entry]]
 name = "ONE PIECE Heroines Precious Set"
 kind = "Premium"
 release = "2027-06-04"
@@ -129,7 +140,7 @@ source = "Bandai (en.onepiece-cardgame.com); Vorbestellzeitraum: bountytcg.app; 
 name = "4th Anniversary Set (Englisch)"
 kind = "Premium"
 release = "2027-07-02"
-preorder = "Offizielle Vorbestellung vorbei; Händler führen es als „Japanese 4th Anniversary Set - EN“. Stand 14.12.2026 bei keinem geprüften EU-Shop bestellbar: card-knights.de (222,22 €), boardgamezone.eu (211,73 €), ptmerch.com (199,90 €), uplay.it (270 €) ausverkauft; ktcards.de 249,90 € nur im Laden in Kaltenkirchen, keine Reservierung"
+preorder = "Offizielle Vorbestellung vorbei; Händler führen es als „Japanese 4th Anniversary Set - EN“. Stand 14.12.2026 bei keinem geprüften EU-Shop bestellbar: card-knights.de (222,22 €), boardgamezone.eu (211,73 €), ptmerch.com (199,90 €), uplay.it (270 €) ausverkauft; ktcards.de 249,90 € nur im Laden in Kaltenkirchen, keine Reservierung; außerdem nicht bestellbar: fantasysphere.net (239,90 €, derzeit nicht im Verkauf), cartemagic.com (399,95 €, ausverkauft), industria61.com (nicht reservierbar), dracoon.nl (angekündigt, Preis und Verkaufsstart offen)"
 price = "Händler-UVP rund 218 €"
 contents = "9 Promo-Karten, 70 Sleeves, Playmat, Deck Case, Storage Box (Design GOO CHOKI PAR)"
 where = "EU-Händler über Blackfire; Bandai-Nr. 2873815, EAN 810199503820"
@@ -141,13 +152,13 @@ keep = true
 name = "Premium Card Collection -Ace & Sabo & Luffy-"
 kind = "Premium"
 release = "2027-04-02"
-preorder = "Premium Bandai; Termin auf der Bandai-Seite nicht angegeben"
+preorder = "Premium Bandai; Termin auf der Bandai-Seite nicht angegeben. In Europa Stand 14.12.2026 ausverkauft und weit über UVP (ajtoys.co.uk 44,99 £, universetcg.com 50 €, onytcg.it 59,90 €)"
 price = "30 $ (UVP USA)"
 contents = "14 Karten und ein Kartenheft, Ace, Sabo und Luffy als Marine"
 where = "Premium Bandai (USA, Australien, Neuseeland); in Europa über Händler"
 link = "https://en.onepiece-cardgame.com/products/card_collection_asl.html"
 strategy = "Premium Card Collections waren bisher deutlich mehr wert als der UVP: unbedingt zum UVP sichern."
-source = "Bandai (en.onepiece-cardgame.com); Termin: Händlerkalender man-of-games.de"
+source = "Bandai (en.onepiece-cardgame.com); Termin: Händlerkalender man-of-games.de, bestätigt von universetcg.com, onytcg.it, ajtoys.co.uk"
 keep = true
 
 [[entry]]
