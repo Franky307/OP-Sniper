@@ -124,9 +124,13 @@ def evaluate(card: CardSnapshot, settings: Settings, today: date, usd_to_eur: fl
         score += 10
         ev.reasons.append(f"Günstigstes Angebot {_pct(listing_gap)} unter Marktpreis (Zustand prüfen)")
 
+    rising_leaders = {number.upper() for number in settings.meta_rising_numbers}
     if watch is not None and watch.meta_rising:
         score += 10
         ev.reasons.append("Deck oder Leader im Aufwind")
+    elif card.number and card.number.upper() in rising_leaders:
+        score += 10
+        ev.reasons.append("Leader im Aufwind: gewinnt gerade deutlich öfter bei Turnieren")
     if watch is not None and watch.distribution_ended:
         score += 10
         ev.reasons.append("Ausgabephase der Promo beendet")

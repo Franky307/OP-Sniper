@@ -1,5 +1,5 @@
 // Network first, cache as fallback: always the newest data when online, the last data when offline.
-const CACHE = "op-sniper-v4";
+const CACHE = "op-sniper-v5";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png",
                "fonts/alfa-slab-one-latin-400-normal.woff2", "fonts/barlow-semi-condensed-latin-400-normal.woff2",
                "fonts/barlow-semi-condensed-latin-600-normal.woff2", "fonts/barlow-semi-condensed-latin-700-normal.woff2"];

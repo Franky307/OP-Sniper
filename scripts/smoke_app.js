@@ -29,7 +29,7 @@ const base = (process.argv[2] || "http://localhost:8765").replace(/\/$/, "");
     const step = async (name, fn) => {
       try { await fn(); } catch (e) { problems.push(`${colorScheme}: ${name} geht nicht (${e.message.split("\n")[0]})`); }
     };
-    for (const label of ["Releases", "Display-Markt", "Käufe", "Tipps", "Überblick"]) {
+    for (const label of ["Turnier-Meta", "Releases", "Display-Markt", "Käufe", "Tipps", "Überblick"]) {
       await step(`Markt › ${label}`, async () => {
         await page.click('nav button[data-view="v-market"]', { timeout: 5000 });
         await page.locator("#v-market .filters button", { hasText: label }).click({ timeout: 5000 });

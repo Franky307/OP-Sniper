@@ -60,6 +60,26 @@ min_auc = 0.55
 high_prob = 0.60
 low_prob = 0.30
 
+[meta]
+# Turnierdaten von Limitless (play.limitlesstcg.com): welche Leader gerade gewinnen. Gespeichert werden nur
+# Platzierung und Deck, keine Spielernamen. Leader „im Aufwind“ geben ihren Leader-Karten +10 Punkte.
+enabled = true
+# Kleinere Turniere sagen wenig über die Meta.
+min_players = 16
+# Höchstens so viele neue Turniere pro Lauf (eine Anfrage je Turnier).
+max_new_tournaments = 40
+lookback_days = 60
+# Gezählt werden die Decks im Top Cut: die besten 25 % der Spieler, mindestens die Top 8.
+top_share = 0.25
+# „Jetzt“ = die letzten 14 Tage, verglichen mit den 28 Tagen davor.
+window_days = 14
+compare_days = 28
+# Im Aufwind: Anteil jetzt mindestens 1,5-mal so hoch wie vorher und mindestens 3 % aller Top-Cut-Decks.
+rising_ratio = 1.5
+min_share = 0.03
+# Unter so vielen Top-Cut-Decks je Zeitraum kein Urteil.
+min_decks = 40
+
 [prize]
 # Preiskarten-Radar: Bewertung und Kaufzeitpunkt für Turnier-Preiskarten (Katalog in prize_cards.toml).
 top_characters = ["Luffy", "Zoro", "Ace", "Shanks", "Law", "Hancock", "Mihawk", "Nami", "Robin", "Yamato", "Sabo"]

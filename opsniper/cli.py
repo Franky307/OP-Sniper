@@ -10,7 +10,7 @@ import zlib
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from . import appdata, archive, backtest, cardindex, cardmarket, db, displays, ebay, engine, features, ingest, market, notify, outcomes, plan, prize, products, report, wishlist
+from . import appdata, archive, backtest, cardindex, cardmarket, db, displays, ebay, engine, features, ingest, limitless, market, meta, notify, outcomes, plan, prize, products, report, wishlist
 from . import model as model_lib
 from .config import load_purchases, load_settings, load_watchlist
 from .fmt import eur, pct, usd
@@ -92,6 +92,9 @@ def _analyse_and_report(args, conn, settings, watchlist, purchases, refresh_rate
         print("Noch keine Preisdaten. Zuerst `python -m opsniper sync` ausführen.")
         return None, []
     rate = _rate(conn, settings, refresh_rate)
+    meta_settings = meta.load_meta_settings(args.config)
+    meta_report = meta.with_cards(conn, meta.leader_report(conn, day, meta_settings)) if meta_settings.enabled else None
+    settings.meta_rising_numbers = list((meta_report or {}).get("rising", []))
     analysis = engine.analyse(conn, settings, watchlist, day, rate, bundle=_bundle(settings))
     stats = outcomes.alert_stats(conn, day)
     bought = outcomes.purchase_status(conn, purchases, rate, day, spike=settings.spike_7d)
@@ -135,6 +138,7 @@ def _analyse_and_report(args, conn, settings, watchlist, purchases, refresh_rate
                                                    sealed, summary, settings, plans=plans, promos=promos,
                                                    releases=releases, display_plans=display_plans,
                                                    wishlist_choices=choices, market_data=market_data,
+                                                   meta_report=meta_report,
                                                    cardmarket_cards=sum(len(v) for v in by_number.values())))
     index = cardindex.build(conn, day, rate, by_number)
     appdata.write(Path(args.reports) / "app-cards.json", index)
@@ -222,12 +226,27 @@ def cmd_scan(args) -> int:
     return 0
 
 
+def _sync_meta(args, conn) -> None:
+    """Tournament decks from Limitless (Phase 2). Trouble with this optional source never stops the daily run."""
+    meta_settings = meta.load_meta_settings(args.config)
+    if not meta_settings.enabled:
+        return
+    try:
+        result = meta.sync(conn, limitless.LimitlessClient(), _today(), meta_settings)
+    except Exception as error:  # noqa: BLE001 - optional data source, the run goes on without it
+        print(f"Turnierdaten nicht geladen: {error}")
+        return
+    print(f"Turnierdaten: {result['new']} neue Turniere mit {result['decks']} Decks, {result['small']} kleine übersprungen"
+          + (f", {result['waiting']} folgen beim nächsten Lauf." if result["waiting"] else "."))
+
+
 def cmd_run(args) -> int:
     """Daily job: sync, analyse, write report, send alerts."""
     settings, watchlist, purchases, conn = _load(args)
     result = ingest.sync(conn, TcgCsvClient(), settings, watchlist, _today(), force=args.force)
     print("Sync übersprungen (keine neuen Daten)." if result.skipped else
           f"Sync: {result.prices_stored} Preise aus {result.groups} Sets, {result.requests} Abrufe.")
+    _sync_meta(args, conn)
     analysis, prize_cards = _analyse_and_report(args, conn, settings, watchlist, purchases, refresh_rate=True)
     if analysis is None:
         return 1

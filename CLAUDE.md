@@ -87,6 +87,12 @@ purchases.toml ──► outcomes.py (Alert-Ergebnisse, eigene Käufe)
   sofort sichtbar sind.
 - Cardmarket-Einzelkarten: `cm_singles` (nur letzter Stand, kein Verlauf) im Display-DB; der tägliche Lauf liest sie
   nur (restore-displays, read-only). Cardmarket-Links suchen immer nach dem Kartencode.
+- `limitless.py` + `meta.py` – Turnier-Meta (Phase 2): Limitless-API (Spiel „OP“), täglich höchstens 40 neue
+  beendete Turniere ab 16 Spielern (`[meta]` in config.toml). Gespeichert nur Platzierung und Deck (`lt_tournaments`,
+  `lt_decks`), keine Spielernamen. `leader_report`: Anteil je Leader im Top Cut (beste 25 %, mindestens Top 8),
+  14 Tage gegen die 28 davor, nur Turniere vor dem Bewertungstag; „im Aufwind“ ab 1,5-fachem Anteil und 3 %.
+  Aufwind-Leader setzen `Settings.meta_rising_numbers` → +10 im Kauf-Score für Karten mit der Leader-Nummer.
+  Fehler der Quelle stoppen den täglichen Lauf nie. App: Markt › Turnier-Meta.
 - `market.py` – Marktanalyse: Kennzahlen je Produkt aus 90 Tagen TCGplayer (Trend 7/30/90, Unterstützung = 20-%-Quantil,
   Hoch/Tief, Schwankung, Wochenpreise fürs Diagramm), Marktindex je Bereich (`market_index`), Potenzial 0–100
   (`potential`), Empfehlung mit Kaufpreis (`recommend`; Niveau von Cardmarket, Form der Kurve von TCGplayer; nicht ins
@@ -155,9 +161,11 @@ python -m unittest discover -s tests
       Sealed- und Produkt-Signale wie bei den Alerts.
 - [ ] Katalog aktuell halten: neue Treasure Cups, Regionals und Prize Walls von en.onepiece-cardgame.com eintragen;
       `reissued` setzen, sobald eine Karte in einer Prize Wall oder bei Store-Events auftaucht (Kandidat für Phase 3).
-- [ ] Phase 2: Turnierdaten. Prüfen, ob `https://play.limitlesstcg.com/api/games` One Piece führt. Wenn ja:
-      Turniere und Decklisten laden, Leader-Anteile pro Woche berechnen, als Merkmal ins Modell und
-      `meta_rising` automatisch setzen.
+- [x] Phase 2 (Teil 1, 0.14): Limitless führt One Piece („OP“). Turniere und Decks laden, Leader-Anteile je Woche,
+      `meta_rising` automatisch für Leader-Karten, Ansicht in der App.
+- [ ] Phase 2 (Teil 2): Leader-Anteil als Merkmal ins Modell (erst wenn genug Turnier-Historie gespeichert ist;
+      nur Turniere vor dem Bewertungstag, fehlende Werte als NaN), danach `train`. Prüfen, ob der Leader-Code bei
+      Limitless wirklich im Deck steht (sonst Zuordnung Deckname → Leader ergänzen).
 - [ ] Phase 3: Bandai-Seiten überwachen (Produkte, Events, Neuigkeiten auf en.onepiece-cardgame.com). Eine
       wöchentliche Claude-Aufgabe (Haiku über die API) ordnet neue Texte ein: Reprint-Ankündigungen für
       `reprint_numbers`, Ende von Promo-Ausgabezeiträumen für `distribution_ended`, neue Premium-Produkte mit

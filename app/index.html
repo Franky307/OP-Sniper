@@ -272,7 +272,7 @@ nav button[aria-current="page"] .pill { background: var(--straw-soft); color: va
 "use strict";
 var WISH_KEY = "opsniper.wish.v1", TOKEN_KEY = "opsniper.github.token";
 var PAGE = 60;
-var APP_VERSION = "0.13";
+var APP_VERSION = "0.14";
 var state = { daily: null, displays: null, releases: null, cards: null, cardsLoading: false, cardsFailed: false,
               wishFile: null, errors: [], mustFilter: "all", niceFilter: "all", marketTab: "overview",
               shown: { must: PAGE, nice: PAGE }, query: "", sync: { status: "local", text: "" } };
@@ -1104,6 +1104,33 @@ function insightRow(title, info, what) {
     top: [sparkline(values, null, title, function (v) { return v.toFixed(0) + " %"; }, "Start bis Woche " + info.weeks[info.weeks.length - 1])], lines: [text] });
 }
 
+/* Tournament meta (Limitless): share of each leader in the top cut, now against before. */
+function metaRow(x) {
+  var weekly = (x.weekly || []).map(function (w) { return w === null || w === undefined ? null : Math.round(w * 1000) / 10; });
+  var change = Math.round((x.change || 0) * 1000) / 10;
+  var links = {};
+  if (x.leader) links["Cardmarket"] = cmCodeUrl(x.leader);
+  if (x.product_id) links["TCGplayer"] = "https://www.tcgplayer.com/product/" + x.product_id;
+  return row({ label: x.leader ? "Leader " + x.leader : "Deck", title: x.name, price: pct(x.share_now),
+    img: x.product_id ? cardImage(x.product_id) : null, ph: true,
+    status: [x.rising ? chip("Im Aufwind", "buy") : null,
+             h("span", { class: change > 0 ? "up" : change < 0 ? "down" : "", text: (change > 0 ? "+" : "") + change.toFixed(1).replace(".", ",") + " %-Punkte" })],
+    meta: [h("span", { text: "vorher " + pct(x.share_before) }), h("span", { text: x.decks_now + " Top-Cut-Decks" })],
+    top: [sparkline(weekly, null, x.name + ", Anteil", function (v) { return v.toFixed(0) + " %"; }, "8 Wochen")],
+    lines: [x.rising ? "Gewinnt gerade deutlich öfter: Leader-Karten (Alt-Art, Manga, Parallel) bekommen +10 Punkte im Kauf-Score und steigen oft mit." : ""].filter(Boolean),
+    links: links });
+}
+
+function renderMeta(v, m) {
+  var leaders = m.leaders || [];
+  v.appendChild(groupHead("target", "Turnier-Meta", "Anteil der Leader im Top Cut der letzten " + (m.window_days || 14) + " Tage, verglichen mit den " + (m.compare_days || 28) + " Tagen davor. Quelle: Limitless.", leaders.length || undefined, "calm"));
+  if (!leaders.length) { v.appendChild(empty("Die Turnierdaten kommen mit dem nächsten täglichen Lauf (Limitless, nur Platzierung und Deck).")); return; }
+  if (!m.ready) v.appendChild(h("div", { class: "notice warn", text: "Noch wenige Turniere: " + (m.decks_now || 0) + " Top-Cut-Decks in den letzten " + (m.window_days || 14) + " Tagen. „Im Aufwind“ gibt es erst ab 40 Decks je Zeitraum." }));
+  var up = leaders.filter(function (x) { return x.rising; });
+  v.appendChild(h("p", { class: "tally" }, h("b", { text: up.length + " im Aufwind" }), ", " + (m.tournaments || 0) + " Turniere, " + (m.decks_now || 0) + " Top-Cut-Decks. Antippen für den Verlauf."));
+  v.appendChild(list(leaders.map(metaRow)));
+}
+
 function moverRow(x) {
   return row({ title: x.name, label: x.code || null, price: money(x.price_eur), img: x.code ? cardImage(x.product_id) : null,
     sub: [h("span", { class: x.change30 >= 0 ? "up" : "down", text: pct(x.change30, true) + " in 30 Tagen" })],
@@ -1113,7 +1140,7 @@ function moverRow(x) {
 function renderMarket() {
   var v = document.getElementById("v-market"); v.textContent = "";
   var d = state.daily || {}, s = state.displays || {}, mk = d.market || {};
-  var tabs = [["overview", "Überblick"], ["releases", "Releases"], ["displays", "Display-Markt"], ["mine", "Käufe"], ["tips", "Tipps"]];
+  var tabs = [["overview", "Überblick"], ["meta", "Turnier-Meta"], ["releases", "Releases"], ["displays", "Display-Markt"], ["mine", "Käufe"], ["tips", "Tipps"]];
   v.appendChild(filterBar(tabs, state.marketTab, function (pick) { state.marketTab = pick; renderMarket(); }));
   var tab = state.marketTab;
   if (tab === "overview") {
@@ -1156,6 +1183,8 @@ function renderMarket() {
       v.appendChild(groupHead("alert", "Vorsicht: Preissprünge", "Nicht hinterherkaufen, Spitzen fallen oft zurück", Math.min(10, spikes.length), "sell"));
       v.appendChild(list(spikes.slice(0, 10).map(function (e) { return evalRow(e, false); })));
     }
+  } else if (tab === "meta") {
+    renderMeta(v, d.meta || {});
   } else if (tab === "releases") {
     var rel = (state.releases && state.releases.releases) || [];
     v.appendChild(groupHead("calendar", "Releases und Termine", "Vorbestellungen, neue Produkte und Events", rel.length));
@@ -1247,7 +1276,7 @@ function renderSettings() {
   v.appendChild(list([row({ title: "Datenstand", price: "",
       sub: [h("span", { text: "Kartenpreise vom " + dayText(d.day) }), h("span", { text: "Displays " + timeText(state.displays && state.displays.generated_at) }),
             h("span", { text: d.usd_to_eur ? "1 $ = " + d.usd_to_eur.toFixed(3).replace(".", ",") + " €" : "" })] }),
-    row({ title: "App-Version", price: APP_VERSION, sub: [h("span", { text: "Neu: klareres Design, Schriften ohne Google, Warnung bei alten Daten" })] }),
+    row({ title: "App-Version", price: APP_VERSION, sub: [h("span", { text: "Neu: Turnier-Meta (Markt › Turnier-Meta), Leader im Aufwind im Kauf-Score" })] }),
     row({ title: "KI-Modell", price: m.active ? "aktiv" : "aus",
       sub: m.active ? [h("span", { text: "trainiert am " + dayText(m.trained_at) }), h("span", { text: pct(m.top10_hit_rate) + " Treffer bei den stärksten Signalen (alle Karten " + pct(m.base_rate) + ")" })]
                     : [h("span", { text: "Startet nach Archiv-Import und erstem Training." })] })]));

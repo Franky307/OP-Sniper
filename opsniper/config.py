@@ -91,6 +91,8 @@ class Settings:
     tier1_keywords: list[str] = field(default_factory=lambda: list(DEFAULT_TIER1_KEYWORDS))
     reprint_numbers: list[str] = field(default_factory=list)
     catalysts: list[Catalyst] = field(default_factory=list)
+    # set at run time from the tournament meta (meta.leader_report), not from config.toml
+    meta_rising_numbers: list[str] = field(default_factory=list)
     model: ModelSettings = field(default_factory=ModelSettings)
 
 

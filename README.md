@@ -181,6 +181,18 @@ Die App lädt beim Öffnen die neuesten Daten und zeigt ohne Netz den letzten St
 - Vor jeder Veröffentlichung klickt `app.yml` die fertige App einmal hell und dunkel durch (`scripts/smoke_app.js`). Bei einem Skriptfehler oder einem leeren Bereich wird nichts veröffentlicht, und dein Handy behält die letzte funktionierende Version.
 - Die Schriften liegen in `app/fonts/` (SIL Open Font License). Die App lädt nichts von Google und funktioniert auch offline mit der richtigen Schrift.
 
+## Turnier-Meta (Limitless)
+
+Der tägliche Lauf lädt die neuesten beendeten One-Piece-Turniere von [Limitless](https://play.limitlesstcg.com)
+(ab 16 Spielern, höchstens 40 pro Tag) und speichert nur, welches Deck auf welchem Platz gelandet ist, keine Namen.
+Daraus berechnet die App, welcher Leader wie oft im Top Cut steht (die besten 25 %, mindestens die Top 8):
+
+- **Markt › Turnier-Meta** zeigt den Anteil je Leader in den letzten 14 Tagen, den Anteil davor und den Verlauf über 8 Wochen.
+- **Im Aufwind** ist ein Leader, dessen Anteil mindestens auf das 1,5-Fache steigt und mindestens 3 % erreicht.
+  Seine Leader-Karten (alle Versionen mit derselben Nummer, also auch Alt-Art und Manga) bekommen dann +10 Punkte im
+  Kauf-Score. Das ersetzt `meta_rising` in der Watchlist nicht, sondern ergänzt es.
+- Einstellungen unter `[meta]` in `config.toml`. Ist Limitless nicht erreichbar, läuft alles andere normal weiter.
+
 ## Display-Sniper (Cardmarket und eBay)
 
 Englische Booster-Displays gibt es selten günstig, und eBay liegt meist 50 bis 100 Euro über Cardmarket. Deshalb ist **Cardmarket die Preisreferenz**. Cardmarket veröffentlicht jeden Morgen eine Preisliste für alle One-Piece-Produkte als frei zugängliche Datei (günstigstes Angebot und Trend). Die App lädt sie einmal am Tag. Dafür brauchst du kein Konto, und es wird nichts gescrapt.

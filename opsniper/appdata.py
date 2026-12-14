@@ -90,7 +90,7 @@ def daily_payload(analysis, stats, bought, prize_cards, unmatched, collections, 
                   generated_at: datetime | None = None, plans: dict | None = None, promos: list | None = None,
                   releases: list | None = None, cardmarket_cards: int = 0,
                   display_plans: list | None = None, wishlist_choices: dict | None = None,
-                  market_data: dict | None = None) -> dict:
+                  market_data: dict | None = None, meta_report: dict | None = None) -> dict:
     rate = analysis.usd_to_eur
     generated_at = generated_at or datetime.now(timezone.utc)
     plans = plans or {"must": [], "nice": []}
@@ -138,6 +138,7 @@ def daily_payload(analysis, stats, bought, prize_cards, unmatched, collections, 
         "plans": plans,
         "display_plans": display_plans or [],
         "market": market_data or {},
+        "meta": meta_report or {},
         "wishlist": {str(k): v for k, v in (wishlist_choices or {}).items()},
         "promos": promos or [],
         "releases_auto": releases or [],
