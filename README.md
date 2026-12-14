@@ -136,22 +136,26 @@ python -m opsniper search "Shanks"
 
 Die App ist eine Webseite, die du wie eine App auf den Startbildschirm legst. Sie wird nach jedem täglichen Lauf und jedem Lauf des Display-Sniper neu gebaut und zeigt:
 
-- **Jetzt:** eine einzige Reihenfolge, Nummer 1 zuerst kaufen. Oben „Jetzt kaufen“ (Verkaufssignale, Vorbestellungen, Must-have-Karten unter Marktpreis, Display- und Promo-Set-Angebote), darunter „Als Nächstes“ (kommende Releases, Events, weitere Gelegenheiten).
-- **Must-have:** alles, was du sammelst, in einer Liste nach Priorität, mit Filtern:
-  - **Turnierkarten** von Top 64 bis Champion inklusive Sieger kleiner Turniere (Store-, Release-Event- und Pre-Release-Sieger, Winner Packs). Teilnehmerkarten zählen nicht.
-  - **Chase-Karten** (Alt-Art, Manga, SP, Gold, Secret Rare ab 20 €), sobald sie unter den Marktpreis fallen.
-  - **Displays** OP-05, OP-09, OP-11, OP-13, OP-17, OP-18, EB-02, PRB-01 The Best Vol. 1 und alle neuen Sets (`displays.toml`).
-  - **Promo-Sets:** alle englischen Bandai-Promo-Sets.
-  - **Neu:** angekündigte Produkte mit Vorbestellstart und Shops.
+- **Jetzt:** eine einzige Reihenfolge, Nummer 1 zuerst kaufen. Oben „Jetzt kaufen“, darunter „Als Nächstes“ (Releases, Termine, weitere Gelegenheiten).
+- **Must-have:** nur die Pflichtkäufe, nach Priorität:
+  - **Turnierkarten (aktuell):** Top 64 bis Champion, 2. und 3. Platz, Finalisten (Top 32), Sieger von Regionals, Finals und Store-Turnieren. „Aktuell“ heißt: Saison, Jahr oder Set liegen in den letzten 12 Monaten (`current_months`). Teilnehmerkarten zählen nicht.
+  - **Premium und Jubiläum:** Anniversary Sets, Premium Card Collections, Gift Collections, Treasure-Sets und ähnliche Bandai-Produkte ab 40 € (`premium_words`, `premium_min_eur`).
+  - **Displays** aus `displays.toml` mit aktuellem englischem Cardmarket-Preis.
+  - **Neu:** angekündigte Displays und Premium-Produkte mit Vorbestellstart und Shops.
   - **Deine Auswahl:** Karten, die du in der Suche einsortiert hast, und Watchlist-Karten mit `tier1 = true`.
-- **Nice-to-have:** Finalisten-Karten (Finalist Card Sets, Event Pack Finalist), die 60 Karten mit den besonderen Artworks (Manga zuerst, dann SP, Gold, Alt-Art; einstellbar mit `art_max`), die übrige Watchlist und deine Auswahl.
-- **Suche:** alle Karten nach Name oder Code durchsuchen (z. B. „Shanks Manga“ oder „OP05-119“) und mit einem Tipp in Must-have oder Nice-to-have schieben. Das geht auch mit Karten, die die App schon automatisch einsortiert hat.
-- **Mehr:** Releases und Termine, Speichern (GitHub-Verbindung), Käufe mit Erfolgskontrolle, Display-Markt (alle englischen Displays auf Cardmarket, eBay-Treffer), Watchlist mit Scanner und Preissprüngen, System.
+- **Nice-to-have:** ältere Turnierkarten, Chase-Karten unter Marktpreis (`chase_tier`), 60 besondere Artworks (Manga zuerst), übrige Promo- und Sealed-Produkte, weitere Neuheiten und deine Auswahl.
+- **Markt:** Marktanalyse (Index je Bereich mit Verlauf, Aufsteiger und Absteiger, Scanner, Preissprünge), „Was die Daten sagen“, Empfehlungs-Check, Releases, Display-Markt, Käufe, Sammler-Tipps und Schnäppchen-Suchen.
+- **Suche:** alle Karten nach Name oder Code durchsuchen und mit einem Tipp in Must-have oder Nice-to-have schieben.
+- **Zahnrad oben:** Auswahl speichern (GitHub-Verbindung) und Systeminfos.
 
-**Jeder Eintrag zeigt:** Bild, genauen Cardmarket-Namen, aktuellen Preis, **Zielpreis** (10 % unter dem Marktpreis, einstellbar unter `[plan]` in `config.toml`; bei Displays Cardmarket-Trend minus 15 % mit Versand), den Tiefstwert der letzten 90 Tage (ob das Ziel realistisch ist) und **wann du kaufen solltest**:
-- **Turnierkarten** nach der Turnierausschüttung: In den ersten 8 Wochen nach der ersten Notierung wird die Karte noch ausgegeben und fällt meist („Ab 26.01.2027“), danach kommt die Angebotsspitze („Jetzt bis …“), später nur noch unter dem Zielpreis. Erneut ausgegebene Karten können weiter fallen.
-- **Chase-Karten und Displays** neuer Sets nicht zum Release: 3 bis 8 Wochen danach sind die Preise meist am tiefsten. Ältere Sets jederzeit unter dem Ziel.
-- **Neue Produkte** zum UVP vorbestellen, sobald die Vorbestellung startet.
+**Jeder Eintrag hat eine Empfehlung aus der Marktanalyse:** „Jetzt kaufen“, „Fast am Ziel“ (Preisvorschlag machen), „Abwarten: fällt noch“, „Abwarten: Preissprung“, „Beobachten“, „Prüfen: auffällig billig“ oder „Nicht kaufen“, dazu:
+- **Kaufpreis ca.:** zwischen 10 % unter dem Marktpreis und der Unterstützung der letzten 90 Tage; bei steigenden Karten mit Potenzial bis 5 % unter Marktpreis; fällt der Preis noch, an der Unterstützung. Bei Displays Cardmarket-Trend minus 15 % mit Versand, bei Premium-Produkten UVP plus 15 %, 90 % vom Marktpreis oder Wert der Karten darin.
+- **Potenzial (0–100):** Knappheit (Platzierung, Artwork, Alter des Sets), beliebter Charakter, Trend, Stärke gegenüber dem Markt, Schwankung, US-Aufschlag gegenüber Cardmarket, Reprint-Risiko.
+- **Preisverlauf** der letzten 12 Wochen als Diagramm mit dem Kaufpreis als Linie, Trend 7/30/90 Tage, Hoch, Tief und Unterstützung.
+- **Wann kaufen:** Turnierkarten nach der Ausgabe bei Turnieren, Karten und Displays neuer Sets 3 bis 8 Wochen nach Release, neue Produkte zum UVP vorbestellen. Fällt ein Preis noch, wartet die App, bis er eine Woche lang nicht weiter sinkt.
+- **Links:** Cardmarket (Kartencode), TCGplayer, eBay und Kleinanzeigen (mit deutschen Namen wie Ruffy und Zorro, die private Verkäufer oft benutzen).
+
+**Die Marktanalyse lernt mit:** Jeden Tag speichert die App den Marktindex je Bereich, ihre Empfehlungen und die Cardmarket-Preise der Listen-Karten. Nach 30 Tagen zeigt der Empfehlungs-Check, wie sich die Preise nach jeder Empfehlung und je Potenzial entwickelt haben. „Was die Daten sagen“ misst den typischen Preisverlauf nach der ersten Notierung einer Turnierkarte und nach dem Release eines Sets. Mit dem Archiv-Import (Tagespreise seit Februar 2024) sind diese Werte von Anfang an aussagekräftig.
 
 **Deine Auswahl speichern:** Ohne Verbindung merkt sich die App deine Auswahl nur auf dem Handy. Unter **Mehr → Speichern** trägst du einmal einen GitHub-Token ein, dann speichert sie die Auswahl in `wishlist.json` im Repository. Der tägliche Lauf beobachtet diese Karten dann wie Watchlist-Karten (mit Telegram-Meldung), und die Auswahl ist auf allen Geräten gleich. Token anlegen: GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token; Repository access „Only select repositories“ mit OP-Sniper; Permissions → Contents „Read and write“, sonst nichts. Der Token bleibt nur im Browser deines Handys.
 

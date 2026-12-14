@@ -62,7 +62,7 @@ class PlanTests(unittest.TestCase):
         settings = plan.load_plan_settings(ROOT / "config.toml")
         chase = plan.chase_cards(self.conn, day(20), 0.9, self.by_number, settings, 14, self.settings.spike_7d)
         return plan.card_plans(self.conn, self.cards, self.analysis.watch, self.by_number, 0.9,
-                               self.settings.spike_7d, settings, chase)
+                               self.settings.spike_7d, settings, chase, today=day(20))
 
     def test_must_and_nice_with_targets_and_exact_names(self):
         plans = self.plans()
@@ -71,8 +71,12 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(shanks["title"], "Shanks (P-100)")  # exact Cardmarket name
         self.assertEqual(shanks["cardmarket"]["versions"], 2)
         self.assertEqual(shanks["price_now_eur"], 110.0)  # the expensive version, not the 1,50 € one
-        self.assertAlmostEqual(shanks["target_eur"], 135.0 * 0.9, places=2)  # 10 % under market
+        # buy price from the market analysis: between 10 % and 5 % under the Cardmarket trend of 135 EUR
+        self.assertTrue(135.0 * 0.9 - 0.01 <= shanks["target_eur"] <= 135.0 * 0.95 + 0.01, shanks["target_eur"])
         self.assertEqual(shanks["status"], "buy")
+        self.assertEqual(shanks["analysis"]["action"], "buy")
+        self.assertIn(shanks["analysis"]["potential_label"], ("hoch", "mittel", "niedrig"))
+        self.assertEqual(len(shanks["analysis"]["chart"]), 13)
         self.assertTrue(shanks["links"]["Cardmarket"].endswith("searchString=P-100"))
         luffy = must["Monkey.D.Luffy (Super Pre-Release) [Participant]"]
         self.assertEqual(luffy["target_eur"], 120.0)
@@ -84,11 +88,15 @@ class PlanTests(unittest.TestCase):
                 self.assertTrue(p["strategy"])
         json.dumps(plans)
 
-    def test_every_prize_card_is_must_have(self):
+    def test_current_prize_cards_are_must_have(self):
         plans = self.plans()
-        prize_names = {c.product_name for c in self.cards}
+        current = {p["tcg_name"] for p in plans["must"] + plans["nice"] if p["kind"] == "prize" and p["current"]}
+        self.assertIn("Shanks (Championship 2026) [Top 8]", current)
         must_names = {p["tcg_name"] for p in plans["must"]}
-        self.assertTrue(prize_names <= must_names)
+        self.assertTrue(current <= must_names)
+        for p in plans["nice"]:
+            if p["kind"] == "prize":
+                self.assertFalse(p["current"])
 
     def test_promo_sets_and_releases(self):
         promos = [{"id_product": 1, "name": "Premium Card Collection - Best Selection Vol.3", "date_added": "2025-04-01",

@@ -10,7 +10,7 @@ import zlib
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from . import appdata, archive, backtest, cardindex, cardmarket, db, displays, ebay, engine, features, ingest, notify, outcomes, plan, prize, products, report, wishlist
+from . import appdata, archive, backtest, cardindex, cardmarket, db, displays, ebay, engine, features, ingest, market, notify, outcomes, plan, prize, products, report, wishlist
 from . import model as model_lib
 from .config import load_purchases, load_settings, load_watchlist
 from .fmt import eur, pct, usd
@@ -53,18 +53,35 @@ def _display_searches(path: str) -> list:
         return []
 
 
-def _cardmarket_data(displays_db: str) -> tuple[dict, list[dict], list[dict]]:
-    """Cardmarket single prices, promo products and new products from the display database (read only)."""
+def _cardmarket_data(displays_db: str, searches: list | None = None) -> tuple[dict, list[dict], list[dict], dict]:
+    """Cardmarket single prices, promo products, new products and the trend of each display's booster box from
+    the display database (read only)."""
     path = Path(displays_db)
     if not path.exists():
-        return {}, [], []
+        return {}, [], [], {}
     conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
     conn.row_factory = sqlite3.Row
     try:
         tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
         if "cm_singles" not in tables:
-            return {}, [], []
-        return cardmarket.singles_by_number(conn), cardmarket.promo_products(conn), cardmarket.new_products(conn)
+            return {}, [], [], {}
+        boxes = {}
+        for s in searches or []:
+            row = None
+            if getattr(s, "cardmarket", None):
+                row = conn.execute("SELECT * FROM cm_products WHERE id_product = ?", (s.cardmarket,)).fetchone()
+            elif getattr(s, "set_name", None):
+                row = cardmarket.find_box(conn, s.set_name)
+            if row is not None:
+                price = conn.execute("SELECT trend FROM cm_prices WHERE id_product = ? ORDER BY day DESC LIMIT 1",
+                                     (row["id_product"],)).fetchone()
+                if price and price["trend"]:
+                    boxes[s.name] = price["trend"]
+        return (cardmarket.singles_by_number(conn), cardmarket.promo_products(conn), cardmarket.new_products(conn),
+                boxes)
+    except sqlite3.Error as error:
+        print(f"Cardmarket-Daten nicht lesbar: {error}")
+        return {}, [], [], {}
     finally:
         conn.close()
 
@@ -87,8 +104,13 @@ def _analyse_and_report(args, conn, settings, watchlist, purchases, refresh_rate
                         (collections, sealed, summary))
     print(f"Bericht: {path} ({len(prize_cards)} Preiskarten, {sum(c.buy_signal for c in prize_cards)} Kaufsignale, "
           f"{len(collections)} Produkte, {len(sealed)} Sealed)")
-    by_number, cm_promos, cm_new = _cardmarket_data(args.displays_db)
+    searches = _display_searches(args.displays)
+    by_number, cm_promos, cm_new, cm_boxes = _cardmarket_data(args.displays_db, searches)
     plan_settings = plan.load_plan_settings(args.config)
+    markers = [m.lower() for m in plan_settings.chase_markers]
+    all_prices = market.series(conn, day)
+    index = market.market_index(conn, day, prize.detect, markers, data=all_prices)
+    market.record_index(conn, day, index)
     chase_rows = plan._chase_rows(conn, day, rate, by_number, plan_settings, settings.min_history_days)
     chase = plan.chase_cards(conn, day, rate, by_number, plan_settings, settings.min_history_days, settings.spike_7d,
                              rows=chase_rows)
@@ -96,17 +118,23 @@ def _analyse_and_report(args, conn, settings, watchlist, purchases, refresh_rate
                          rows=chase_rows)
     choices = wishlist.overrides(wishlist.load(args.wishlist))
     plans = plan.card_plans(conn, prize_cards, analysis.watch, by_number, rate, settings.spike_7d, plan_settings, chase,
-                            today=day, overrides=choices, art=art, prize_settings=prize_settings)
+                            today=day, overrides=choices, art=art, prize_settings=prize_settings, index=index)
     promos = plan.promo_plans(conn, cm_promos, collections, rate, product_settings.msrp_usd, day,
-                              exclude=plan_settings.promo_exclude)
+                              exclude=plan_settings.promo_exclude, settings=plan_settings, index=index,
+                              spike=settings.spike_7d, top_characters=prize_settings.top_characters)
     releases = plan.auto_releases(conn, cm_new, rate, day, plan_settings)
-    display_plans = plan.display_plans(conn, _display_searches(args.displays), rate, day,
-                                       plan.load_calendar(args.calendar))
+    display_plans = plan.display_plans(conn, searches, rate, day, plan.load_calendar(args.calendar), index=index,
+                                       spike=settings.spike_7d, cm_boxes=cm_boxes)
+    items = plans["must"] + plans["nice"]
+    market.record(conn, day, items)
+    market.record_cardmarket(conn, day, items)
+    market_data = {"index": index, "movers": market.movers(conn, day, rate, data=all_prices),
+                   "check": market.evaluate(conn, day), "insights": market.insights(conn, day, prize.detect, markers)}
     app_path = appdata.write(Path(args.reports) / "app-daily.json",
                              appdata.daily_payload(analysis, stats, bought, prize_cards, unmatched, collections,
                                                    sealed, summary, settings, plans=plans, promos=promos,
                                                    releases=releases, display_plans=display_plans,
-                                                   wishlist_choices=choices,
+                                                   wishlist_choices=choices, market_data=market_data,
                                                    cardmarket_cards=sum(len(v) for v in by_number.values())))
     index = cardindex.build(conn, day, rate, by_number)
     appdata.write(Path(args.reports) / "app-cards.json", index)

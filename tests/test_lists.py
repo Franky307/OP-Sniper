@@ -118,8 +118,9 @@ class ListsWithFixtureTests(unittest.TestCase):
             self.assertTrue(pl["timing"]["when"] and pl["timing"]["why"])
             self.assertIn("product_id", pl)
         shanks = next(p for p in plans["must"] if p["tcg_name"] == "Shanks (Championship 2026) [Top 8]")
-        self.assertAlmostEqual(shanks["low90_eur"], 140.0 * 0.9, places=2)
-        self.assertFalse(shanks["reachable"])  # lowest 126 EUR, target 121.50 EUR: not reached in 90 days
+        # lowest price of 90 days on the Cardmarket level: trend 135 EUR times TCGplayer low / median
+        self.assertLess(shanks["low90_eur"], shanks["reference_eur"])
+        self.assertEqual(shanks["reachable"], shanks["low90_eur"] <= shanks["target_eur"])
 
     def test_choice_from_the_app_moves_a_prize_card(self):
         shanks_id = 500001
@@ -127,13 +128,16 @@ class ListsWithFixtureTests(unittest.TestCase):
         self.assertIn(shanks_id, [p["product_id"] for p in plans["nice"]])
         self.assertNotIn(shanks_id, [p["product_id"] for p in plans["must"]])
 
-    def test_finalist_cards_are_nice_to_have(self):
-        finalist = prize.PrizeEntry(name="x", event="Regional", placement="Finalist")
+    def test_current_finalist_must_have_old_cards_nice(self):
         card = self.cards[0]
-        moved = type(card)(**{**card.__dict__, "entry": finalist})
-        plans = self._plans(cards=[moved])
+        finalist = type(card)(**{**card.__dict__, "entry": prize.PrizeEntry(name="x", event="Regionals 26-27",
+                                                                             placement="Finalist"),
+                                 "product_name": "Nami (Regionals Finalist Card Set 26-27)"})
+        self.assertIn(card.product_id, [p["product_id"] for p in self._plans(cards=[finalist])["must"]])
+        old = type(card)(**{**card.__dict__, "product_name": "Nami (Championship 2023) [Top 8]"})
+        plans = self._plans(cards=[old])
         self.assertIn(card.product_id, [p["product_id"] for p in plans["nice"]])
-        plans = self._plans(cards=[moved], overrides={card.product_id: "must"})
+        plans = self._plans(cards=[old], overrides={card.product_id: "must"})
         self.assertIn(card.product_id, [p["product_id"] for p in plans["must"]])
 
 
@@ -150,12 +154,17 @@ class ArtAndDisplayTests(unittest.TestCase):
         self.assertEqual([c["product_id"] for c in chase], [101])  # Shanks fell 20 % under its median
         self.assertEqual([a["product_id"] for a in art][:2], [100, 102])  # manga before SP
         plans = plan.card_plans(self.conn, [], [], {}, 1.0, 0.3, self.settings, chase, today=self.today, art=art)
+        self.assertEqual(plans["must"], [])  # chase cards below market price are nice-to-have by default
+        self.assertEqual({p["product_id"] for p in plans["nice"]}, {100, 101, 102})
+        self.settings.chase_tier = "must"
+        chase = plan.chase_cards(self.conn, self.today, 1.0, {}, self.settings, 14, rows=rows)
+        plans = plan.card_plans(self.conn, [], [], {}, 1.0, 0.3, self.settings, chase, today=self.today, art=art)
         self.assertEqual([p["product_id"] for p in plans["must"]], [101])
-        self.assertEqual({p["product_id"] for p in plans["nice"]}, {100, 102})
-        self.assertTrue(all(p["kind"] == "art" for p in plans["nice"]))
         luffy = next(p for p in plans["nice"] if p["product_id"] == 100)
         self.assertEqual(luffy["set_release"], "2023-12-08")
-        self.assertEqual(luffy["timing"]["when"], "Unter Ziel")
+        # steady at 1000: buy price 950 (support capped 5 % under market), 1000 is within 10 % -> make an offer
+        self.assertEqual((luffy["target_eur"], luffy["analysis"]["action"]), (950.0, "offer"))
+        self.assertEqual(luffy["timing"]["when"], "Preisvorschlag")
 
     def test_display_plans_find_set_box_release_and_timing(self):
         searches = [displays.DisplaySearch(name="OP-05 Awakening of the New Era", query="x"),

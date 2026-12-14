@@ -36,7 +36,7 @@ button, input { font: inherit; color: inherit; }
 header { position: sticky; top: 0; z-index: 5; background: var(--navy); color: var(--navy-ink);
          padding: calc(10px + env(safe-area-inset-top)) 18px 10px; border-bottom: 4px solid var(--straw); }
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 760px; margin: 0 auto; }
-.brand { font-family: var(--slab); font-size: 24px; letter-spacing: .5px; }
+.brand { font-family: var(--slab); font-size: 23px; letter-spacing: .5px; white-space: nowrap; flex: 1; }
 .fresh { font-size: 14px; opacity: .85; text-align: right; }
 .refresh { background: none; border: 1px solid rgba(255,255,255,.35); border-radius: 999px; padding: 4px 12px;
            color: var(--navy-ink); cursor: pointer; font-size: 14px; }
@@ -120,6 +120,36 @@ main { max-width: 760px; margin: 0 auto; padding: 14px 14px 24px; }
 .more .acts { padding: 10px 0 0; }
 .acts .why-note { font-size: 14px; color: var(--muted); }
 
+/* recommendation, chart, potential */
+.rec { margin: 2px 0 10px; padding: 10px 12px; border-radius: 12px; background: var(--sea); border-left: 4px solid var(--straw); }
+.rec-head { font-size: 17px; }
+.rec-head b { font-family: var(--slab); font-weight: 400; }
+.rec p { margin: 6px 0 0; }
+.rec ul { margin: 6px 0 0; }
+.pot-notes { color: var(--muted); }
+.chart { margin: 0 0 10px; }
+.spark { width: 100%; height: 86px; display: block; background: var(--sea); border-radius: 10px; }
+.spark-line { fill: none; stroke: var(--navy); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.spark-dot { fill: var(--navy); }
+.spark-buy { stroke: var(--kelp); stroke-width: 1.6; stroke-dasharray: 5 4; }
+@media (prefers-color-scheme: dark) { .spark-line { stroke: var(--straw); } .spark-dot { fill: var(--straw); } }
+.chart-legend { display: flex; justify-content: space-between; gap: 8px; font-size: 13.5px; color: var(--muted); margin-top: 3px; }
+.chart-legend .buyline { color: var(--kelp); font-weight: 600; }
+.pot { font-size: 14px; font-weight: 600; }
+.pot-hoch { color: var(--kelp); } .pot-mittel { color: var(--ink); } .pot-niedrig { color: var(--muted); }
+.trend { font-size: 14px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.tile { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.tile h3 { margin: 0; font-size: 16px; font-weight: 600; }
+.tile .big { font-family: var(--slab); font-size: 24px; margin: 2px 0; }
+.tile .small { color: var(--muted); font-size: 14px; }
+.tile .spark { height: 54px; margin-top: 6px; }
+.tip { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; }
+.tip h3 { margin: 0 0 4px; font-size: 17px; font-weight: 600; }
+.tip p { margin: 0; color: var(--ink); font-size: 15.5px; }
+.gear { background: none; border: 0; color: var(--navy-ink); cursor: pointer; padding: 4px; display: grid; place-items: center; }
+.gear svg { width: 24px; height: 24px; }
+
 .searchbox { position: sticky; top: calc(62px + env(safe-area-inset-top)); z-index: 4; background: var(--sea); padding: 6px 0 8px; }
 .searchbox input { width: 100%; border: 2px solid var(--navy); border-radius: 14px; padding: 12px 14px; font-size: 18px;
                    background: var(--paper); -webkit-appearance: none; appearance: none; }
@@ -158,7 +188,12 @@ nav button[aria-current="page"] svg { color: var(--navy); }
   <div class="bar">
     <div class="brand">OP Sniper</div>
     <div class="fresh" id="fresh">Lade Daten …</div>
-    <button class="refresh" id="refresh" type="button">Neu laden</button>
+    <button class="gear" id="refresh" type="button" aria-label="Neu laden">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>
+    </button>
+    <button class="gear" id="gear" type="button" aria-label="Einstellungen">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>
+    </button>
   </div>
 </header>
 
@@ -173,7 +208,8 @@ nav button[aria-current="page"] svg { color: var(--navy); }
     </div>
     <div id="results"></div>
   </section>
-  <section class="view" id="v-more" aria-label="Mehr"></section>
+  <section class="view" id="v-market" aria-label="Markt"></section>
+  <section class="view" id="v-settings" aria-label="Einstellungen"></section>
 </main>
 
 <nav aria-label="Bereiche">
@@ -187,12 +223,12 @@ nav button[aria-current="page"] svg { color: var(--navy); }
     <button type="button" data-view="v-nice">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
       <span>Nice-to-have</span></button>
+    <button type="button" data-view="v-market">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 20h18M5 16l4-5 4 3 6-8"/><path d="M15 6h4v4"/></svg>
+      <span>Markt</span></button>
     <button type="button" data-view="v-search">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>
       <span>Suche</span></button>
-    <button type="button" data-view="v-more">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
-      <span>Mehr</span></button>
   </div>
 </nav>
 
@@ -201,7 +237,7 @@ nav button[aria-current="page"] svg { color: var(--navy); }
 var WISH_KEY = "opsniper.wish.v1", TOKEN_KEY = "opsniper.github.token";
 var PAGE = 60;
 var state = { daily: null, displays: null, releases: null, cards: null, cardsLoading: false, cardsFailed: false,
-              wishFile: null, errors: [], mustFilter: "all", niceFilter: "all", moreTab: "releases",
+              wishFile: null, errors: [], mustFilter: "all", niceFilter: "all", marketTab: "overview",
               shown: { must: PAGE, nice: PAGE }, query: "", sync: { status: "local", text: "" } };
 var wish = loadWish();
 var euro = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
@@ -257,6 +293,7 @@ function copyButton(text) {
 /* One list row: a button that opens the details, optional actions below it. */
 function row(opts) {
   var more = h("div", { class: "more" },
+    opts.top || null,
     opts.why ? h("div", { class: "why" }, h("b", { text: "Wann kaufen: " }), opts.why) : null,
     opts.facts ? h("div", { class: "facts" }, opts.facts.map(function (f) { return h("div", null, h("span", { text: f[0] }), f[1]); })) : null,
     opts.lines && opts.lines.length ? h("ul", null, opts.lines.map(function (t) { return h("li", { text: t }); })) : null,
@@ -402,7 +439,7 @@ function syncNow(attempt) {
   }).catch(function (err) {
     syncing = false;
     if ((err.status === 409 || err.status === 422) && attempt < 2) return syncNow(attempt + 1);
-    var text = err.status === 401 ? "Token ungültig oder abgelaufen: unter Mehr › Speichern neu eintragen."
+    var text = err.status === 401 ? "Token ungültig oder abgelaufen: unter Einstellungen (Zahnrad oben) neu eintragen."
              : err.status === 403 || err.status === 404 ? "Token darf nicht ins Repository schreiben (Contents: Read and write nötig)."
              : "Nicht gespeichert (offline?). Die App versucht es beim nächsten Öffnen erneut.";
     setSync("err", text);
@@ -414,7 +451,7 @@ function pullRemote() {
     wish.base = remote.data; wish.sha = remote.sha; saveWish();
     if (Object.keys(wish.ops).length) return syncNow(0);
     setSync("ok", "Auf GitHub gespeichert");
-  }).catch(function (err) { setSync("err", err.status === 401 ? "Token ungültig oder abgelaufen: unter Mehr › Speichern neu eintragen." : "GitHub gerade nicht erreichbar."); });
+  }).catch(function (err) { setSync("err", err.status === 401 ? "Token ungültig oder abgelaufen: unter Einstellungen (Zahnrad oben) neu eintragen." : "GitHub gerade nicht erreichbar."); });
 }
 
 /* ---------- card search index ---------- */
@@ -445,16 +482,15 @@ function loadCards() {
 
 /* ---------- building the must-have and nice-to-have lists ---------- */
 
-var CARD_GROUP = { prize: "prize", chase: "chase", watch: "own", own: "own", art: "art" };
 var CARD_LABEL = { prize: "Turnierkarte", chase: "Chase-Karte unter Marktpreis", watch: "Watchlist", own: "Deine Auswahl", art: "Besonderes Artwork" };
-var STATUS_CLS = { buy: "buy", watch: "", wait: "wait", skip: "skip", preorder: "straw", upcoming: "navy" };
+var ACTION_CLS = { buy: "buy", offer: "straw", preorder: "straw", wait_fall: "wait", wait_spike: "wait", check: "red", skip: "skip", watch: "", upcoming: "navy" };
+var GERMAN_NAMES = [[/luffy/gi, "Ruffy"], [/\bzoro\b/gi, "Zorro"], [/usopp/gi, "Lysop"], [/\bkoby\b/gi, "Corby"], [/jinbe\b/gi, "Jinbei"]];
 
 function allPlans() { var p = (state.daily && state.daily.plans) || {}; return (p.must || []).concat(p.nice || []); }
 function serverChoices() { return (state.daily && state.daily.wishlist) || {}; }
 function defaultTier(pl) {
-  if (pl.kind === "prize") return pl.placement === "Finalist" ? "nice" : "must";
-  if (pl.kind === "chase") return "must";
-  if (pl.kind === "art") return "nice";
+  if (pl.kind === "prize") return pl.current ? "must" : "nice";
+  if (pl.kind === "chase" || pl.kind === "art") return "nice";
   if (pl.kind === "own") return null;
   return pl.tier;
 }
@@ -463,6 +499,59 @@ function tierFor(pl) {
   if (mine) return mine;
   if (pl.product_id && serverChoices()[String(pl.product_id)]) return defaultTier(pl);
   return pl.tier;
+}
+
+/* Private sellers on Kleinanzeigen often use the German names (Ruffy, Zorro) and no card codes. */
+function kleinanzeigenUrl(name) {
+  var base = String(name || "").replace(/\(.*?\)|\[.*?\]/g, " ").replace(/ - [A-Z]{1,4}\d{0,2}-\d+/g, " ");
+  GERMAN_NAMES.forEach(function (g) { base = base.replace(g[0], g[1]); });
+  var slug = norm("one piece " + base).replace(/ /g, "-");
+  return "https://www.kleinanzeigen.de/s-" + slug + "/k0";
+}
+
+/* Price chart: weekly prices with the buy price as a dashed line. */
+function sparkline(values, buy, label, fmt, span) {
+  fmt = fmt || money;
+  span = span || "12 Wochen";
+  var pts = (values || []).map(function (v, i) { return [i, v]; }).filter(function (p) { return p[1] !== null && p[1] !== undefined; });
+  if (pts.length < 2) return null;
+  var ns = "http://www.w3.org/2000/svg", W = 320, H = 86, P = 8;
+  var ys = pts.map(function (p) { return p[1]; }).concat(buy ? [buy] : []);
+  var lo = Math.min.apply(null, ys), hi = Math.max.apply(null, ys);
+  if (hi - lo < 1e-6) { hi += 1; lo -= 1; }
+  var n = (values.length - 1) || 1;
+  var x = function (i) { return P + (W - 2 * P) * i / n; };
+  var y = function (v) { return P + (H - 2 * P) * (1 - (v - lo) / (hi - lo)); };
+  var svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  svg.setAttribute("class", "spark");
+  svg.setAttribute("role", "img");
+  var first = pts[0][1], last = pts[pts.length - 1][1];
+  svg.setAttribute("aria-label", (label || "Preisverlauf") + ": von " + fmt(first) + " auf " + fmt(last));
+  if (buy) {
+    var l = document.createElementNS(ns, "line");
+    l.setAttribute("x1", P); l.setAttribute("x2", W - P); l.setAttribute("y1", y(buy)); l.setAttribute("y2", y(buy));
+    l.setAttribute("class", "spark-buy");
+    svg.appendChild(l);
+  }
+  var path = document.createElementNS(ns, "path");
+  path.setAttribute("d", pts.map(function (p, i) { return (i ? "L" : "M") + x(p[0]).toFixed(1) + " " + y(p[1]).toFixed(1); }).join(" "));
+  path.setAttribute("class", "spark-line");
+  svg.appendChild(path);
+  var dot = document.createElementNS(ns, "circle");
+  dot.setAttribute("cx", x(pts[pts.length - 1][0])); dot.setAttribute("cy", y(last)); dot.setAttribute("r", 3.5);
+  dot.setAttribute("class", "spark-dot");
+  svg.appendChild(dot);
+  return h("div", { class: "chart" }, svg,
+    h("div", { class: "chart-legend" }, h("span", { text: span + ": " + fmt(first) + " → " + fmt(last) }),
+      buy ? h("span", { class: "buyline", text: "Kaufpreis " + money(buy) }) : null));
+}
+
+function trendText(a) {
+  if (!a) return null;
+  if (a.change30 !== null && a.change30 !== undefined) return (a.change30 >= 0 ? "▲ " : "▼ ") + pct(Math.abs(a.change30)) + " in 30 Tagen";
+  if (a.trend && a.trend !== "keine Daten" && a.trend !== "zu wenig Daten") return a.trend;
+  return null;
 }
 
 function choiceControl(id, meta, current, why) {
@@ -480,43 +569,63 @@ function choiceControl(id, meta, current, why) {
   return h("div", { class: "acts" }, seg, why ? h("span", { class: "why-note", text: why }) : null);
 }
 
+function analysisFacts(a, extra) {
+  var facts = extra || [];
+  if (!a) return facts;
+  if (a.support_eur) facts.push(["Unterstützung 90 Tage", money(a.support_eur)]);
+  if (a.low90_eur) facts.push(["Tief 90 Tage", money(a.low90_eur)]);
+  if (a.high90_eur) facts.push(["Hoch 90 Tage", money(a.high90_eur)]);
+  facts.push(["Trend", a.trend || "–"]);
+  if (a.change7 !== null && a.change7 !== undefined) facts.push(["7 Tage", pct(a.change7, true)]);
+  if (a.change30 !== null && a.change30 !== undefined) facts.push(["30 Tage", pct(a.change30, true)]);
+  if (a.change90 !== null && a.change90 !== undefined) facts.push(["90 Tage", pct(a.change90, true)]);
+  if (a.volatility !== null && a.volatility !== undefined) facts.push(["Schwankung pro Tag", pct(a.volatility)]);
+  if (a.us_premium !== null && a.us_premium !== undefined) facts.push(["USA gegenüber Cardmarket", pct(a.us_premium, true)]);
+  facts.push(["Potenzial", a.potential !== undefined ? a.potential + " von 100 (" + a.potential_label + ")" : "–"]);
+  return facts;
+}
+
 function cardItem(pl, tier) {
-  var cm = pl.cardmarket, t = pl.timing || {};
+  var cm = pl.cardmarket, t = pl.timing || {}, a = pl.analysis || {};
   var label = CARD_LABEL[pl.kind] || "Karte";
-  if (pl.kind === "prize" && pl.placement) label += ", " + pl.placement;
+  if (pl.kind === "prize") label = (pl.current ? "Turnierkarte" : "Ältere Turnierkarte") + (pl.placement ? ", " + pl.placement : "");
   if (pl.event && pl.kind !== "prize") label += ", " + pl.event;
-  var facts = [["Jetzt (" + pl.price_source + ")", money(pl.price_now_eur)], ["Zielpreis", money(pl.target_eur)],
-               ["Marktpreis", money(pl.reference_eur)], ["Tiefstwert 90 Tage", money(pl.low90_eur)]];
-  if (pl.reachable !== null && pl.reachable !== undefined) facts.push(["Zielpreis erreichbar?", pl.reachable ? "Ja, in 90 Tagen erreicht" : "Bisher nicht"]);
+  var facts = [["Jetzt (" + pl.price_source + ")", money(pl.price_now_eur)], ["Kaufpreis ca.", money(pl.target_eur)],
+               ["Marktpreis", money(pl.reference_eur)]];
   if (cm) facts.push(["Cardmarket-Trend", money(cm.trend_eur)], ["Versionen auf Cardmarket", cm.versions + (cm.versions > 1 ? " (" + cm.confidence + " zugeordnet)" : "")]);
-  facts.push(["TCGplayer", money(pl.tcg_market_eur)]);
+  facts.push(["TCGplayer (USA)", money(pl.tcg_market_eur)]);
+  if (pl.code) facts.push(["Code", pl.code]);
+  if (pl.event && pl.kind === "prize") facts.push(["Event", pl.event]);
   if (pl.phase) facts.push(["Phase", pl.phase]);
   if (pl.set_release) facts.push(["Set erschienen", fullDate(pl.set_release)]);
-  var lines = [pl.event && pl.kind === "prize" ? pl.event : "", pl.tcg_name !== pl.title ? "TCGplayer: " + pl.tcg_name : ""].filter(Boolean).concat(pl.strategy || []);
-  var meta = { name: pl.tcg_name || pl.title, number: pl.code };
-  return { key: "c" + pl.product_id, group: CARD_GROUP[pl.kind] || "own", score: pl.score, label: label, title: pl.title,
-           img: pl.image || (pl.product_id ? cardImage(pl.product_id) : null), price: pl.price_now_eur, target: pl.target_eur,
-           status: pl.status, statusLabel: pl.status_label, when: t.when, why: t.why, stars: pl.stars, gap: pl.gap_eur,
-           facts: facts, lines: lines, links: pl.links, copy: cm ? cm.code : (pl.code || null), productId: pl.product_id,
-           meta: meta, tier: tier, placement: pl.placement, kind: pl.kind };
+  if (pl.reachable !== null && pl.reachable !== undefined) facts.push(["Kaufpreis in 90 Tagen erreicht?", pl.reachable ? "Ja" : "Nein"]);
+  var group = pl.kind === "prize" ? (pl.current ? "prize" : "oldprize") : (pl.kind === "watch" ? "own" : pl.kind);
+  var links = Object.assign({}, pl.links || {});
+  links["Kleinanzeigen"] = kleinanzeigenUrl(pl.tcg_name || pl.title);
+  return { key: "c" + pl.product_id, group: group, score: pl.score, label: label, title: pl.title,
+           img: pl.image || (pl.product_id ? cardImage(pl.product_id) : null), price: pl.price_now_eur, buy: pl.target_eur,
+           action: a.action || pl.status, actionLabel: a.action_label || pl.status_label, analysis: a,
+           when: t.when, why: t.why, stars: pl.stars, facts: analysisFacts(a, facts),
+           lines: [pl.tcg_name !== pl.title ? "TCGplayer: " + pl.tcg_name : ""].filter(Boolean).concat(pl.strategy || []),
+           links: links, copy: cm ? cm.code : (pl.code || null), productId: pl.product_id,
+           meta: { name: pl.tcg_name || pl.title, number: pl.code }, tier: tier, kind: pl.kind };
 }
 
 /* A card you added in the search that the daily run has not picked up yet: prices from the search index. */
 function pendingItem(id, w, tier) {
   var c = state.cardsById && state.cardsById[id];
-  var target = c && c.ref ? c.ref * 0.9 : null, now = c ? c.now : null;
-  var status = now && target && now <= target ? "buy" : "watch";
-  var facts = c ? [["Jetzt", money(now)], ["Zielpreis", money(target)], ["Marktpreis", money(c.ref)], ["Tiefstwert 90 Tage", money(c.low90)]] : null;
+  var buy = c && c.ref ? c.ref * 0.9 : null, now = c ? c.now : null;
+  var action = now && buy && now <= buy ? "buy" : (now && buy && now <= buy * 1.1 ? "offer" : "watch");
+  var facts = c ? [["Jetzt", money(now)], ["Kaufpreis ca.", money(buy)], ["Marktpreis", money(c.ref)], ["Tief 90 Tage", money(c.low90)]] : [];
   if (c && c.cmName) facts.push(["Cardmarket", c.cmName]);
   var title = (c && (c.cmName || c.name)) || w.name || id;
   var code = (c && c.code) || w.number;
-  var score = status === "buy" ? 72 : 20;
-  return { key: "w" + id, group: "own", score: score, label: "Deine Auswahl" + (c && c.set ? ", " + c.set : ""), title: title,
-           img: cardImage(id), price: now, target: target, status: status, statusLabel: status === "buy" ? "Kaufen" : "Beobachten",
-           when: status === "buy" ? "Jetzt" : "Unter Ziel",
-           why: "Neu in deiner Auswahl. Ab dem nächsten täglichen Lauf mit Kaufzeitpunkt, Telegram-Meldung und genauer Strategie.",
+  return { key: "w" + id, group: "own", score: action === "buy" ? 72 : 20, label: "Deine Auswahl" + (c && c.set ? ", " + c.set : ""), title: title,
+           img: cardImage(id), price: now, buy: buy, action: action,
+           actionLabel: { buy: "Jetzt kaufen", offer: "Fast am Ziel", watch: "Beobachten" }[action],
+           why: "Neu in deiner Auswahl. Ab dem nächsten täglichen Lauf mit Marktanalyse, Kaufzeitpunkt und Telegram-Meldung.",
            facts: facts, lines: c ? [] : ["Preise erscheinen nach dem nächsten täglichen Lauf."],
-           links: Object.assign(code ? { "Cardmarket": cmCodeUrl(code) } : {}, { "TCGplayer": "https://www.tcgplayer.com/product/" + id }),
+           links: Object.assign(code ? { "Cardmarket": cmCodeUrl(code) } : {}, { "TCGplayer": "https://www.tcgplayer.com/product/" + id, "Kleinanzeigen": kleinanzeigenUrl(w.name || title) }),
            copy: code || null, productId: Number(id), meta: { name: w.name, number: w.number }, tier: tier, kind: "own" };
 }
 
@@ -542,7 +651,7 @@ function displayItems(used) {
   var ship = (state.displays && state.displays.cm_shipping_eur) || 8;
   var today = todayIso();
   return plans.map(function (p) {
-    var o = over[p.name] || {};
+    var o = over[p.name] || {}, a = p.analysis || {};
     var rel = releaseFor(p.code, p.set_name, p.name);
     if (rel) used[rel.name] = true;
     var target = o.target_eur || p.max_price_eur || null;
@@ -553,49 +662,61 @@ function displayItems(used) {
     var cmBuy = cmTotal && target && cmTotal <= target;
     var ebayBuy = o.ebay_cheapest_eur && limit && o.ebay_cheapest_eur <= limit;
     var upcoming = p.release && p.release > today;
-    var status, statusLabel, score;
-    if (rel && rel.status === "preorder") { status = "preorder"; statusLabel = "Vorbestellen"; score = 86; }
-    else if (cmBuy || ebayBuy) { status = "buy"; statusLabel = "Kaufen"; score = 80 + Math.min(0.2, Math.max(0, 1 - best / target)) * 25; }
-    else if (upcoming) { status = "upcoming"; statusLabel = "Erscheint " + dayText(p.release); score = 45; }
-    else { status = "watch"; statusLabel = "Beobachten"; score = 25 + (best && target ? Math.max(0, Math.min(1, 2 - best / target)) * 10 : 0); }
-    var t = p.timing || {};
-    var facts = [["Günstigstes mit Versand", money(best)], ["Zielpreis mit Versand", money(target)], ["Cardmarket ab", money(o.cm_low_eur)],
+    var action, score;
+    if (rel && rel.status === "preorder") { action = "preorder"; score = 86; }
+    else if (cmBuy || ebayBuy) { action = "buy"; score = 80 + Math.min(0.2, Math.max(0, 1 - best / target)) * 25; }
+    else if (upcoming) { action = "upcoming"; score = 45; }
+    else if (best && target && best <= target * 1.1) { action = "offer"; score = 40; }
+    else if (a.trend === "fällt") { action = "wait_fall"; score = 22; }
+    else { action = "watch"; score = 25 + (best && target ? Math.max(0, Math.min(1, 2 - best / target)) * 10 : 0); }
+    score += ((a.potential || 50) - 50) / 10;
+    var labels = { preorder: "Vorbestellen", buy: "Jetzt kaufen", upcoming: "Erscheint " + dayText(p.release), offer: "Fast am Ziel", wait_fall: "Abwarten: fällt noch", watch: "Beobachten" };
+    var t = Object.assign({}, p.timing || {});
+    if (action === "wait_fall") t.when = "Abwarten";
+    if (action === "offer") t.when = "Preisvorschlag";
+    var facts = [["Günstigstes mit Versand", money(best)], ["Kaufpreis mit Versand", money(target)], ["Cardmarket ab", money(o.cm_low_eur)],
                  ["Cardmarket-Trend", money(o.cm_trend_eur)], ["eBay günstigst", money(o.ebay_cheapest_eur)], ["eBay-Kaufgrenze", money(limit)]];
     if (p.release) facts.push([upcoming ? "Erscheint" : "Erschienen", fullDate(p.release)]);
     if (rel && rel.preorder_start) facts.push(["Vorbestellung ab", fullDate(rel.preorder_start)]);
-    if (p.tcg_market_eur) facts.push(["TCGplayer", money(p.tcg_market_eur)]);
+    if (p.tcg_market_eur) facts.push(["TCGplayer (USA)", money(p.tcg_market_eur)]);
     var links = {};
     (rel && rel.shops || []).forEach(function (sh) { links[sh.name + (sh.price_eur ? " " + money(sh.price_eur) : "")] = sh.url; });
     (o.offers || []).forEach(function (x) { links["eBay " + money(x.total_eur)] = x.url; });
     if (o.cm_name) links["Cardmarket"] = "https://www.cardmarket.com/de/OnePiece/Products/Search?searchString=" + encodeURIComponent(o.cm_name);
     if (rel) Object.keys(rel.links || {}).forEach(function (k) { if (!links[k]) links[k] = rel.links[k]; });
     if (p.tcg_url) links["TCGplayer"] = p.tcg_url;
+    links["Kleinanzeigen"] = kleinanzeigenUrl((p.set_name || p.name) + " display englisch");
     return { key: "d" + p.name, group: "display", score: score, label: "Display" + (p.code ? ", " + p.code : ""), title: p.name,
-             img: p.image || (rel && rel.image), imgKind: "product", price: best, target: target, status: status, statusLabel: statusLabel,
-             when: t.when, why: t.why, facts: facts,
+             img: p.image || (rel && rel.image), imgKind: "product", price: best, buy: target, action: action, actionLabel: labels[action],
+             analysis: a, when: t.when, why: t.why, facts: analysisFacts(a, facts),
              lines: [p.note, o.cm_name ? "Cardmarket: " + o.cm_name : "Noch nicht auf Cardmarket gelistet",
-                     "Zielpreis mit Versand: Cardmarket-Trend minus 15 %" + (p.max_price_eur ? ", höchstens " + money(p.max_price_eur) : "") + ". Cardmarket-Angebote rechnet die App mit " + money(ship) + " Versand.",
-                     "eBay meldet die App nur, wenn es auch günstiger ist als das günstigste Cardmarket-Angebot mit Versand."].filter(Boolean),
-             links: links, copy: o.cm_name || null };
+                     "Kaufpreis mit Versand: Cardmarket-Trend minus 15 %" + (p.max_price_eur ? ", höchstens " + money(p.max_price_eur) : "") + ". Cardmarket-Angebote rechnet die App mit " + money(ship) + " Versand.",
+                     "eBay meldet die App nur, wenn es auch günstiger ist als das günstigste Cardmarket-Angebot mit Versand."].concat(a.reasons || []).filter(Boolean),
+             links: links, copy: o.cm_name || null, tier: "must" };
   });
 }
 
 function promoItems() {
   return ((state.daily && state.daily.promos) || []).map(function (x) {
-    var t = x.timing || {};
-    var status = x.status === "preorder" ? "preorder" : x.status;
-    var facts = [["Günstigstes auf Cardmarket", money(x.low_eur)], ["Zielpreis", money(x.target_eur)], ["Marktpreis (Trend)", money(x.trend_eur)]];
+    var t = x.timing || {}, a = x.analysis || {};
+    var facts = [["Günstigstes auf Cardmarket", money(x.low_eur)], ["Kaufpreis ca.", money(x.target_eur)], ["Marktpreis (Trend)", money(x.trend_eur)]];
     if (x.msrp_eur) facts.push(["UVP", money(x.msrp_eur)]);
-    if (x.content_value_eur) facts.push(["Wert der Karten", money(x.content_value_eur)]);
+    if (x.content_value_eur) facts.push(["Wert der Karten darin", money(x.content_value_eur)]);
     facts.push([x.upcoming ? "Erscheint" : "Erschienen", x.released ? fullDate(x.released) : "–"]);
-    if (x.tcg_market_eur) facts.push(["TCGplayer", money(x.tcg_market_eur)]);
-    return { key: "p" + x.name, group: "promo", score: x.score, label: "Promo-Set", title: x.name, img: x.image, imgKind: "product",
-             price: x.low_eur, target: x.target_eur, status: status,
-             statusLabel: { preorder: "Vorbestellen", buy: "Kaufen", watch: "Beobachten" }[x.status] || x.status,
-             when: t.when, why: t.why, facts: facts,
-             lines: [x.advice, x.tcg_name && x.tcg_name !== x.name ? "TCGplayer: " + x.tcg_name : ""].filter(Boolean),
-             links: x.links, copy: x.name };
+    if (x.tcg_market_eur) facts.push(["TCGplayer (USA)", money(x.tcg_market_eur)]);
+    var premium = x.tier === "must";
+    return { key: "p" + x.name, group: premium ? "premium" : "promo", score: x.score, label: premium ? "Premium und Jubiläum" : "Promo und Sealed",
+             title: x.name, img: x.image, imgKind: "product", price: x.low_eur, buy: x.target_eur,
+             action: a.action || x.status, actionLabel: a.action_label || x.status, analysis: a,
+             when: t.when, why: t.why, facts: analysisFacts(a, facts),
+             lines: [x.tcg_name && x.tcg_name !== x.name ? "TCGplayer: " + x.tcg_name : ""].concat(a.reasons || [x.advice]).filter(Boolean),
+             links: Object.assign({}, x.links, { "Kleinanzeigen": kleinanzeigenUrl(x.name) }), copy: x.name, tier: premium ? "must" : "nice" };
   });
+}
+
+function releaseTier(r) {
+  var n = String(r.name || "").toLowerCase();
+  return /display|premium|anniversary/i.test(r.kind || "") || /booster box|anniversary|premium|booster pack -|extra booster|premium booster/.test(n) ? "must" : "nice";
 }
 
 function releaseItems(used) {
@@ -608,15 +729,16 @@ function releaseItems(used) {
                  ["Erscheint", dated ? fullDate(r.release) : "Termin offen"], ["Günstigstes Angebot", money(r.lowest_eur)]];
     if (r.price) facts.push(["Preis laut Hersteller", r.price]);
     if (r.cm_low_eur) facts.push(["Cardmarket ab", money(r.cm_low_eur)]);
-    if (r.tcg_market_eur) facts.push(["TCGplayer", money(r.tcg_market_eur)]);
+    if (r.tcg_market_eur) facts.push(["TCGplayer (USA)", money(r.tcg_market_eur)]);
     var links = {};
     (r.shops || []).forEach(function (sh) { links[sh.name + (sh.price_eur ? " " + money(sh.price_eur) : "")] = sh.url; });
     Object.keys(r.links || {}).forEach(function (k) { links[k] = r.links[k]; });
+    var action = r.status === "preorder" ? "preorder" : (r.status === "listed" ? "watch" : "upcoming");
     return { key: "r" + r.name, group: "new", score: r.score, label: "Neu: " + (r.kind || "Produkt"), title: r.name, img: r.image, imgKind: "product",
-             price: r.lowest_eur, target: null, targetText: r.price ? "Ziel: UVP " + r.price : "Ziel: UVP",
-             status: r.status === "preorder" ? "preorder" : (r.status === "listed" ? "watch" : "upcoming"), statusLabel: r.status_label, when: t.when, why: t.why,
+             price: r.lowest_eur, buy: null, buyText: r.price ? "Ziel: UVP " + r.price : "Ziel: UVP",
+             action: action, actionLabel: r.status_label, when: t.when, why: t.why,
              facts: facts, lines: [r.contents, r.strategy, r.note, r.source ? "Quelle: " + r.source : ""].filter(Boolean),
-             links: links, copy: r.cm_name || null };
+             links: links, copy: r.cm_name || null, tier: releaseTier(r) };
   });
 }
 
@@ -637,46 +759,59 @@ function cardLists() {
   return out;
 }
 
-var MUST_GROUPS = [["all", "Alle"], ["prize", "Turnierkarten"], ["chase", "Chase"], ["display", "Displays"], ["promo", "Promo-Sets"], ["new", "Neu"], ["own", "Deine Auswahl"]];
-var NICE_GROUPS = [["all", "Alle"], ["prize", "Finalisten"], ["art", "Artworks"], ["own", "Deine Auswahl"]];
+var MUST_GROUPS = [["all", "Alle"], ["prize", "Turnierkarten"], ["premium", "Premium und Jubiläum"], ["display", "Displays"], ["new", "Neu"], ["own", "Deine Auswahl"]];
+var NICE_GROUPS = [["all", "Alle"], ["oldprize", "Ältere Turnierkarten"], ["chase", "Chase unter Marktpreis"], ["art", "Artworks"], ["promo", "Promo und Sealed"], ["new", "Neu"], ["own", "Deine Auswahl"]];
 
 function itemRow(it, rank, listName) {
-  var cls = STATUS_CLS[it.status] || "";
-  var gap = it.price && it.target ? it.price - it.target : null;
+  var a = it.analysis || {};
+  var gap = it.price && it.buy ? it.price - it.buy : null;
   var actions = it.productId ? choiceControl(it.productId, it.meta, it.tier, listName === "must" ? "In Nice-to-have schieben oder entfernen" : "In Must-have schieben oder entfernen") : null;
+  var trend = trendText(a);
+  var rec = h("div", { class: "rec" },
+    h("div", { class: "rec-head" }, h("b", { text: it.actionLabel || "Beobachten" }), it.buy ? h("span", { text: " bis " + money(it.buy) }) : null),
+    it.why ? h("p", null, h("b", { text: "Wann: " }), it.why) : null,
+    (a.reasons || []).length && it.kind !== undefined ? h("ul", null, a.reasons.map(function (t) { return h("li", { text: t }); })) : null,
+    (a.potential_notes || []).length ? h("p", { class: "pot-notes" }, h("b", { text: "Potenzial " + (a.potential_label || "") + ": " }), a.potential_notes.join(", ") + ".") : null);
   return row({ rank: rank, label: it.label, title: it.title, price: money(it.price), img: it.img, imgKind: it.imgKind,
-    sub: [chip(it.statusLabel, cls),
+    sub: [chip(it.actionLabel || "Beobachten", ACTION_CLS[it.action] || ""),
           it.stars ? h("span", { class: "stars", "aria-label": it.stars + " Sterne", text: "★".repeat(it.stars) }) : null,
-          it.target ? h("span", { class: "target", text: "Ziel " + money(it.target) }) : (it.targetText ? h("span", { class: "target", text: it.targetText }) : null),
-          gap !== null ? h("span", { class: gap <= 0 ? "up" : "down", text: Math.abs(gap) < 0.5 ? "am Ziel" : gap < 0 ? money(-gap) + " darunter" : money(gap) + " darüber" }) : null,
-          it.when && it.status !== "buy" && it.when !== "Jetzt" ? h("span", { class: "when", "aria-label": "Wann kaufen: " + it.when, text: it.when }) : null],
-    why: it.why, facts: it.facts, lines: it.lines, links: it.links, copy: it.copy, actions: actions });
+          it.buy ? h("span", { class: "target", text: "Kaufpreis ca. " + money(it.buy) }) : (it.buyText ? h("span", { class: "target", text: it.buyText }) : null),
+          gap !== null && it.action !== "check" ? h("span", { class: gap <= 0 ? "up" : "down", text: Math.abs(gap) < 0.5 ? "am Kaufpreis" : gap < 0 ? money(-gap) + " darunter" : money(gap) + " darüber" }) : null,
+          a.potential_label ? h("span", { class: "pot pot-" + a.potential_label, text: "Potenzial " + a.potential_label }) : null,
+          trend ? h("span", { class: "trend", text: trend }) : null,
+          it.when && it.action !== "buy" && it.when !== "Jetzt" ? h("span", { class: "when", "aria-label": "Wann kaufen: " + it.when, text: it.when }) : null],
+    top: [rec, sparkline(a.chart, it.buy, it.title)], facts: it.facts, lines: it.lines, links: it.links, copy: it.copy, actions: actions });
+}
+
+function listItems(listName) {
+  var cards = cardLists(), used = {};
+  var displays = displayItems(used), promos = promoItems(), releases = releaseItems(used);
+  var items = cards[listName].slice();
+  if (listName === "must") items = items.concat(displays);
+  items = items.concat(promos.filter(function (p) { return p.tier === listName; }), releases.filter(function (r) { return r.tier === listName; }));
+  items.sort(function (a, b) { return (b.score - a.score) || ((b.price || 0) - (a.price || 0)); });
+  return items;
 }
 
 function renderList(view, listName) {
   var v = document.getElementById(view); v.textContent = "";
-  var cards = cardLists();
-  var items = cards[listName].slice();
-  if (listName === "must") {
-    var used = {};
-    items = items.concat(displayItems(used), promoItems(), releaseItems(used));
-  }
-  items.sort(function (a, b) { return (b.score - a.score) || ((b.price || 0) - (a.price || 0)); });
+  var items = listItems(listName);
   var groups = listName === "must" ? MUST_GROUPS : NICE_GROUPS;
   var filter = listName === "must" ? state.mustFilter : state.niceFilter;
   var inGroup = function (it, g) { return g === "all" || it.group === g || (g === "own" && it.productId && !!choiceOf(it.productId)); };
   var counts = {};
   groups.forEach(function (g) { counts[g[0]] = items.filter(function (it) { return inGroup(it, g[0]); }).length; });
   var shown = items.filter(function (it) { return inGroup(it, filter); });
-  var buys = shown.filter(function (it) { return it.status === "buy" || it.status === "preorder"; }).length;
-  if (listName === "must") v.appendChild(groupHead("1", "Must-have", "Alles, was du sammelst. Wichtigstes zuerst: was jetzt unter dem Ziel liegt, oben.", items.length));
-  else v.appendChild(groupHead("2", "Nice-to-have", "Finalisten-Karten, besondere Artworks und deine Auswahl", items.length));
-  v.appendChild(filterBar(groups.map(function (g) { return [g[0], g[1], g[0] === "all" ? items.length : (counts[g[0]] || 0)]; }), filter, function (pick) {
+  var buys = shown.filter(function (it) { return it.action === "buy" || it.action === "preorder"; }).length;
+  var offers = shown.filter(function (it) { return it.action === "offer"; }).length;
+  if (listName === "must") v.appendChild(groupHead("1", "Must-have", "Pflichtkäufe: aktuelle Turnierkarten, Premium- und Jubiläums-Sets, Displays. Wichtigstes zuerst.", items.length));
+  else v.appendChild(groupHead("2", "Nice-to-have", "Ältere Turnierkarten, Chase-Karten, Artworks und weitere Produkte", items.length));
+  v.appendChild(filterBar(groups.map(function (g) { return [g[0], g[1], counts[g[0]] || 0]; }), filter, function (pick) {
     if (listName === "must") state.mustFilter = pick; else state.niceFilter = pick;
     state.shown[listName] = PAGE;
     renderList(view, listName);
   }));
-  v.appendChild(h("p", { class: "tally" }, h("b", { text: buys + " jetzt kaufen" }), ", " + (shown.length - buys) + " beobachten. Antippen für Zielpreis, Kaufzeitpunkt und Links."));
+  v.appendChild(h("p", { class: "tally" }, h("b", { text: buys + " jetzt kaufen" }), ", " + offers + " fast am Ziel, " + (shown.length - buys - offers) + " beobachten. Antippen für Empfehlung, Preisverlauf und Links."));
   if (!shown.length) {
     v.appendChild(empty(filter === "own" ? "Noch nichts ausgewählt. In der Suche Karten finden und hierher schieben." : "Noch nichts in dieser Gruppe."));
     return;
@@ -688,7 +823,7 @@ function renderList(view, listName) {
     btn.addEventListener("click", function () { state.shown[listName] += PAGE; renderList(view, listName); });
     v.appendChild(btn);
   }
-  if (listName === "must") v.appendChild(h("p", { class: "plain", text: "Kartennamen sind die genauen Cardmarket-Namen; der Cardmarket-Link sucht nur nach dem Kartencode. Zielpreis: 10 % unter dem Marktpreis (Cardmarket-Trend, sonst TCGplayer-Mittel der letzten 30 Tage). Cardmarket-Preise ohne Versand." }));
+  v.appendChild(h("p", { class: "plain", text: "Kaufpreis aus der Marktanalyse: zwischen 10 % unter dem Marktpreis und der Unterstützung der letzten 90 Tage, bei steigenden Karten mit Potenzial bis 5 % unter Marktpreis. Kartennamen sind die Cardmarket-Namen, Cardmarket-Preise ohne Versand." }));
 }
 
 function renderLists() { renderList("v-must", "must"); renderList("v-nice", "nice"); }
@@ -757,7 +892,7 @@ function renderSyncLine() {
   el.textContent = "";
   var s = state.sync, has = !!token();
   var cls = { ok: "ok", busy: "busy", err: "err" }[s.status] || "";
-  var text = s.text || (has ? "Mit GitHub verbunden" : "Nur auf diesem Handy gespeichert. Für Telegram: Mehr › Speichern.");
+  var text = s.text || (has ? "Mit GitHub verbunden" : "Nur auf diesem Handy gespeichert. Für Telegram: Zahnrad oben › Auswahl speichern.");
   el.appendChild(h("span", { class: "dot " + cls, "aria-hidden": "true" }));
   el.appendChild(h("span", { text: text }));
 }
@@ -795,7 +930,30 @@ function renderSearch() {
   else box.appendChild(empty("Tipp: nur einen Teil des Namens oder den Code eingeben, z. B. „Luffy“ oder „OP05-119“."));
 }
 
-/* ---------- Mehr ---------- */
+/* ---------- Markt ---------- */
+
+var TIPS = [
+  ["Nach Turnier-Wochenenden kaufen", "Neue Turnierkarten kommen meist Sonntagabend und Montag auf den Markt. In den ersten Wochen nach der Ausgabe fällt der Preis meist, wie stark, misst die App unter „Was die Daten sagen“."],
+  ["Wants-Liste auf Cardmarket", "Leg deine Must-haves als Wants-Liste an. Der Shopping Wizard sucht die günstigste Kombination aus Verkäufern, so sparst du Versand."],
+  ["Bei einem Verkäufer bündeln", "Versand zahlst du pro Verkäufer. Mehrere Karten beim selben Verkäufer sind oft günstiger als jedes billigste Einzelangebot."],
+  ["Preisvorschlag und Last-Minute-Gebot", "Bei eBay-Angeboten mit Preisvorschlag werden 10 bis 15 % unter Preis oft angenommen. Bei Auktionen erst in den letzten Sekunden bieten, Höchstgebot = Kaufpreis der App. Auktionen, die nachts oder unter der Woche enden, gehen oft billiger weg."],
+  ["Deutsche Namen und Sammlungen", "Private Verkäufer auf Kleinanzeigen schreiben oft „Ruffy“ oder „Zorro“ und kennen den Wert nicht. Suchen nach „Sammlung“ oder „Konvolut“ bringen manchmal Turnierkarten für einen Bruchteil. Nur mit PayPal Waren und Dienstleistungen bezahlen."],
+  ["Nicht ins fallende Messer greifen", "Fällt ein Preis noch, wartet die App, bis er eine Woche lang nicht weiter sinkt. Nie in einen Preissprung kaufen: Aufkauf-Spitzen fallen oft zurück."],
+  ["Fälschungen erkennen", "Bei Sieger-, Trophy- und Seriennummern-Karten Foil-Struktur, Schrift und Rückseite mit einem echten Exemplar vergleichen, Fotos von beiden Seiten verlangen, nur mit Käuferschutz kaufen."],
+  ["Reprints im Blick", "Bandai gibt beliebte Karten in Premium Collections, Prize Walls oder als Store-Preis erneut aus. Dann fällt der Preis oft: Kaufpreis nicht anheben."],
+  ["USA zeigt die Richtung", "Liegt eine Karte bei TCGplayer deutlich über dem Cardmarket-Preis, zieht Europa oft nach. Die App rechnet das ins Potenzial ein."],
+  ["Zustand und Sprache", "Nur Near Mint und Englisch kaufen. Angebote unter 40 % vom Marktpreis markiert die App: meist andere Sprache, beschädigt oder unvollständig."],
+  ["Singles statt Packs", "Für Wert und Sammlung sind Einzelkarten fast immer günstiger als der Erwartungswert beim Öffnen. Displays zum Sammeln versiegelt lassen."],
+  ["Premium-Produkte zum UVP", "Am ersten Tag beim Händler oder bei Premium Bandai vorbestellen, nie beim Scalper. Viele Premium-Produkte steigen, sobald sie ausverkauft sind."]
+];
+var DEAL_SEARCHES = {
+  "Kleinanzeigen: Sammlungen": "https://www.kleinanzeigen.de/s-one-piece-karten-sammlung/k0",
+  "Kleinanzeigen: Promo-Karten": "https://www.kleinanzeigen.de/s-one-piece-promo-karten/k0",
+  "Kleinanzeigen: Displays englisch": "https://www.kleinanzeigen.de/s-one-piece-display-englisch/k0",
+  "eBay: Konvolute, neueste": "https://www.ebay.de/sch/i.html?_nkw=one+piece+tcg+konvolut&_sop=10",
+  "eBay: Tippfehler „One Pice“": "https://www.ebay.de/sch/i.html?_nkw=%22one+pice%22+card&_sop=10",
+  "eBay: Promo-Auktionen, bald endend": "https://www.ebay.de/sch/i.html?_nkw=one+piece+card+game+promo&LH_Auction=1&_sop=1"
+};
 
 function evalRow(e, withTarget) {
   return row({ title: e.name, price: money(e.market_eur),
@@ -826,6 +984,127 @@ function releaseRow(r, i) {
     links: links, copy: r.cm_name || null });
 }
 
+function indexTile(seg) {
+  var c30 = seg.change30;
+  var curve = sparkline(seg.curve, null, seg.name + ", Index", function (v) { return v.toFixed(1).replace(".", ","); }, "Index");
+  return h("div", { class: "tile" }, h("h3", { text: seg.name }),
+    h("div", { class: "big " + (c30 === null || c30 === undefined ? "" : c30 >= 0 ? "up" : "down"), text: c30 === null || c30 === undefined ? "–" : pct(c30, true) }),
+    h("div", { class: "small", text: "30 Tage, " + seg.n + " Produkte. 7 Tage " + pct(seg.change7, true) + (seg.change90 !== null && seg.change90 !== undefined ? ", 90 Tage " + pct(seg.change90, true) : "") }),
+    curve);
+}
+
+function insightRow(title, info, what) {
+  if (!info || !info.cards) return null;
+  var ready = info.bottom_week && info.weeks.length > 3;
+  var text = ready ? what.replace("{w}", info.bottom_week).replace("{p}", pct(Math.abs(info.bottom_change))) + " Grundlage: " + info.cards + " Produkte."
+                   : "Noch zu wenig Daten (" + info.cards + " Produkte). Die Auswertung wird mit jedem Tag genauer.";
+  var values = (info.median || []).map(function (m) { return Math.round((1 + m) * 1000) / 10; });
+  return row({ title: title, price: ready ? pct(info.bottom_change, true) : "",
+    sub: [h("span", { text: ready ? "Tiefpunkt in Woche " + info.bottom_week : "sammelt Daten" })],
+    top: [sparkline(values, null, title, function (v) { return v.toFixed(0) + " %"; }, "Start bis Woche " + info.weeks[info.weeks.length - 1])], lines: [text] });
+}
+
+function moverRow(x) {
+  return row({ title: x.name, label: x.code || null, price: money(x.price_eur), img: x.code ? cardImage(x.product_id) : null,
+    sub: [h("span", { class: x.change30 >= 0 ? "up" : "down", text: pct(x.change30, true) + " in 30 Tagen" })],
+    links: { "TCGplayer": "https://www.tcgplayer.com/product/" + x.product_id, "Cardmarket": x.code ? cmCodeUrl(x.code) : null } });
+}
+
+function renderMarket() {
+  var v = document.getElementById("v-market"); v.textContent = "";
+  var d = state.daily || {}, s = state.displays || {}, mk = d.market || {};
+  var tabs = [["overview", "Überblick"], ["releases", "Releases"], ["displays", "Display-Markt"], ["mine", "Käufe"], ["tips", "Tipps"]];
+  v.appendChild(filterBar(tabs, state.marketTab, function (pick) { state.marketTab = pick; renderMarket(); }));
+  var tab = state.marketTab;
+  if (tab === "overview") {
+    var idx = mk.index || {};
+    v.appendChild(groupHead("1", "Markt heute", "Mittlere Preisänderung aller beobachteten Karten und Produkte ab 3 $ (TCGplayer)", undefined, "calm"));
+    var segs = ["all", "prize", "art", "sealed"].filter(function (k) { return idx[k]; });
+    v.appendChild(segs.length ? h("div", { class: "tiles" }, segs.map(function (k) { return indexTile(idx[k]); })) : empty("Die Marktanalyse startet mit dem nächsten täglichen Lauf."));
+    var ins = mk.insights || {};
+    v.appendChild(groupHead("2", "Was die Daten sagen", "Typischer Preisverlauf, gemessen an unseren eigenen Preisdaten", undefined, "calm"));
+    var rows = [insightRow("Turnierkarten nach der ersten Notierung", ins.prize, "Nach der ersten Notierung fällt der Preis im Mittel bis Woche {w}, um {p}. Danach kaufen."),
+                insightRow("Chase-Karten nach dem Set-Release", ins.sets, "Chase-Karten neuer Sets fallen im Mittel bis Woche {w} nach dem Release, um {p}."),
+                insightRow("Booster Boxes nach dem Release", ins.boxes, "Booster Boxes fallen im Mittel bis Woche {w} nach dem Release, um {p}.")].filter(Boolean);
+    v.appendChild(rows.length ? list(rows) : empty("Noch zu wenig Daten."));
+    if (ins.history_days !== undefined) v.appendChild(h("p", { class: "plain", text: "Datenbasis: " + ins.history_days + " Tage Preisverlauf. Mit dem Archiv-Import (Tagespreise seit Februar 2024) werden diese Werte deutlich genauer." }));
+    var check = mk.check || {};
+    v.appendChild(groupHead("3", "Empfehlungs-Check", "Wie sich die Preise " + (check.horizon_days || 30) + " Tage nach jeder Empfehlung entwickelt haben", undefined, "calm"));
+    if (check.by_action && check.by_action.length) {
+      v.appendChild(list(check.by_action.map(function (x) {
+        return row({ title: x.name, price: pct(x.avg, true), sub: [h("span", { text: x.count + " Empfehlungen" }), h("span", { text: pct(x.share_up) + " gestiegen" })] });
+      }).concat((check.by_potential || []).map(function (x) {
+        return row({ title: "Potenzial " + x.name, price: pct(x.avg, true), sub: [h("span", { text: x.count + " Empfehlungen" }), h("span", { text: pct(x.share_up) + " gestiegen" })] });
+      }))));
+    } else {
+      v.appendChild(empty("Die App speichert jeden Tag ihre Empfehlungen. Ab " + (check.ready_on ? fullDate(check.ready_on) : "30 Tagen") + " siehst du hier, welche Empfehlungen und welches Potenzial wirklich gestiegen sind. Damit stellen wir die Regeln nach."));
+    }
+    var mv = mk.movers || {};
+    if ((mv.up || []).length) {
+      v.appendChild(groupHead("▲", "Aufsteiger", "Größte Gewinner der letzten 30 Tage ab 10 $", mv.up.length, "calm"));
+      v.appendChild(list(mv.up.map(moverRow)));
+      v.appendChild(groupHead("▼", "Absteiger", "Größte Verlierer der letzten 30 Tage: Kaufchancen oder Warnzeichen", mv.down.length, "sell"));
+      v.appendChild(list(mv.down.map(moverRow)));
+    }
+    var scanner = d.scanner || [];
+    if (scanner.length) {
+      v.appendChild(groupHead("i", "Scanner", "Andere Karten mit hohem Kauf-Score, die zehn besten", Math.min(10, scanner.length), "calm"));
+      v.appendChild(list(scanner.slice(0, 10).map(function (e) { return evalRow(e, false); })));
+    }
+    var spikes = d.spikes || [];
+    if (spikes.length) {
+      v.appendChild(groupHead("!", "Vorsicht: Preissprünge", "Nicht hinterherkaufen, Spitzen fallen oft zurück", Math.min(10, spikes.length), "sell"));
+      v.appendChild(list(spikes.slice(0, 10).map(function (e) { return evalRow(e, false); })));
+    }
+  } else if (tab === "releases") {
+    var rel = (state.releases && state.releases.releases) || [];
+    v.appendChild(groupHead("1", "Releases und Termine", "Vorbestellungen, neue Produkte und Events", rel.length));
+    v.appendChild(rel.length ? list(rel.map(releaseRow)) : empty("Noch keine Termine."));
+  } else if (tab === "displays") {
+    var hits = s.hits || [];
+    if (hits.length) {
+      v.appendChild(groupHead("1", "eBay-Treffer", "Gemeldet in den letzten 7 Tagen", hits.length));
+      v.appendChild(list(hits.map(function (x) {
+        return row({ title: x.title, price: money(x.total_eur),
+          sub: [chip(x.display), h("span", { text: { fixed: "Sofort-Kaufen", auction: "Auktion", offer: "Preisvorschlag" }[x.kind] || x.kind }), h("span", { text: "gemeldet " + timeText(x.seen) })],
+          lines: [x.reason], warnings: x.warnings, links: { "Zum Angebot": x.url } });
+      })));
+    }
+    var boxes = (s.boxes || []).slice().sort(function (a, b) { return (b.new - a.new) || ((b.gap || -1) - (a.gap || -1)); });
+    v.appendChild(groupHead("2", "Alle englischen Displays", "Cardmarket, Stand " + dayText(s.guide_day) + ", ohne Versand", boxes.length));
+    v.appendChild(boxes.length ? list(boxes.map(function (b) {
+      return row({ title: b.name, price: money(b.low_eur),
+        sub: [b.new ? chip("Neu", "straw") : null, h("span", { text: "Trend " + money(b.trend_eur) }), b.gap !== null && b.gap !== undefined ? h("span", { class: b.gap > 0 ? "up" : "down", text: pct(-b.gap, true) + " zum Trend" }) : null, b.deal ? chip("Unter Trend", "buy") : null],
+        links: { "Cardmarket": b.link }, copy: b.name });
+    })) : empty("Die Cardmarket-Liste wird beim nächsten Lauf des Display-Sniper geladen."));
+  } else if (tab === "mine") {
+    var mine = d.purchases || [];
+    var paid = mine.reduce(function (t, p) { return t + (p.paid_eur || 0); }, 0);
+    var value = mine.reduce(function (t, p) { return t + (p.value_eur || 0); }, 0);
+    v.appendChild(groupHead("€", "Deine Käufe", mine.length ? "Bezahlt " + money(paid) + ", heute " + money(value) : "Trag Käufe in purchases.toml ein", mine.length, "calm"));
+    v.appendChild(mine.length ? list(mine.map(function (p) {
+      return row({ title: p.name, price: money(p.value_eur),
+        sub: [p.change !== null && p.change !== undefined ? h("span", { class: p.change >= 0 ? "up" : "down", text: pct(p.change, true) }) : null,
+              p.sell_signal ? chip("Verkaufen prüfen", "red") : null, h("span", { text: "Haltefrist endet " + fullDate(p.one_year_on) })],
+        facts: [["Bezahlt", money(p.paid_eur)], ["Gekauft am", dayText(p.bought_on)], ["Gehalten", p.held_days + " Tage"]],
+        lines: [p.sell_advice, p.note].filter(Boolean) });
+    })) : empty("Noch keine Käufe eingetragen."));
+    var stats = (d.stats || []).filter(function (x) { return x.count > 0; });
+    var names = { prize: "Preiskarten", watch: "Watchlist", scanner: "Scanner", sealed: "Sealed" };
+    v.appendChild(groupHead("✓", "Erfolgskontrolle der Telegram-Meldungen", "Wie sich gemeldete Karten seitdem entwickelt haben", undefined, "calm"));
+    v.appendChild(stats.length ? list(stats.map(function (x) {
+      return row({ title: (names[x.kind] || x.kind) + " nach " + x.horizon_days + " Tagen", price: pct(x.avg_return, true),
+        sub: [h("span", { text: x.count + " Alerts" }), h("span", { text: pct(x.share_up) + " gestiegen" })] });
+    })) : empty("Noch zu früh: Die Auswertung beginnt 30 Tage nach den ersten Alerts."));
+  } else {
+    v.appendChild(groupHead("★", "Sammler-Tipps", "Was erfahrene Sammler machen, um günstig zu kaufen", TIPS.length, "calm"));
+    TIPS.forEach(function (t) { v.appendChild(h("div", { class: "tip" }, h("h3", { text: t[0] }), h("p", { text: t[1] }))); });
+    v.appendChild(groupHead("⌕", "Schnäppchen-Suchen", "Gespeicherte Suchen, die private Angebote zuerst zeigen", undefined, "calm"));
+    v.appendChild(h("div", { class: "form" }, linksEl(DEAL_SEARCHES),
+      h("p", { class: "plain", text: "Kleinanzeigen fragt die App nicht automatisch ab, das sind nur Links für deine eigene Suche." })));
+  }
+}
+
 function renderGithubForm(v) {
   var repo = repoName();
   var has = !!token();
@@ -848,9 +1127,9 @@ function renderGithubForm(v) {
     }).then(function () { renderSyncLine(); });
   });
   var drop = h("button", { type: "button", class: "ghost", text: "Token entfernen" });
-  drop.addEventListener("click", function () { try { localStorage.removeItem(TOKEN_KEY); } catch (e) { /* ignore */ } setSync("local", ""); renderMore(); });
+  drop.addEventListener("click", function () { try { localStorage.removeItem(TOKEN_KEY); } catch (e) { /* ignore */ } setSync("local", ""); renderSettings(); });
   v.appendChild(h("div", { class: "form" },
-    h("p", { style: "margin-top:0", text: "Mit einem GitHub-Token speichert die App deine Must-have- und Nice-to-have-Auswahl in deinem Repository. Dann sieht der tägliche Lauf sie: mit Telegram-Meldung, Kaufzeitpunkt und auf allen Geräten." }),
+    h("p", { style: "margin-top:0", text: "Mit einem GitHub-Token speichert die App deine Must-have- und Nice-to-have-Auswahl in deinem Repository. Dann sieht der tägliche Lauf sie: mit Telegram-Meldung, Marktanalyse und auf allen Geräten." }),
     h("ol", null,
       h("li", null, "Auf GitHub: Settings › Developer settings › Personal access tokens › Fine-grained tokens › Generate new token."),
       h("li", { text: "Repository access: Only select repositories › " + (repo || "OP-Sniper") + "." }),
@@ -859,82 +1138,34 @@ function renderGithubForm(v) {
     input, h("div", { class: "btns" }, save, has ? drop : null), result));
 }
 
-function renderMore() {
-  var v = document.getElementById("v-more"); v.textContent = "";
-  var d = state.daily || {}, s = state.displays || {};
-  var tabs = [["releases", "Releases"], ["github", "Speichern"], ["mine", "Käufe"], ["market", "Display-Markt"], ["watch", "Watchlist"], ["system", "System"]];
-  v.appendChild(filterBar(tabs, state.moreTab, function (pick) { state.moreTab = pick; renderMore(); }));
-  var tab = state.moreTab;
-  if (tab === "releases") {
-    var rel = (state.releases && state.releases.releases) || [];
-    v.appendChild(groupHead("1", "Releases und Termine", "Vorbestellungen, neue Produkte und Events", rel.length));
-    v.appendChild(rel.length ? list(rel.map(releaseRow)) : empty("Noch keine Termine."));
-  } else if (tab === "mine") {
-    var mine = d.purchases || [];
-    var paid = mine.reduce(function (t, p) { return t + (p.paid_eur || 0); }, 0);
-    var value = mine.reduce(function (t, p) { return t + (p.value_eur || 0); }, 0);
-    v.appendChild(groupHead("€", "Deine Käufe", mine.length ? "Bezahlt " + money(paid) + ", heute " + money(value) : "Trag Käufe in purchases.toml ein", mine.length, "calm"));
-    v.appendChild(mine.length ? list(mine.map(function (p) {
-      return row({ title: p.name, price: money(p.value_eur),
-        sub: [p.change !== null && p.change !== undefined ? h("span", { class: p.change >= 0 ? "up" : "down", text: pct(p.change, true) }) : null,
-              p.sell_signal ? chip("Verkaufen prüfen", "red") : null, h("span", { text: "Haltefrist endet " + fullDate(p.one_year_on) })],
-        facts: [["Bezahlt", money(p.paid_eur)], ["Gekauft am", dayText(p.bought_on)], ["Gehalten", p.held_days + " Tage"]],
-        lines: [p.sell_advice, p.note].filter(Boolean) });
-    })) : empty("Noch keine Käufe eingetragen."));
-    var stats = (d.stats || []).filter(function (x) { return x.count > 0; });
-    var names = { prize: "Preiskarten", watch: "Watchlist", scanner: "Scanner", sealed: "Sealed" };
-    v.appendChild(groupHead("✓", "Erfolgskontrolle", "Wie sich gemeldete Karten seitdem entwickelt haben", undefined, "calm"));
-    v.appendChild(stats.length ? list(stats.map(function (x) {
-      return row({ title: (names[x.kind] || x.kind) + " nach " + x.horizon_days + " Tagen", price: pct(x.avg_return, true),
-        sub: [h("span", { text: x.count + " Alerts" }), h("span", { text: pct(x.share_up) + " gestiegen" })] });
-    })) : empty("Noch zu früh: Die Auswertung beginnt 30 Tage nach den ersten Alerts."));
-  } else if (tab === "market") {
-    var hits = s.hits || [];
-    if (hits.length) {
-      v.appendChild(groupHead("3", "eBay-Treffer", "Gemeldet in den letzten 7 Tagen", hits.length));
-      v.appendChild(list(hits.map(function (x) {
-        return row({ title: x.title, price: money(x.total_eur),
-          sub: [chip(x.display), h("span", { text: { fixed: "Sofort-Kaufen", auction: "Auktion", offer: "Preisvorschlag" }[x.kind] || x.kind }), h("span", { text: "gemeldet " + timeText(x.seen) })],
-          lines: [x.reason], warnings: x.warnings, links: { "Zum Angebot": x.url } });
-      })));
-    }
-    var boxes = (s.boxes || []).slice().sort(function (a, b) { return (b.new - a.new) || ((b.gap || -1) - (a.gap || -1)); });
-    v.appendChild(groupHead("4", "Alle englischen Displays", "Cardmarket, Stand " + dayText(s.guide_day) + ", ohne Versand", boxes.length));
-    v.appendChild(boxes.length ? list(boxes.map(function (b) {
-      return row({ title: b.name, price: money(b.low_eur),
-        sub: [b.new ? chip("Neu", "straw") : null, h("span", { text: "Trend " + money(b.trend_eur) }), b.gap !== null && b.gap !== undefined ? h("span", { class: b.gap > 0 ? "up" : "down", text: pct(-b.gap, true) + " zum Trend" }) : null, b.deal ? chip("Unter Trend", "buy") : null],
-        links: { "Cardmarket": b.link }, copy: b.name });
-    })) : empty("Die Cardmarket-Liste wird beim nächsten Lauf des Display-Sniper geladen."));
-  } else if (tab === "watch") {
-    var watch = (d.watch || []).slice().sort(function (a, b) { return b.score - a.score; });
-    v.appendChild(groupHead("3", "Watchlist", "Kauf-Score aus watchlist.toml und deiner Auswahl", watch.length));
-    v.appendChild(watch.length ? list(watch.map(function (e) { return evalRow(e, true); })) : empty("Noch keine Karten in der Watchlist."));
-    var scanner = d.scanner || [];
-    v.appendChild(groupHead("3", "Scanner", "Andere Karten mit hohem Kauf-Score", scanner.length));
-    v.appendChild(scanner.length ? list(scanner.map(function (e) { return evalRow(e, false); })) : empty("Heute keine Scanner-Funde."));
-    var spikes = d.spikes || [];
-    v.appendChild(groupHead("4", "Vorsicht: Preissprünge", "Nicht hinterherkaufen, Spitzen fallen oft zurück", spikes.length, "sell"));
-    v.appendChild(spikes.length ? list(spikes.map(function (e) { return evalRow(e, false); })) : empty("Keine auffälligen Sprünge."));
-  } else if (tab === "github") {
-    v.appendChild(groupHead("★", "Auswahl speichern", "GitHub-Verbindung für Must-have und Nice-to-have", undefined, "calm"));
-    renderGithubForm(v);
-  } else {
-    var m = d.model || {};
-    v.appendChild(groupHead("i", "System", null, undefined, "calm"));
-    v.appendChild(list([row({ title: "Datenstand", price: "",
-        sub: [h("span", { text: "Kartenpreise vom " + dayText(d.day) }), h("span", { text: "Displays " + timeText(state.displays && state.displays.generated_at) }),
-              h("span", { text: d.usd_to_eur ? "1 $ = " + d.usd_to_eur.toFixed(3).replace(".", ",") + " €" : "" })] }),
-      row({ title: "KI-Modell", price: m.active ? "aktiv" : "aus",
-        sub: m.active ? [h("span", { text: "trainiert am " + dayText(m.trained_at) }), h("span", { text: pct(m.top10_hit_rate) + " Treffer bei den stärksten Signalen (alle Karten " + pct(m.base_rate) + ")" })]
-                      : [h("span", { text: "Startet nach Archiv-Import und erstem Training." })] })]));
-    var missing = d.prize_unmatched || [];
-    if (missing.length) v.appendChild(h("div", { style: "margin-top:14px" }, list([row({ title: missing.length + " Katalogkarten nicht gefunden", price: "",
-      sub: [h("span", { text: "Antippen für die Liste. Die Namen schickst du Claude zum Korrigieren." })], lines: missing })])));
-  }
+function renderSettings() {
+  var v = document.getElementById("v-settings"); v.textContent = "";
+  var d = state.daily || {}, m = d.model || {};
+  v.appendChild(groupHead("★", "Auswahl speichern", "GitHub-Verbindung für Must-have und Nice-to-have", undefined, "calm"));
+  renderGithubForm(v);
+  v.appendChild(groupHead("i", "System", null, undefined, "calm"));
+  v.appendChild(list([row({ title: "Datenstand", price: "",
+      sub: [h("span", { text: "Kartenpreise vom " + dayText(d.day) }), h("span", { text: "Displays " + timeText(state.displays && state.displays.generated_at) }),
+            h("span", { text: d.usd_to_eur ? "1 $ = " + d.usd_to_eur.toFixed(3).replace(".", ",") + " €" : "" })] }),
+    row({ title: "KI-Modell", price: m.active ? "aktiv" : "aus",
+      sub: m.active ? [h("span", { text: "trainiert am " + dayText(m.trained_at) }), h("span", { text: pct(m.top10_hit_rate) + " Treffer bei den stärksten Signalen (alle Karten " + pct(m.base_rate) + ")" })]
+                    : [h("span", { text: "Startet nach Archiv-Import und erstem Training." })] })]));
+  var missing = d.prize_unmatched || [];
+  if (missing.length) v.appendChild(h("div", { style: "margin-top:14px" }, list([row({ title: missing.length + " Katalogkarten nicht gefunden", price: "",
+    sub: [h("span", { text: "Antippen für die Liste. Die Namen schickst du Claude zum Korrigieren." })], lines: missing })])));
+}
+
+function showView(id) {
+  document.querySelectorAll("nav button").forEach(function (x) {
+    if (x.dataset.view === id) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current");
+  });
+  document.querySelectorAll(".view").forEach(function (x) { x.classList.toggle("on", x.id === id); });
+  window.scrollTo(0, 0);
+  if (id === "v-search") loadCards();
 }
 
 function renderAll() {
-  renderNow(); renderLists(); renderSearch(); renderMore();
+  renderNow(); renderLists(); renderSearch(); renderMarket(); renderSettings();
   var d = state.daily, s = state.displays;
   var fresh = document.getElementById("fresh"); fresh.textContent = "";
   fresh.appendChild(h("div", { text: "Karten " + (d ? dayText(d.day) : "–") }));
@@ -962,14 +1193,9 @@ function load() {
 }
 
 document.querySelectorAll("nav button").forEach(function (b) {
-  b.addEventListener("click", function () {
-    document.querySelectorAll("nav button").forEach(function (x) { x.removeAttribute("aria-current"); });
-    b.setAttribute("aria-current", "page");
-    document.querySelectorAll(".view").forEach(function (x) { x.classList.toggle("on", x.id === b.dataset.view); });
-    window.scrollTo(0, 0);
-    if (b.dataset.view === "v-search") loadCards();
-  });
+  b.addEventListener("click", function () { showView(b.dataset.view); });
 });
+document.getElementById("gear").addEventListener("click", function () { showView("v-settings"); });
 var searchTimer = null;
 document.getElementById("q").addEventListener("input", function (ev) {
   clearTimeout(searchTimer);

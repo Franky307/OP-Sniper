@@ -98,8 +98,17 @@ below_market = 0.10
 # Marktpreis fallen, sind Must-have (höchstens chase_max).
 chase_min_eur = 20.0
 chase_max = 150
-# Turnierkarten mit dieser Platzierung kommen in Nice-to-have statt Must-have.
-nice_placements = ["Finalist"]
+# Must-have sind aktuelle Turnierkarten (Saison, Jahr oder Set in den letzten current_months Monaten) mit diesen
+# Platzierungen: Top 64 bis Champion, 2. und 3. Platz, Sieger. Ältere Turnierkarten kommen in Nice-to-have.
+must_placements = ["Top 64", "Top 32", "Top 16", "Top 8", "Top 4", "Finalist", "3rd Place", "2nd Place", "1st Place",
+                   "Champion", "Trophy", "Serial", "Regional-Sieger", "Finals-Sieger", "Store-Sieger"]
+current_months = 12
+# Platzierungen, die immer in Nice-to-have kommen.
+nice_placements = []
+# Chase-Karten unter Marktpreis: "nice" hält Must-have übersichtlich, "must" holt sie nach oben.
+chase_tier = "nice"
+# Wichtige Bandai-Produkte für Must-have: Jubiläums-Sets und Premium-Produkte mit guten Karten, ab diesem Preis.
+premium_min_eur = 40.0
 # So viele Karten mit besonderem Artwork (Manga zuerst, dann SP, Gold, Alt-Art) in Nice-to-have.
 art_max = 60
 # Promo-Produkte ohne Karten (nicht in der Must-have-Liste).

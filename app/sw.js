@@ -1,5 +1,5 @@
 // Network first, cache as fallback: always the newest data when online, the last data when offline.
-const CACHE = "op-sniper-v2";
+const CACHE = "op-sniper-v3";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 
 self.addEventListener("install", (event) => {

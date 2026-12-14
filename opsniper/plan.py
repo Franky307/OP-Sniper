@@ -33,7 +33,7 @@ from dataclasses import dataclass, field, fields
 from datetime import date, timedelta
 from pathlib import Path
 
-from . import match, prize
+from . import market, match, prize
 from .fmt import cardmarket_exact_url
 from .products import is_sealed
 
@@ -52,8 +52,22 @@ class PlanSettings:
     chase_rarities: list[str] = field(default_factory=lambda: ["SEC"])
     chase_max: int = 150
     release_days: int = 120
-    # prize cards with these placements are nice-to-have instead of must-have
-    nice_placements: list[str] = field(default_factory=lambda: ["Finalist"])
+    # must-have: current tournament cards with these placements (current = season, year or set within
+    # `current_months`); older ones and other placements are nice-to-have
+    must_placements: list[str] = field(default_factory=lambda: [
+        "Top 64", "Top 32", "Top 16", "Top 8", "Top 4", "Finalist", "3rd Place", "2nd Place", "1st Place", "Champion",
+        "Trophy", "Serial", "Regional-Sieger", "Finals-Sieger", "Store-Sieger"])
+    current_months: int = 12
+    # placements that are always nice-to-have
+    nice_placements: list[str] = field(default_factory=list)
+    # chase cards below market price: "nice" keeps the must-have list short
+    chase_tier: str = "nice"
+    # important Bandai products for the must-have list: anniversary sets and premium promo products with good cards
+    premium_words: list[str] = field(default_factory=lambda: [
+        "anniversary set", "premium card collection", "premium collection", "gift collection", "treasure boosters set",
+        "treasure chest", "admirable collection", "best selection", "special goods set"])
+    premium_exclude: list[str] = field(default_factory=lambda: ["case", "playmat", "sleeve", "storage box"])
+    premium_min_eur: float = 40.0
     # chase cards with cool artworks for the nice-to-have list
     art_max: int = 60
     # promo products that are no card sets
@@ -140,20 +154,23 @@ def _value_bonus(price: float | None) -> float:
 
 
 def _score(kind: str, tier: str, status: str, stars: int, gap: float | None, closeness: float = 0.0,
-           price: float | None = None) -> int:
+           price: float | None = None, potential: int | None = None) -> int:
     """Priority 0-100. A buy ranks higher the more stars, the further under the market price and the more valuable
     the card is, so a 300 EUR card 20 % under its price comes before a 9 EUR card with the same discount."""
-    base = {"prize": 70, "chase": 60, "watch": 64, "own": 66}.get(kind, 50) if tier == "must" else 40
+    base = {"prize": 70, "chase": 60, "watch": 64, "own": 66, "premium": 66, "display": 68}.get(kind, 50) \
+        if tier == "must" else 40
+    bonus = (potential - 50) / 5 if potential is not None else 0.0  # potential 0-100: -10 to +10 points
     if status == "buy":
-        return int(min(94, base + stars * 2 + min(max(gap or 0, 0), 0.4) * 30 + _value_bonus(price)))
+        return int(min(94, base + stars * 2 + min(max(gap or 0, 0), 0.4) * 30 + _value_bonus(price) + bonus))
     if status == "watch":
-        return max(1, int((base - 45 if tier == "must" else base - 30) + 10 * closeness))
+        return max(1, int((base - 45 if tier == "must" else base - 30) + 10 * closeness + bonus / 2))
     return max(1, base - 55)
 
 
 def _rescore(pl: dict) -> None:
     pl["score"] = _score(pl["kind"], pl["tier"], pl["status"], pl["stars"] or 0, pl["below_market"],
-                         _closeness(pl["price_now_eur"], pl["target_eur"]), pl["price_now_eur"])
+                         _closeness(pl["price_now_eur"], pl["target_eur"]), pl["price_now_eur"],
+                         (pl.get("analysis") or {}).get("potential"))
 
 
 def _tactics(cm: dict | None) -> list[str]:
@@ -275,26 +292,53 @@ def _retier(pl: dict, tier: str) -> dict:
     return pl
 
 
+def set_dates(conn: sqlite3.Connection) -> dict[str, str]:
+    """Release date per set code ("OP14" -> "2026-01-16") from the TCGplayer groups."""
+    out = {}
+    for r in conn.execute("SELECT abbreviation, published_on FROM groups WHERE abbreviation IS NOT NULL"):
+        code = _compact(r["abbreviation"])[:4] if _compact(r["abbreviation"])[:2] in ("OP", "EB", "ST") else \
+            _compact(r["abbreviation"])[:5]
+        if r["published_on"] and code not in out:
+            out[code] = r["published_on"][:10]
+    return out
+
+
+def is_current(name: str, event: str | None, first_seen: str | None, today: str, months: int,
+               dates: dict[str, str], history_start: str | None) -> bool:
+    """Current tournament card: its season, year or set lies within the last `months` months. Without a date in
+    the name the first price counts, but only if it is newer than the start of our price history."""
+    when = prize.event_date(f"{name} {event or ''}", dates)
+    if when is None and first_seen and history_start and first_seen > _plus(history_start, 7):
+        when = first_seen
+    return bool(when) and when >= (date.fromisoformat(today) - timedelta(days=round(months * 30.4))).isoformat()
+
+
 def card_plans(conn: sqlite3.Connection, prize_cards: list, watch_evals: list, by_number: dict, rate: float,
                spike: float, settings: PlanSettings, chase: list[dict] | None = None, today: str | None = None,
                overrides: dict[int, str] | None = None, art: list[dict] | None = None,
-               prize_settings: prize.PrizeSettings | None = None) -> dict[str, list[dict]]:
-    """Must-have and nice-to-have cards. `overrides` (product id -> "must"/"nice") are the choices from the app."""
+               prize_settings: prize.PrizeSettings | None = None, index: dict | None = None) -> dict[str, list[dict]]:
+    """Must-have and nice-to-have cards. `overrides` (product id -> "must"/"nice") are the choices from the app.
+    Must-have: current tournament cards from Top 64 up to champion, 2nd and 3rd place, watchlist `tier1` and the
+    app's must-haves. Everything else goes to nice-to-have. Every entry gets its market analysis."""
     today = today or date.today().isoformat()
     overrides = overrides or {}
     prize_settings = prize_settings or prize.PrizeSettings()
     ids = [c.product_id for c in prize_cards] + [ev.card.product_id for ev in watch_evals]
     info = _product_info(conn, ids)
-    since = (date.fromisoformat(today) - timedelta(days=90)).isoformat()
-    lows = _lows(conn, ids, since)
     plans: dict[str, list[dict]] = {"must": [], "nice": []}
     seen = set()
     keep = 1 - settings.below_market
+    dates = set_dates(conn)
+    history_start = conn.execute("SELECT MIN(day) FROM prices").fetchone()[0]
+    must_places = set(settings.must_placements) - set(settings.nice_placements)
 
     for c in prize_cards:
         if c.product_id in seen:
             continue
-        tier = overrides.get(c.product_id) or ("nice" if c.entry.placement in settings.nice_placements else "must")
+        current = is_current(c.product_name, c.entry.event, c.first_seen, today, settings.current_months, dates,
+                             history_start)
+        default = "must" if current and c.entry.placement in must_places else "nice"
+        tier = overrides.get(c.product_id) or default
         market_eur = c.market_usd * rate if c.market_usd is not None else None
         cm = match.cardmarket_card(c.number, market_eur, by_number)
         ref = (cm and (cm["trend_eur"] or cm["avg30_eur"])) or (c.median30_usd * rate if c.median30_usd else market_eur)
@@ -303,17 +347,17 @@ def card_plans(conn: sqlite3.Connection, prize_cards: list, watch_evals: list, b
         if c.entry.placement in prize.TOP_PLACEMENTS:
             strategy.append("Fälschungsrisiko bei Sieger- und Championkarten: nur mit Käuferschutz kaufen, Fotos von "
                             "Vorder- und Rückseite verlangen, Verkäuferbewertungen prüfen.")
-        low = lows.get(c.product_id)
+        if not current:
+            strategy.append("Ältere Turnierkarte: Die Ausgabe ist vorbei, das Angebot wächst nicht mehr.")
         pl = _plan(
             "prize", tier, cm["name"] if cm else c.product_name, c.product_name, c.number,
             info.get(c.product_id, {}).get("image_url"), price_now,
             "Cardmarket" if cm and cm["low_eur"] else "TCGplayer", market_eur, ref, ref * keep if ref else None,
             c.change7 is not None and c.change7 >= spike, cm, strategy,
             {**c.links, **({"Cardmarket": cm["url"]} if cm else {}), **({"TCGplayer": c.url} if c.url else {})},
-            stars=c.stars, event=c.entry.event, placement=c.entry.placement, phase=c.phase, product_id=c.product_id,
-            low90=low * rate if low else None)
-        pl["timing"] = prize_timing(pl["status"], c.phase, c.first_seen, c.entry.placement, c.entry.reissued, today,
-                                    prize_settings)
+            stars=c.stars, event=c.entry.event, placement=c.entry.placement, phase=c.phase, product_id=c.product_id)
+        pl["current"] = current
+        pl["_prize"] = c
         plans[tier].append(pl)
         seen.add(c.product_id)
 
@@ -321,8 +365,8 @@ def card_plans(conn: sqlite3.Connection, prize_cards: list, watch_evals: list, b
         if item["product_id"] in seen:
             continue
         seen.add(item["product_id"])
-        plans[overrides.get(item["product_id"], "must")].append(
-            _retier(item["plan"], overrides.get(item["product_id"], "must")))
+        tier = overrides.get(item["product_id"], settings.chase_tier)
+        plans[tier].append(_retier(item["plan"], tier))
 
     for ev in watch_evals:
         card = ev.card
@@ -335,19 +379,16 @@ def card_plans(conn: sqlite3.Connection, prize_cards: list, watch_evals: list, b
         ref = (cm and (cm["trend_eur"] or cm["avg30_eur"])) or (ev.median30_usd * rate if ev.median30_usd else market_eur)
         target = ev.watch.target_eur if ev.watch and ev.watch.target_eur else (ref * keep if ref else None)
         price_now = (cm and cm["low_eur"]) or market_eur
-        release = _set_release(info.get(card.product_id))
-        low = lows.get(card.product_id)
         pl = _plan(
             "own" if own else "watch", tier, cm["name"] if cm else card.name, card.name, card.number,
             info.get(card.product_id, {}).get("image_url"), price_now,
             "Cardmarket" if cm and cm["low_eur"] else "TCGplayer", market_eur, ref, target,
             ev.change7 is not None and ev.change7 >= spike, cm,
-            [("Deine Auswahl aus der Suche" if own else "Watchlist") + f": kaufen bis {_money(target)}."]
-            + list(ev.warnings),
+            [("Deine Auswahl aus der Suche" if own else "Watchlist") + "."] + list(ev.warnings),
             {**({"Cardmarket": cm["url"]} if cm else {}), **({"TCGplayer": card.url} if card.url else {})},
-            event=card.group_name, stop=ev.stop, product_id=card.product_id, low90=low * rate if low else None,
-            release=release)
-        pl["timing"] = set_timing(pl["status"], release, today)
+            event=card.group_name, stop=ev.stop, product_id=card.product_id,
+            release=_set_release(info.get(card.product_id)))
+        pl["_fixed_target"] = bool(ev.watch and ev.watch.target_eur)
         plans[tier].append(pl)
         seen.add(card.product_id)
 
@@ -360,9 +401,80 @@ def card_plans(conn: sqlite3.Connection, prize_cards: list, watch_evals: list, b
         tier = overrides.get(item["product_id"], "nice")
         plans[tier].append(_retier(item["plan"], tier))
 
+    analyse_plans(conn, plans["must"] + plans["nice"], today, rate, settings, spike, prize_settings, index)
     for tier in plans:
-        plans[tier].sort(key=lambda p: -p["score"])
+        plans[tier].sort(key=lambda p: (-p["score"], -(p["price_now_eur"] or 0)))
     return plans
+
+
+def _segment(pl: dict) -> str:
+    return {"prize": "prize", "chase": "art", "art": "art"}.get(pl["kind"], "all")
+
+
+def analyse_plans(conn: sqlite3.Connection, plans: list[dict], today: str, rate: float, settings: PlanSettings,
+                  spike: float, prize_settings: prize.PrizeSettings, index: dict | None = None) -> None:
+    """Market analysis for every card: potential, recommendation with buy price, chart, timing, priority."""
+    ids = [p["product_id"] for p in plans if p.get("product_id")]
+    stats = market.metrics(conn, today, ids)
+    index = index or {}
+    for pl in plans:
+        m = stats.get(pl.get("product_id"))
+        c = pl.pop("_prize", None)
+        fixed = pl.pop("_fixed_target", False)
+        name = (pl.get("tcg_name") or "").lower()
+        rank = max([v for k, v in ART_RANK.items() if k in name] or [0])
+        top = any(ch.lower() in name for ch in prize_settings.top_characters)
+        cm = pl.get("cardmarket")
+        us_premium = (pl["tcg_market_eur"] / cm["trend_eur"] - 1) if cm and cm.get("trend_eur") and \
+            pl.get("tcg_market_eur") else None
+        age = (date.fromisoformat(today) - date.fromisoformat(pl["set_release"])).days if pl.get("set_release") else None
+        seg = index.get(_segment(pl)) or index.get("all") or {}
+        pot = market.potential(m, pl["kind"], stars=pl.get("stars") or 0, art_rank=rank, top_character=top,
+                               reissued=bool(c and c.entry.reissued), stop=pl["status"] == "skip",
+                               segment_change30=seg.get("change30"), us_premium=us_premium, age_days=age, spike=spike)
+        distributing = pl.get("phase") == "Ausgabe läuft"
+        stale = bool(m and m.days and m.price is None and pl.get("price_source") == "TCGplayer")
+        rec = market.recommend(m, pl["reference_eur"], pl["price_now_eur"], settings.below_market, spike,
+                               stop=pl["status"] == "skip", distributing=distributing, potential_score=pot["score"],
+                               stale=stale)
+        if fixed and pl["target_eur"]:  # a fixed watchlist target wins over the analysis
+            rec["buy_eur"] = pl["target_eur"]
+            if rec["action"] in ("buy", "offer", "watch", "wait_fall") and pl["price_now_eur"] is not None:
+                rec["action"] = "buy" if pl["price_now_eur"] <= pl["target_eur"] else (
+                    "offer" if pl["price_now_eur"] <= pl["target_eur"] * 1.1 else rec["action"])
+                rec["label"] = market.ACTIONS[rec["action"]]
+        if pl["kind"] == "chase" and rec["action"] in ("watch", "offer") and pl["status"] == "buy" and not stale:
+            rec["action"], rec["label"] = "buy", market.ACTIONS["buy"]  # its price dipped below the market price
+        pl["target_eur"] = rec["buy_eur"] if rec["buy_eur"] is not None else pl["target_eur"]
+        pl["status"] = market.STATUS_OF[rec["action"]]
+        pl["status_label"] = rec["label"]
+        price = pl["price_now_eur"]
+        pl["gap_eur"] = _round(price - pl["target_eur"]) if price is not None and pl["target_eur"] else None
+        pl["low90_eur"] = rec["low90_eur"]
+        pl["reachable"] = (rec["low90_eur"] <= pl["target_eur"]) if rec["low90_eur"] and pl["target_eur"] else None
+        pl["analysis"] = {
+            "action": rec["action"], "action_label": rec["label"], "buy_eur": rec["buy_eur"],
+            "support_eur": rec["support_eur"], "low90_eur": rec["low90_eur"],
+            "high90_eur": _round(pl["reference_eur"] * m.high90 / m.median30) if m and m.high90 and m.median30
+            and pl["reference_eur"] else None,
+            "potential": pot["score"], "potential_label": pot["label"], "potential_notes": pot["notes"],
+            "trend": market.trend_label(m, spike), "change7": _round(m.change7) if m else None,
+            "change30": _round(m.change30) if m else None, "change90": _round(m.change90) if m else None,
+            "volatility": _round(m.volatility) if m else None, "days": m.days if m else 0,
+            "us_premium": _round(us_premium), "reasons": rec["reasons"],
+            "chart": market.chart(m, rate, pl["reference_eur"] if cm else None),
+            "price_usd": m.price if m else None,
+        }
+        if pl["kind"] == "prize" and c is not None:
+            pl["timing"] = prize_timing(pl["status"], c.phase, c.first_seen, c.entry.placement, c.entry.reissued,
+                                        today, prize_settings)
+        else:
+            pl["timing"] = set_timing(pl["status"], pl.get("set_release"), today)
+        if rec["action"] == "wait_fall" and pl["timing"]["when"] == "Unter Ziel":
+            pl["timing"]["when"] = "Abwarten"
+        if rec["action"] == "offer":
+            pl["timing"]["when"] = "Preisvorschlag"
+        _rescore(pl)
 
 
 def _chase_rows(conn: sqlite3.Connection, day: str, rate: float, by_number: dict, settings: PlanSettings,
@@ -501,7 +613,8 @@ def display_timing(release: str | None, today: str, max_price: float | None = No
 
 
 def display_plans(conn: sqlite3.Connection, searches: list, rate: float, today: str,
-                  calendar: list[dict] | None = None) -> list[dict]:
+                  calendar: list[dict] | None = None, index: dict | None = None, spike: float = 0.30,
+                  cm_boxes: dict | None = None) -> list[dict]:
     """Release date, picture, TCGplayer price and buying time for every display in `displays.toml`. The prices and
     buy limit come from the display sniper (`app-displays.json`); the app joins both by name."""
     groups = conn.execute("SELECT group_id, name, abbreviation, published_on FROM groups").fetchall()
@@ -541,14 +654,28 @@ def display_plans(conn: sqlite3.Connection, searches: list, rate: float, today: 
             hit = match.best_match(s.name, [(i, e.get("name", "")) for i, e in enumerate(calendar)], threshold=0.5)
             value = calendar[hit[0]].get("release") if hit else None
             release = value if value and DATE_RE.fullmatch(str(value)) else None
-        market = box["market"] if box and box["market"] else None
+        box_market = box["market"] if box and box["market"] else None
         out.append({
             "name": s.name, "code": code, "set_name": getattr(s, "set_name", None), "release": release or None,
             "image": box["image_url"] if box else None, "tcg_name": box["name"] if box else None,
-            "tcg_market_eur": _round(market * rate) if market else None, "tcg_url": box["url"] if box else None,
-            "max_price_eur": s.max_price_eur, "note": s.note,
+            "tcg_market_eur": _round(box_market * rate) if box_market else None, "tcg_url": box["url"] if box else None,
+            "max_price_eur": s.max_price_eur, "note": s.note, "product_id": box["product_id"] if box else None,
             "timing": display_timing(release or None, today, s.max_price_eur, bool(getattr(s, "alert_existing", False))),
         })
+    stats = market.metrics(conn, today, [d["product_id"] for d in out if d["product_id"]])
+    seg = (index or {}).get("sealed") or {}
+    for d in out:
+        m = stats.get(d["product_id"])
+        trend = (cm_boxes or {}).get(d["name"])
+        age = (date.fromisoformat(today) - date.fromisoformat(d["release"])).days if d["release"] else None
+        pot = market.potential(m, "display", age_days=age, segment_change30=seg.get("change30"), spike=spike)
+        reasons = []
+        if m and m.change30 is not None:
+            reasons.append(f"Preis in 30 Tagen {m.change30 * 100:+.0f} % (TCGplayer, USA).")
+        d["analysis"] = {"potential": pot["score"], "potential_label": pot["label"], "potential_notes": pot["notes"],
+                         "trend": market.trend_label(m, spike), "change7": _round(m.change7) if m else None,
+                         "change30": _round(m.change30) if m else None, "change90": _round(m.change90) if m else None,
+                         "days": m.days if m else 0, "chart": market.chart(m, rate, trend), "reasons": reasons}
     return out
 
 
@@ -733,9 +860,20 @@ def _sealed_candidates(conn: sqlite3.Connection, rate: float) -> list[dict]:
     return out
 
 
+def is_premium(name: str, price: float | None, settings: PlanSettings) -> bool:
+    """Important Bandai product for the must-have list: anniversary set or premium promo product with good cards."""
+    lowered = (name or "").lower()
+    return (any(w in lowered for w in settings.premium_words) and not any(w in lowered for w in settings.premium_exclude)
+            and (price or 0) >= settings.premium_min_eur)
+
+
 def promo_plans(conn: sqlite3.Connection, cm_promos: list[dict], collections: list, rate: float,
-                msrp_usd: dict, today: str, exclude: list[str] | None = None) -> list[dict]:
-    """All English promo sets (must-have) with lowest price, target price, picture, release date and priority."""
+                msrp_usd: dict, today: str, exclude: list[str] | None = None, settings: PlanSettings | None = None,
+                index: dict | None = None, spike: float = 0.30,
+                top_characters: list[str] | None = None) -> list[dict]:
+    """All English promo sets with lowest price, target price, picture, release date, market analysis and priority.
+    Anniversary sets and premium products with good cards are must-have (`tier`), the rest nice-to-have."""
+    settings = settings or PlanSettings()
     exclude = [w.lower() for w in (exclude if exclude is not None else PlanSettings().promo_exclude)]
     cm_promos = [p for p in cm_promos if not any(w in (p.get("name") or "").lower() for w in exclude)]
     sealed = _sealed_candidates(conn, rate)
@@ -785,9 +923,49 @@ def promo_plans(conn: sqlite3.Connection, cm_promos: list[dict], collections: li
             "content_value_eur": _round(value_eur), "released": released, "added": (p.get("date_added") or "")[:10],
             "upcoming": upcoming, "status": status, "score": score, "advice": advice,
             "image": (tcg or {}).get("image_url"), "tcg_name": (tcg or {}).get("name"),
-            "tcg_market_eur": (tcg or {}).get("market_eur"),
+            "tcg_market_eur": (tcg or {}).get("market_eur"), "tcg_product_id": (tcg or {}).get("product_id"),
             "links": {"Cardmarket": cardmarket_exact_url(p["name"]),
                       **({"TCGplayer": tcg["url"]} if tcg and tcg.get("url") else {})},
         })
+    stats = market.metrics(conn, today, [x["tcg_product_id"] for x in promos if x["tcg_product_id"]])
+    seg = (index or {}).get("sealed") or {}
+    for x in promos:
+        premium = is_premium(x["name"], max([v for v in (x["trend_eur"], x["low_eur"], x["content_value_eur"]) if v]
+                                            or [0]), settings)
+        x["tier"], x["kind"] = ("must", "premium") if premium else ("nice", "promo")
+        m = stats.get(x["tcg_product_id"])
+        top = any(ch.lower() in x["name"].lower() for ch in (top_characters or []))
+        age = (date.fromisoformat(today) - date.fromisoformat(x["released"])).days if x["released"] else None
+        pot = market.potential(m, "premium" if premium else "promo", top_character=top,
+                               segment_change30=seg.get("change30"), age_days=age, spike=spike)
+        if x["status"] == "buy" and x["low_eur"] and x["trend_eur"] and x["low_eur"] < x["trend_eur"] * market.SUSPICIOUS:
+            action, label = "check", market.ACTIONS["check"]
+            x["status"], x["score"] = "watch", 50
+            x["advice"] = ("Günstigstes Angebot unter 40 % vom Marktpreis: meist andere Sprache, beschädigt oder "
+                           "unvollständig. Genau prüfen.")
+        elif x["status"] == "buy":
+            action, label = "buy", market.ACTIONS["buy"]
+        elif x["status"] == "preorder":
+            action, label = "preorder", "Vorbestellen zum UVP"
+        elif m and m.change7 is not None and m.change7 >= spike:
+            action, label = "wait_spike", market.ACTIONS["wait_spike"]
+        elif x["low_eur"] and x["target_eur"] and x["low_eur"] <= x["target_eur"] * 1.1:
+            action, label = "offer", market.ACTIONS["offer"]
+        elif m and m.change30 is not None and m.change30 <= -0.10:
+            action, label = "wait_fall", market.ACTIONS["wait_fall"]
+        else:
+            action, label = "watch", market.ACTIONS["watch"]
+        x["analysis"] = {
+            "action": action, "action_label": label, "buy_eur": x["target_eur"], "potential": pot["score"],
+            "potential_label": pot["label"], "potential_notes": pot["notes"], "trend": market.trend_label(m, spike),
+            "change7": _round(m.change7) if m else None, "change30": _round(m.change30) if m else None,
+            "change90": _round(m.change90) if m else None, "days": m.days if m else 0,
+            "chart": market.chart(m, rate, x["trend_eur"]), "reasons": [x["advice"]],
+        }
+        if action == "offer":
+            x["timing"] = {**x["timing"], "when": "Preisvorschlag"}
+        elif action == "wait_fall":
+            x["timing"] = {**x["timing"], "when": "Abwarten"}
+        x["score"] = int(x["score"] + (pot["score"] - 50) / 10) if premium else min(60, int(x["score"] * 0.7))
     promos.sort(key=lambda x: (-x["score"], -int((x["added"] or "0").replace("-", "") or 0)))
     return promos

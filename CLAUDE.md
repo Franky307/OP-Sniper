@@ -68,10 +68,12 @@ purchases.toml ──► outcomes.py (Alert-Ergebnisse, eigene Käufe)
   `app.yml` bauen sie nach jedem täglichen Lauf und Display-Lauf und veröffentlichen sie auf GitHub Pages.
 - `match.py` – TCGplayer ↔ Cardmarket: Karten über den Code („Name (Code)“), Version nach Preisnähe mit Angabe der
   Sicherheit; Produkte über normalisierte Wortmengen.
-- `plan.py` – Franky's Must-have-Regeln: alle Turnierkarten Top 64 bis Champion (inkl. Store-Sieger, ohne
-  Teilnehmerkarten), Chase-Karten (Alt-Art, Manga, SP, Gold, SEC, ab `chase_min_eur`) nur wenn unter Marktpreis,
-  Watchlist `tier1`, Displays aus `displays.toml` (`display_plans`: Set über den Code, Box, Release, Bild), Promo-Sets;
-  Nice-to-have = Finalisten (`nice_placements`), besondere Artworks (`art_cards`, `art_max`), übrige Watchlist.
+- `plan.py` – Franky's Must-have-Regeln (seit 0.12): aktuelle Turnierkarten (`is_current`: Saison/Jahr/Set in den
+  letzten `current_months`, `prize.event_date`) mit Platzierung aus `must_placements` (Top 64 bis Champion, 2./3. Platz,
+  Finalist, Sieger, ohne Teilnehmerkarten), Premium- und Jubiläums-Produkte (`is_premium`), Displays aus `displays.toml`
+  (`display_plans`: Set über den Code, Box, Release, Bild), Watchlist `tier1`. Alles andere ist Nice-to-have: ältere
+  Turnierkarten, Chase-Karten unter Marktpreis (`chase_tier`), besondere Artworks (`art_cards`, `art_max`), übrige
+  Promos und Watchlist. `analyse_plans` setzt Empfehlung, Kaufpreis (`target_eur`), Status und Potenzial aus `market.py`.
   Jeder Eintrag hat `timing` (Kaufzeitpunkt: Turnierkarten nach Ausgabe-Phase, Karten und Displays neuer Sets
   3–8 Wochen nach Release, neue Produkte zum UVP vorbestellen) und den Tiefstwert der letzten 90 Tage.
   Score für Käufe: Basis + Sterne + Abschlag + Wert der Karte (`_value_bonus`). Kauf, wenn günstigstes Angebot ≤ Marktpreis × (1 − `below_market`, Standard 0,10). Jeder Eintrag
@@ -81,6 +83,12 @@ purchases.toml ──► outcomes.py (Alert-Ergebnisse, eigene Käufe)
   sofort sichtbar sind.
 - Cardmarket-Einzelkarten: `cm_singles` (nur letzter Stand, kein Verlauf) im Display-DB; der tägliche Lauf liest sie
   nur (restore-displays, read-only). Cardmarket-Links suchen immer nach dem Kartencode.
+- `market.py` – Marktanalyse: Kennzahlen je Produkt aus 90 Tagen TCGplayer (Trend 7/30/90, Unterstützung = 20-%-Quantil,
+  Hoch/Tief, Schwankung, Wochenpreise fürs Diagramm), Marktindex je Bereich (`market_index`), Potenzial 0–100
+  (`potential`), Empfehlung mit Kaufpreis (`recommend`; Niveau von Cardmarket, Form der Kurve von TCGplayer; nicht ins
+  fallende Messer; auffällig billig = prüfen; kein aktueller Preis = beobachten). Tägliche Tabellen `market_index`,
+  `recommendations`, `cm_history`; `evaluate` (Kursentwicklung 30 Tage nach Empfehlung), `curve_after`/`insights`
+  (Preisverlauf nach erster Notierung bzw. Set-Release), `movers`.
 - `wishlist.py` – Frankys Auswahl aus der App (`wishlist.json`, schreibt die App über die GitHub-API mit seinem
   Token): Must-have = Watchlist `tier1`, Nice-to-have = Watchlist; die Wahl verschiebt auch Turnier- und Chase-Karten
   (`overrides`). Kaputte Datei = keine Auswahl, der Lauf darf nicht abbrechen.
@@ -145,7 +153,10 @@ python -m unittest discover -s tests
       plus Kalender mit Vorbestellstart und Shops, Displays per Set-Name (`set_name`).
 - [x] Phase 15: Must-have mit allen Kategorien, Zielpreis, Tiefstwert 90 Tage und Kaufzeitpunkt; Nice-to-have mit
       Finalisten und Artworks; Suche über alle Karten mit Verschieben (`wishlist.json`, GitHub-Token in der App).
-- [ ] Phase 5 (Teil 2): Preisverlauf als Diagramm je Karte, Modellgüte über die Zeit.
+- [x] Phase 16: Marktanalyse mit Empfehlung, Kaufpreis, Potenzial und Preisdiagramm je Eintrag; Marktindex,
+      Empfehlungs-Check, Datenerkenntnisse, Sammler-Tipps; Must-have auf Pflichtkäufe verschlankt.
+- [ ] Phase 5 (Teil 2): Modellgüte über die Zeit; Cardmarket-Verlauf (`cm_history`) in die Analyse einbeziehen,
+      sobald genug Tage gesammelt sind; Empfehlungsregeln anhand von `evaluate` nachstellen.
 - [ ] Später: Kalibrierung der Wahrscheinlichkeiten prüfen; zweites Modell für Verlustrisiko (−15 % in 30 Tagen).
 
 ## Bekannte Grenzen

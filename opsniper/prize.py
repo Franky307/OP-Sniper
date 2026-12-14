@@ -24,9 +24,9 @@ from .engine import load_snapshots
 from .fmt import cardmarket_search_url
 from .signals import median_before, price_on_or_before
 
-PLACEMENT_BASE = {"Top 4": 4, "Serial": 4, "Regional-Sieger": 4, "Top 8": 4, "Top 16": 3, "Finalist": 3, "Top 32": 2,
-                  "Store-Sieger": 2, "Top 64": 1}
-TOP_PLACEMENTS = {"Champion", "1st Place", "2nd Place", "Trophy"}  # auction-house cards, not for sniping
+PLACEMENT_BASE = {"Top 4": 4, "Serial": 4, "Regional-Sieger": 4, "Finals-Sieger": 4, "Top 8": 4, "Top 16": 3,
+                  "Finalist": 3, "Top 32": 2, "Store-Sieger": 2, "Top 64": 1}
+TOP_PLACEMENTS = {"Champion", "1st Place", "2nd Place", "3rd Place", "Trophy"}  # auction-house cards, not for sniping
 
 
 @dataclass
@@ -128,7 +128,7 @@ def load_catalog(path: str | Path) -> list[PrizeEntry]:
 
 _TOP_RE = re.compile(r"\btop\s*(4|8|16|32|64)\b", re.IGNORECASE)
 # "Champion" as a word, so that "Championship" does not count as a first place
-_TOP_PLACEMENT_RE = re.compile(r"\b(champion|1st place|2nd place|trophy)\b", re.IGNORECASE)
+_TOP_PLACEMENT_RE = re.compile(r"\b(champion|1st place|2nd place|3rd place|trophy)\b", re.IGNORECASE)
 
 
 def detect(product_name: str) -> PrizeEntry | None:
@@ -146,17 +146,46 @@ def detect(product_name: str) -> PrizeEntry | None:
         placement = "Store-Sieger"  # store-level trophy and winner cards, one per store event
     elif _TOP_PLACEMENT_RE.search(name):
         word = _TOP_PLACEMENT_RE.search(name).group(1).lower()
-        placement = next(w for w in ("Champion", "1st Place", "2nd Place", "Trophy") if w.lower() == word)
+        placement = next(w for w in ("Champion", "1st Place", "2nd Place", "3rd Place", "Trophy") if w.lower() == word)
     elif "finalist" in lowered:
-        placement = "Finalist"  # finalist card sets go to the top cut (Franky: nice-to-have)
+        placement = "Finalist"  # finalist card sets go to the top cut (Top 32 at regionals)
+    elif "top player pack" in lowered:
+        placement = "Top 64"  # Top Player Packs go to the Top 64 of the championship finals
     elif "winner" in lowered and "participant" not in lowered:
-        # one copy per event: rare at a regional, common at store level (store championships, winner packs)
-        placement = "Regional-Sieger" if "regional" in lowered else "Store-Sieger"
+        # one copy per event: rare at a regional or the championship finals, common at store level
+        if "regional" in lowered:
+            placement = "Regional-Sieger"
+        elif re.search(r"\bcs\s?\d|championship \d{4}", lowered):
+            placement = "Finals-Sieger"  # championship series winner card sets
+        else:
+            placement = "Store-Sieger"
+    elif "treasure cup" in lowered:
+        placement = "Top 64"  # treasure cup prize cards start at the Top 64
     else:
         return None
     event = next((e for e in ("Treasure Cup", "Regional", "Store Championship", "Championship", "Flagship")
                   if e.lower() in lowered), "Turnier")
     return PrizeEntry(name=name, event=event, placement=placement, auto=True)
+
+
+_SEASON_RE = re.compile(r"\b(\d{2})\s?[-\u30fc]\s?(\d{2})\b")
+_YEAR_RE = re.compile(r"\b(20\d{2})\b")
+_SET_RE = re.compile(r"\b(OP|EB|ST|PRB)\s?-?\s?(\d{2})\b", re.IGNORECASE)
+
+
+def event_date(text: str, set_dates: dict[str, str] | None = None) -> str | None:
+    """Rough date of a tournament card from its name or event: season "26-27" = end of the season (30.06.2027),
+    a year = 1 September of that year, a set code ("OP14 Release Event") = release of that set."""
+    season = _SEASON_RE.search(text or "")
+    if season and int(season.group(2)) == int(season.group(1)) + 1:
+        return f"20{season.group(2)}-06-30"
+    year = _YEAR_RE.search(text or "")
+    if year:
+        return f"{year.group(1)}-09-01"
+    code = _SET_RE.search(text or "")
+    if code and set_dates:
+        return set_dates.get(f"{code.group(1).upper()}{code.group(2)}")
+    return None
 
 
 def stars_for(entry: PrizeEntry, product_name: str, price_changes: int, settings: PrizeSettings) -> tuple[int, list[str]]:
