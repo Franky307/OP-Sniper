@@ -2,72 +2,164 @@
 # automatisch bei TCGplayer (Vorverkauf, Erscheinungsdatum, Bild) und Cardmarket (neue Angebote) findet.
 # Änderungen hier stehen nach wenigen Minuten in der App (der Workflow „App aktualisieren“ startet von selbst).
 #
-# Felder: name, kind (Booster | Premium | Promo-Set | Event), release oder date (JJJJ-MM-TT),
+# Felder: name, kind (Booster | Starter Deck | Premium | Promo-Set | Event), release oder date (JJJJ-MM-TT),
 #         preorder_start (JJJJ-MM-TT), preorder (Text), price (Text), contents, where, link, strategy,
 #         source (Quelle, Pflicht), note, image (Bild-URL), keep = true (auch ohne Datum anzeigen)
 #         [[entry.shops]] name, price_eur, url  (Vorbesteller; die App sortiert nach Preis)
 # Vergangene Termine blendet die App aus.
 
 [[entry]]
+name = "Starter Deck -The Desert Princess and the Pirates- [ST-37]"
+kind = "Starter Deck"
+release = "2026-12-18"
+price = "16,99 $ (UVP USA)"
+contents = "Fertiges Deck mit 51 Karten, 10 DON!!-Karten, Bonus-Pack mit 3 Karten, Spielunterlage"
+where = "Händler und Spieleläden"
+link = "https://en.onepiece-cardgame.com/products/st37.html"
+strategy = "Nur bei Bedarf zum Ladenpreis kaufen."
+source = "Bandai (en.onepiece-cardgame.com)"
+
+[[entry]]
+name = "Starter Deck -Baroque Works- [ST-38]"
+kind = "Starter Deck"
+release = "2026-12-18"
+price = "16,99 $ (UVP USA)"
+contents = "Fertiges Deck mit 51 Karten, 10 DON!!-Karten, Bonus-Pack mit 3 Karten, Spielunterlage"
+where = "Händler und Spieleläden"
+link = "https://en.onepiece-cardgame.com/products/st38.html"
+strategy = "Nur bei Bedarf zum Ladenpreis kaufen."
+source = "Bandai (en.onepiece-cardgame.com)"
+
+[[entry]]
+name = "Premium Card Collection -Best Selection vol.7-"
+kind = "Premium"
+release = "2026-12-25"
+preorder = "Premium Bandai USA und Händler; Stand 14.12.2026 bei mikiscardshop.at (36,99 €), onytcg.it (44,90 €) und universetcg.com (45 €) ausverkauft"
+price = "24,99 £ (UVP UK)"
+where = "Premium Bandai (USA) und Händler"
+link = "https://en.onepiece-cardgame.com/news/nextplan_2026.html"
+strategy = "Premium Card Collection: nur zum UVP oder knapp darüber kaufen, nicht beim Scalper."
+source = "Bandai (Next Plan 2026); Termin und Preise: universetcg.com, onytcg.it, mikiscardshop.at, totalcards.net"
+note = "Termin je nach Händler 25.12.2026 (universetcg.com, onytcg.it) bis 08.01.2027 (man-of-games.de)."
+
+[[entry]]
 name = "Extra Booster -EAST BLUE- [EB-06]"
 kind = "Booster"
 release = "2027-01-29"
-preorder = "Bei deinen Händlern noch nicht bestätigt"
+preorder = "Stand 14.12.2026 keine Vorbestellung zum Ladenpreis offen (oupi.eu 119,76 € ausverkauft, cardcosmos.de Preis folgt); offene EU-Vorbestellungen nur weit über UVP (universetcg.com 288 €)"
 price = "4,99 $ pro Booster (UVP USA)"
 contents = "Set mit 67+1 Kartenarten rund um das East Blue"
 where = "Händler und Spieleläden"
 link = "https://en.onepiece-cardgame.com/products/eb06.html"
 strategy = "Display beim Händler zum Ladenpreis vorbestellen; Chase-Karten erst 3 bis 4 Wochen nach Release kaufen."
-source = "Bandai (en.onepiece-cardgame.com)"
+source = "Bandai (en.onepiece-cardgame.com); Shops: oupi.eu, cardcosmos.de, universetcg.com"
 
 [[entry]]
 name = "Booster Pack -COME IN, WORLD- [OP-19]"
 kind = "Booster"
 release = "2027-03-05"
-preorder = "Bei deinen Händlern noch nicht bestätigt"
+preorder = "Stand 14.12.2026 keine Vorbestellung zum Ladenpreis offen (comicplanet.de 119,99 €, erst ab Release bestellbar; card-corner.de „Verkauf startet bald“; card-collector.net 175 € ausverkauft)"
 price = "4,99 $ pro Booster (UVP USA)"
 contents = "Hauptset OP-19"
 where = "Händler und Spieleläden"
 link = "https://en.onepiece-cardgame.com/products/op19.html"
 strategy = "Display zum Ladenpreis vorbestellen, nie über UVP; Einzelkarten mit Zielpreis nach dem Release-Dip."
-source = "Bandai (en.onepiece-cardgame.com)"
+source = "Bandai (en.onepiece-cardgame.com); Shops: comicplanet.de, card-corner.de, card-collector.net"
+
+[[entry]]
+name = "Premium Card Collection -29th Anniversary Edition-"
+kind = "Premium"
+release = "2027-03-05"
+preorder = "Premium Bandai USA, Australien, Neuseeland seit 06.07.2026; in Europa nur über Händler (totalcards.net ausverkauft)"
+price = "10 $ (UVP USA)"
+contents = "8 Karten mit Sonder-Illustration zum 29. Jubiläum: 4× normal (wie die Beilage der Weekly Shonen Jump 33) und 4× Premium-Version mit Spezialveredelung"
+where = "Premium Bandai (USA, Australien, Neuseeland); in Europa über Händler"
+link = "https://en.onepiece-cardgame.com/products/cardcollection29th.html"
+strategy = "Jubiläums-Collection: zum UVP sichern, nicht beim Scalper kaufen."
+source = "Bandai (en.onepiece-cardgame.com); Termin: man-of-games.de (Produktkalender), Premium Bandai USA liefert laut @OPMerchandise im März 2027"
 
 [[entry]]
 name = "Premium Extra Booster -THE DRAWING OF YOUR DREAMS- [PEB-01]"
 kind = "Premium"
 release = "2027-04-23"
-preorder = "Bei deinen Händlern noch nicht bestätigt"
+preorder = "Stand 14.12.2026 keine Vorbestellung zum Ladenpreis gefunden (cardlantis.de 159,99 € ausverkauft)"
 price = "7,99 $ pro Booster (UVP USA)"
 contents = "Erste Premium-Extra-Reihe: 16 Karten pro Booster, alle Holo, 88+30 Kartenarten"
 where = "Händler und Spieleläden"
 link = "https://en.onepiece-cardgame.com/products/peb01.html"
 strategy = "Neue Premium-Reihe: Display nur zum Ladenpreis vorbestellen. Versiegelt keine Wertanlage, solange Bandai nachdruckt."
-source = "Bandai (en.onepiece-cardgame.com)"
+source = "Bandai (en.onepiece-cardgame.com); Shop: cardlantis.de"
+
+[[entry]]
+name = "Starter Decks ST-39 bis ST-44"
+kind = "Starter Deck"
+release = "2027-04-23"
+preorder = "Noch nicht offen (miniaturemarket.com: Vorbestellung startet erst näher am Release)"
+contents = "6 Starter Decks"
+where = "Händler und Spieleläden"
+strategy = "Nur bei Bedarf zum Ladenpreis kaufen."
+source = "Händlerkalender man-of-games.de; miniaturemarket.com (ST-39, April 2027)"
+
+[[entry]]
+name = "ONE PIECE Heroines Precious Set"
+kind = "Premium"
+release = "2027-06-04"
+preorder = "Premium Bandai USA; in Europa Stand 14.12.2026 nicht bestellbar (card-knights.de 95,50 € ausverkauft, dracoon.nl Verkauf noch nicht gestartet)"
+price = "69,99 £ (UVP UK)"
+contents = "1 Promo-Karte, 10 DON!!-Karten, 70 Sleeves, Playmat, Storage Box (laut card-knights.de)"
+where = "Premium Bandai (USA); EU-Händler"
+link = "https://p-bandai.com/us/item/N2897694002"
+strategy = "Premium-Set: nur zum UVP vorbestellen, nie über UVP."
+source = "Premium Bandai USA (p-bandai.com); Händler: card-knights.de, dracoon.nl, asmodee.co.uk"
+note = "Termin laut dracoon.nl und bananagames.ca, vorbehaltlich; asmodee.co.uk nennt 04/06/2026."
+
+[[entry]]
+name = "Chinese 3rd Anniversary Set (Englisch)"
+kind = "Premium"
+release = "2027-07-02"
+preorder = "Premium Bandai USA vom 04.08. bis 20.08.2026 (vorbei); in Europa Stand 14.12.2026 noch kein Shop gefunden"
+price = "100 $ (UVP USA)"
+contents = "11 Promo-Karten, 10 DON!!-Karten, Playmat, Storage Box, 70 Sleeves"
+where = "Premium Bandai (USA); Händler"
+link = "https://en.onepiece-cardgame.com/products/3rd_anniversary_set_cn.html"
+strategy = "Englische Fassung des chinesischen Jubiläums-Sets: nur zum UVP oder knapp darüber kaufen, Händlerpreise mit 100 $ vergleichen."
+source = "Bandai (en.onepiece-cardgame.com); Vorbestellzeitraum: bountytcg.app; Termin: man-of-games.de, bananagames.ca"
 
 [[entry]]
 name = "4th Anniversary Set (Englisch)"
 kind = "Premium"
-release = "unbekannt"
-preorder = "Offizielle Vorbestellung vorbei; Händler führen es als „Japanese 4th Anniversary Set - EN“"
+release = "2027-07-02"
+preorder = "Offizielle Vorbestellung vorbei; Händler führen es als „Japanese 4th Anniversary Set - EN“. Stand 14.12.2026 bei keinem geprüften EU-Shop bestellbar: card-knights.de (222,22 €), boardgamezone.eu (211,73 €), ptmerch.com (199,90 €), uplay.it (270 €) ausverkauft; ktcards.de 249,90 € nur im Laden in Kaltenkirchen, keine Reservierung"
 price = "Händler-UVP rund 218 €"
 contents = "9 Promo-Karten, 70 Sleeves, Playmat, Deck Case, Storage Box (Design GOO CHOKI PAR)"
 where = "EU-Händler über Blackfire; Bandai-Nr. 2873815, EAN 810199503820"
 strategy = "Ziel höchstens 300 € inkl. Versand. Der Display-Sniper meldet eBay-Angebote bis 300 €."
-source = "Händlerseiten (boardgamezone.eu, blackfire.eu)"
+source = "Händlerseiten (boardgamezone.eu, blackfire.eu); Termin: ktcards.de, tcgfactory.com, man-of-games.de"
 keep = true
 
 [[entry]]
 name = "Premium Card Collection -Ace & Sabo & Luffy-"
 kind = "Premium"
-release = "unbekannt"
+release = "2027-04-02"
 preorder = "Premium Bandai; Termin auf der Bandai-Seite nicht angegeben"
 price = "30 $ (UVP USA)"
 contents = "14 Karten und ein Kartenheft, Ace, Sabo und Luffy als Marine"
 where = "Premium Bandai (USA, Australien, Neuseeland); in Europa über Händler"
 link = "https://en.onepiece-cardgame.com/products/card_collection_asl.html"
 strategy = "Premium Card Collections waren bisher deutlich mehr wert als der UVP: unbedingt zum UVP sichern."
-source = "Bandai (en.onepiece-cardgame.com)"
+source = "Bandai (en.onepiece-cardgame.com); Termin: Händlerkalender man-of-games.de"
 keep = true
+
+[[entry]]
+name = "BANDAI CARD GAMES Fest 26-27 Orlando"
+kind = "Event"
+date = "2027-01-07"
+preorder = "Event vom 07. bis 10.01.2027, mit den Championship 26-27 Finals Season 2"
+contents = "Event-Produkte und Turnier-Preiskarten; Gratis-Promo P-110 Monkey.D.Luffy"
+where = "Orlando (Orange County Convention Center)"
+link = "https://en.onepiece-cardgame.com/events/bcgfest25-26-orlando.html"
+strategy = "Preiskarten der Finals tauchen danach bei eBay auf: in den ersten Wochen nach dem Event Preise beobachten."
+source = "Bandai (en.onepiece-cardgame.com)"
 
 [[entry]]
 name = "BANDAI CARD GAMES Fest 26-27 London"
