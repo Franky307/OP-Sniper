@@ -176,3 +176,25 @@ class ClientTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HistoryTests(unittest.TestCase):
+    def test_share_counts_only_tournaments_before_the_day(self):
+        rows = [(days_ago(10), "OP13-079")] * 15 + [(days_ago(10), "OP01-001")] * 15 + [(TODAY, "OP13-079")] * 50
+        history = meta.MetaHistory(rows, window_days=28, min_decks=20)
+        self.assertAlmostEqual(history.share("op13-079", TODAY), 0.5)  # today's 50 decks are not seen yet
+        self.assertEqual(history.share("EB01-001", TODAY), 0.0)
+        self.assertTrue(history.share("OP13-079", days_ago(5)) == history.share("OP13-079", days_ago(5)))
+        early = history.share("OP13-079", days_ago(20))  # no tournaments before this day: no data, not zero
+        self.assertNotEqual(early, early)
+
+    def test_feature_is_part_of_the_model_features(self):
+        from opsniper import features
+        self.assertIn("meta_share", features.FEATURES)
+        history = meta.MetaHistory([(days_ago(3), "OP13-079")] * 30)
+        days = [days_ago(i) for i in range(20, -1, -1)]
+        row = features.compute(days, [10.0] * 21, 20, None, "Imu", "OP13", "Normal", None, [], number="OP13-079",
+                               meta_history=history)
+        self.assertEqual(row["meta_share"], 1.0)
+        plain = features.compute(days, [10.0] * 21, 20, None, "Imu", "OP13", "Normal", None, [])
+        self.assertNotEqual(plain["meta_share"], plain["meta_share"])  # NaN without tournament data

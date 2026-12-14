@@ -291,7 +291,7 @@ nav button[aria-current="page"] .pill { background: var(--straw-soft); color: va
 "use strict";
 var WISH_KEY = "opsniper.wish.v1", TOKEN_KEY = "opsniper.github.token";
 var PAGE = 60;
-var APP_VERSION = "0.16";
+var APP_VERSION = "0.17";
 var state = { daily: null, displays: null, releases: null, cards: null, cardsLoading: false, cardsFailed: false,
               wishFile: null, errors: [], mustFilter: "all", niceFilter: "all", marketTab: "overview",
               shown: { must: PAGE, nice: PAGE }, query: "", sync: { status: "local", text: "" } };
@@ -1400,11 +1400,17 @@ function renderMarket() {
     if (ins.history_days !== undefined) v.appendChild(h("p", { class: "plain", text: "Datenbasis: " + ins.history_days + " Tage Preisverlauf. Mit dem Archiv-Import (Tagespreise seit Februar 2024) werden diese Werte deutlich genauer." }));
     var check = mk.check || {};
     v.appendChild(groupHead("check", "Empfehlungs-Check", "Wie sich die Preise " + (check.horizon_days || 30) + " Tage nach jeder Empfehlung entwickelt haben", undefined, "calm"));
+    (check.proposals || []).forEach(function (x) {
+      v.appendChild(h("div", { class: "tip" }, h("h3", { text: (x.severity === "ok" ? "✓ " : x.severity === "change" ? "Vorschlag: " : "Prüfen: ") + x.title }),
+        h("p", { text: x.text }), x.change ? h("p", { class: "plain", text: "So geht’s: " + x.change }) : null));
+    });
     if (check.by_action && check.by_action.length) {
       v.appendChild(list(check.by_action.map(function (x) {
         return row({ title: x.name, price: pct(x.avg, true), sub: [h("span", { text: x.count + " Empfehlungen" }), h("span", { text: pct(x.share_up) + " gestiegen" })] });
       }).concat((check.by_potential || []).map(function (x) {
         return row({ title: "Potenzial " + x.name, price: pct(x.avg, true), sub: [h("span", { text: x.count + " Empfehlungen" }), h("span", { text: pct(x.share_up) + " gestiegen" })] });
+      }), (check.by_kind || []).map(function (x) {
+        return row({ title: "Kaufsignale " + x.name, price: pct(x.avg, true), sub: [h("span", { text: x.count + " Signale" }), h("span", { text: pct(x.share_up) + " gestiegen" })] });
       }))));
     } else {
       v.appendChild(empty("Die App speichert jeden Tag ihre Empfehlungen. Ab " + (check.ready_on ? fullDate(check.ready_on) : "30 Tagen") + " siehst du hier, welche Empfehlungen und welches Potenzial wirklich gestiegen sind. Damit stellen wir die Regeln nach."));
@@ -1646,7 +1652,7 @@ function renderSettings() {
   v.appendChild(list([row({ title: "Datenstand", price: "",
       sub: [h("span", { text: "Kartenpreise vom " + dayText(d.day) }), h("span", { text: "Displays " + timeText(state.displays && state.displays.generated_at) }),
             h("span", { text: d.usd_to_eur ? "1 $ = " + d.usd_to_eur.toFixed(3).replace(".", ",") + " €" : "" })] }),
-    row({ title: "App-Version", price: APP_VERSION, sub: [h("span", { text: "Neu: Push-Nachrichten in der App, Jetzt kaufen / Unter Beobachtung, Gekauft-Knopf, Monatsbudget" })] }),
+    row({ title: "App-Version", price: APP_VERSION, sub: [h("span", { text: "Neu: Regel-Vorschläge im Empfehlungs-Check, Push-Nachrichten, Jetzt kaufen / Unter Beobachtung, Gekauft-Knopf, Budget" })] }),
     row({ title: "KI-Modell", price: m.active ? "aktiv" : "aus",
       sub: m.active ? [h("span", { text: "trainiert am " + dayText(m.trained_at) }), h("span", { text: pct(m.top10_hit_rate) + " Treffer bei den stärksten Signalen (alle Karten " + pct(m.base_rate) + ")" })]
                     : [h("span", { text: "Startet nach Archiv-Import und erstem Training." })] })]));

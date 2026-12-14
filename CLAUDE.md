@@ -174,18 +174,20 @@ python -m unittest discover -s tests
 - [x] Phase 11: Cardmarket-Preisliste als Referenz für Displays, täglicher Cardmarket-Radar, `cm-search`.
 - [x] Phase 12: Beobachtungs-Einträge mit fester Grenze (`alert_existing`, `must_contain_also`, `default_exclude`),
       Eintrag 4th Anniversary Set (Englisch) bis 300 €.
-- [ ] Phase 9: UVP-Tabelle für weitere Produktarten pflegen (nur mit Quelle von Bandai), Erfolgskontrolle der
-      Sealed- und Produkt-Signale wie bei den Alerts.
+- [x] Phase 9 (0.17): UVP-Tabelle `[products.msrp_usd]` mit Bandai-Quellen je Eintrag (genaue Namen vor allgemeinen),
+      Erfolgskontrolle der Kaufsignale je Art (`market.evaluate` → `by_kind`, Promo-/Premium-Produkte über
+      `plan.promo_records`). Tabelle bei neuen Produkten weiter pflegen (Skill `bandai-pruefen`).
 - [ ] Katalog aktuell halten: neue Treasure Cups, Regionals und Prize Walls von en.onepiece-cardgame.com eintragen;
       `reissued` setzen, sobald eine Karte in einer Prize Wall oder bei Store-Events auftaucht (Kandidat für Phase 3).
 - [x] Phase 2 (Teil 1, 0.14): Limitless führt One Piece („OP“). Turniere und Decks laden, Leader-Anteile je Woche,
       `meta_rising` automatisch für Leader-Karten, Ansicht in der App.
-- [ ] Phase 2 (Teil 2): Leader-Anteil als Merkmal ins Modell (erst wenn genug Turnier-Historie gespeichert ist;
-      nur Turniere vor dem Bewertungstag, fehlende Werte als NaN), danach `train`. Prüfen, ob der Leader-Code bei
-      Limitless wirklich im Deck steht (sonst Zuordnung Deckname → Leader ergänzen).
-- [ ] Phase 3: Bandai-Seiten überwachen. Ablauf steht im Skill `bandai-pruefen` (Reprints → `reprint_numbers`,
-      Ende von Promo-Ausgaben → `distribution_ended`, Preislisten, Premium-Produkte). Statt Haiku über die API als
-      wöchentliche geplante Claude-Aufgabe (samstags), die Franky noch bestätigen muss.
+- [x] Phase 2 (Teil 2, 0.17): Merkmal `meta_share` (Anteil der Kartennummer als Leader im Top Cut der 42 Tage vor dem
+      Bewertungstag, `meta.MetaHistory`, NaN ohne Daten; Training ersetzt eine ganz leere Spalte durch 0).
+      Offen: nach dem ersten echten Limitless-Lauf prüfen, ob der Leader-Code im Deck steht (sonst Zuordnung
+      Deckname → Leader ergänzen); das Modell lernt das Merkmal erst, wenn Turnier-Historie gesammelt ist.
+- [x] Phase 3: Bandai-Seiten überwachen. Skill `bandai-pruefen` (Reprints → `reprint_numbers`, Ende von
+      Promo-Ausgaben → `distribution_ended`, Preislisten, Premium-Produkte) als wöchentliche geplante Claude-Aufgabe
+      „OP Sniper – Bandai-Seiten wöchentlich prüfen“ (samstags 9:37 Uhr).
 - [x] Phase 5 (Teil 1): Handy-App als PWA auf GitHub Pages mit Feed nach Priorität und Tabs je Kategorie.
 - [x] Phase 13: Must-have/Nice-to-have mit Zielpreis und Strategie, genaue Cardmarket-Namen und Preise für Einzelkarten,
       Promo-Produkte mit günstigstem Preis, Kalender (`calendar.toml`), Bilder von TCGplayer.
@@ -200,8 +202,10 @@ python -m unittest discover -s tests
 - [x] Phase 18 (0.15): Priorisierung „Jetzt kaufen“ / „Unter Beobachtung“ mit Begründung, neue Must-have-Regeln für
       Turnierkarten nach Turniergröße, besondere Promo-Karten, Knopf „Gekauft“, Monatsbudget.
 - [x] Phase 19 (0.16): Push-Nachrichten direkt in der App (Web Push) statt Telegram, auch für fehlgeschlagene Läufe.
-- [ ] Phase 5 (Teil 2): Modellgüte über die Zeit; Cardmarket-Verlauf (`cm_history`) in die Analyse einbeziehen,
-      sobald genug Tage gesammelt sind; Empfehlungsregeln anhand von `evaluate` nachstellen.
+- [x] Phase 5 (Teil 2, 0.17): `market.rules_check` macht aus `evaluate` Vorschläge mit Einstellung und Beleg (ab 20
+      Fällen je Gruppe, nichts ändert sich von selbst; App: Markt › Überblick); eigener Cardmarket-Verlauf
+      (`cm_history`, `market.cm_stats`) liefert ab 30 Tagen den echten 90-Tage-Tiefstwert.
+- [ ] Modellgüte über die Zeit als Verlauf zeigen (je Training AUC und Trefferquote speichern).
 - [ ] Später: Kalibrierung der Wahrscheinlichkeiten prüfen; zweites Modell für Verlustrisiko (−15 % in 30 Tagen).
 
 ## Bekannte Grenzen

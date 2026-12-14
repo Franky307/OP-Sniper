@@ -134,10 +134,12 @@ def _analyse_and_report(args, conn, settings, watchlist, purchases, refresh_rate
     display_plans = plan.display_plans(conn, searches, rate, day, plan.load_calendar(args.calendar), index=index,
                                        spike=settings.spike_7d, cm_boxes=cm_boxes)
     items = plans["must"] + plans["nice"]
-    market.record(conn, day, items)
+    market.record(conn, day, items + plan.promo_records(promos, rate))
     market.record_cardmarket(conn, day, items)
+    check = market.evaluate(conn, day)
+    check["proposals"] = market.rules_check(check, plan_settings.below_market)
     market_data = {"index": index, "movers": market.movers(conn, day, rate, data=all_prices),
-                   "check": market.evaluate(conn, day), "insights": market.insights(conn, day, prize.detect, markers)}
+                   "check": check, "insights": market.insights(conn, day, prize.detect, markers)}
     app_path = appdata.write(Path(args.reports) / "app-daily.json",
                              appdata.daily_payload(analysis, stats, bought, prize_cards, unmatched, collections,
                                                    sealed, summary, settings, plans=plans, promos=promos,
@@ -310,7 +312,8 @@ def cmd_train(args) -> int:
     m = settings.model
     series = features.load_series(conn, min_price=settings.scan_min_market_usd)
     rows = features.training_rows(series, settings.tier1_keywords, settings.scan_min_market_usd,
-                                  horizon_days=m.horizon_days, label_up=m.label_up)
+                                  horizon_days=m.horizon_days, label_up=m.label_up,
+                                  meta_history=meta.MetaHistory.load(conn, meta.load_meta_settings(args.config)))
     try:
         challenger, metrics = model_lib.train(rows, m)
     except model_lib.NotEnoughData as error:

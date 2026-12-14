@@ -254,6 +254,20 @@ Daraus berechnet die App, welcher Leader wie oft im Top Cut steht (die besten 25
   Seine Leader-Karten (alle Versionen mit derselben Nummer, also auch Alt-Art und Manga) bekommen dann +10 Punkte im
   Kauf-Score. Das ersetzt `meta_rising` in der Watchlist nicht, sondern ergänzt es.
 - Einstellungen unter `[meta]` in `config.toml`. Ist Limitless nicht erreichbar, läuft alles andere normal weiter.
+- Das KI-Modell bekommt den Leader-Anteil als Merkmal (`meta_share`, nur aus Turnieren vor dem jeweiligen Tag).
+  Solange noch keine Turnierdaten gesammelt sind, ignoriert das Training es einfach.
+
+## Empfehlungs-Check und Regel-Vorschläge
+
+Die App speichert jeden Tag ihre Empfehlungen und prüft 30 Tage später, wie sich die Preise entwickelt haben: je
+Empfehlung, je Potenzial und für Kaufsignale je Art (Turnierkarten, Chase, Premium-Produkte, Promo- und
+Sealed-Produkte). Ab 20 Fällen je Gruppe macht sie unter **Markt › Überblick** konkrete Vorschläge, zum Beispiel
+„Kaufempfehlungen strenger machen: config.toml [plan] below_market = 0.15“, mit den Zahlen dazu. Geändert wird nichts
+von selbst: Du entscheidest. Sobald 30 Tage eigener Cardmarket-Verlauf da sind, nimmt die App den echten
+europäischen 90-Tage-Tiefstwert statt des umgerechneten US-Preises.
+
+**UVP-Tabelle:** `[products.msrp_usd]` in `config.toml` enthält die UVP von Bandai je Produkt, jeweils mit Quelle.
+Damit erkennt die App „nahe am UVP“ genauer (z. B. 29th Anniversary Edition 10 $, Ace & Sabo & Luffy 30 $).
 
 ## Display-Sniper (Cardmarket und eBay)
 

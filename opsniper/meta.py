@@ -231,3 +231,43 @@ def with_cards(conn: sqlite3.Connection, report: dict) -> dict:
         row = conn.execute("SELECT MIN(product_id) FROM products WHERE UPPER(number) = ?", (item["leader"],)).fetchone()
         item["product_id"] = row[0] if row and row[0] else None
     return report
+
+
+class MetaHistory:
+    """Leader shares in the top cut over time, for the learning model (`features.compute`, feature `meta_share`).
+    Leak-free: `share(code, day)` only counts tournaments strictly before `day`."""
+
+    def __init__(self, rows: list[tuple[str, str]], window_days: int = 28, min_decks: int = 20):
+        self.window_days = window_days
+        self.min_decks = min_decks
+        self.days = sorted(day for day, _ in rows)
+        by_leader: dict[str, list[str]] = defaultdict(list)
+        for day, leader in rows:
+            if leader:
+                by_leader[leader.upper()].append(day)
+        self.by_leader = {k: sorted(v) for k, v in by_leader.items()}
+
+    @classmethod
+    def load(cls, conn: sqlite3.Connection, settings: MetaSettings | None = None) -> "MetaHistory":
+        settings = settings or MetaSettings()
+        ensure_schema(conn)
+        rows = [(t_day, leader) for t_day, players, placing, leader in conn.execute(
+                    "SELECT t.day, t.players, d.placing, d.leader FROM lt_decks d "
+                    "JOIN lt_tournaments t ON t.id = d.tournament_id")
+                if placing is not None and placing <= _top_cut(players, settings.top_share)]
+        return cls(rows, window_days=settings.window_days + settings.compare_days)
+
+    @staticmethod
+    def _count(days: list[str], start: str, end: str) -> int:
+        import bisect
+        return bisect.bisect_left(days, end) - bisect.bisect_left(days, start)
+
+    def share(self, code: str | None, day: str) -> float:
+        """Share of the leader `code` among the top-cut decks of the `window_days` before `day`; NaN without data."""
+        start = (date.fromisoformat(day[:10]) - timedelta(days=self.window_days)).isoformat()
+        total = self._count(self.days, start, day[:10])
+        if total < self.min_decks:
+            return float("nan")
+        if not code:
+            return float("nan")
+        return self._count(self.by_leader.get(code.upper(), []), start, day[:10]) / total

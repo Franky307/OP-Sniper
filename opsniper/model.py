@@ -51,6 +51,17 @@ def _matrix(rows: list[dict]) -> list[list[float]]:
     return [[float(row[name]) for name in FEATURES] for row in rows]
 
 
+def _fit_matrix(rows: list[dict]) -> list[list[float]]:
+    """Training matrix: a feature without any value (e.g. `meta_share` before tournament data exists) becomes a
+    constant 0 column, which the trees ignore; scikit-learn cannot bin a column that is entirely missing."""
+    matrix = _matrix(rows)
+    for j in range(len(FEATURES)):
+        if all(math.isnan(r[j]) for r in matrix):
+            for r in matrix:
+                r[j] = 0.0
+    return matrix
+
+
 def _auc(labels: list[int], scores: list[float]) -> float | None:
     from sklearn.metrics import roc_auc_score
 
@@ -104,7 +115,7 @@ def train(rows: list[dict], settings: ModelSettings) -> tuple[object, dict]:
         raise NotEnoughData("Die Trainingsdaten enthalten nur eine Klasse.")
 
     walk_forward = _new_classifier()
-    walk_forward.fit(_matrix(train_rows), [r["_label"] for r in train_rows])
+    walk_forward.fit(_fit_matrix(train_rows), [r["_label"] for r in train_rows])
     test_probs = list(walk_forward.predict_proba(_matrix(test_rows))[:, 1])
     metrics = evaluate_predictions(test_rows, test_probs)
     metrics.update({
@@ -115,7 +126,7 @@ def train(rows: list[dict], settings: ModelSettings) -> tuple[object, dict]:
     })
 
     final = _new_classifier()
-    final.fit(_matrix(labeled), [r["_label"] for r in labeled])
+    final.fit(_fit_matrix(labeled), [r["_label"] for r in labeled])
     bundle = {
         "model": final,
         "walk_forward_model": walk_forward,

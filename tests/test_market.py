@@ -2,7 +2,7 @@
 import unittest
 from datetime import date, timedelta
 
-from opsniper import db, market, prize
+from opsniper import db, market, plan, prize
 
 
 def days_back(n: int, end: str = "2026-12-13") -> str:
@@ -113,6 +113,13 @@ class RecordAndIndexTests(unittest.TestCase):
         self.assertEqual(result["by_action"][0]["key"], "watch")
         self.assertAlmostEqual(result["by_action"][0]["avg"], -0.2)
         self.assertEqual(result["by_potential"][0]["name"], "niedrig")
+        self.assertEqual(result["by_kind"], [])  # only buy signals count per kind
+        promo = plan.promo_records([{"name": "PCC X", "tcg_product_id": 2, "tcg_market_eur": 45.0, "kind": "premium",
+                                     "tier": "must", "low_eur": 40.0, "target_eur": 42.0,
+                                     "analysis": {"action": "buy", "potential": 60}}], rate=0.9)
+        market.record(self.conn, "2026-11-06", promo)
+        kinds = market.evaluate(self.conn, "2026-12-13")["by_kind"]
+        self.assertEqual((kinds[0]["key"], kinds[0]["name"], kinds[0]["count"]), ("premium", "Premium-Produkte", 1))
 
     def test_price_path_after_first_listing(self):
         curve = market.curve_after(self.conn, "2026-12-13", {1: "2026-10-01"}, min_cards=1)
@@ -121,6 +128,41 @@ class RecordAndIndexTests(unittest.TestCase):
         info = market.insights(self.conn, "2026-12-13", prize.detect, ["alternate art"])
         self.assertEqual(info["prize"]["cards"], 1)
         self.assertEqual(info["sets"]["cards"], 1)  # Zoro, set released inside the history
+
+
+
+class RulesCheckTests(unittest.TestCase):
+    def test_proposals_need_enough_cases_and_name_the_setting(self):
+        from opsniper import market
+        weak = {"by_action": [{"key": "buy", "count": 25, "avg": -0.04, "share_up": 0.4},
+                              {"key": "watch", "count": 40, "avg": 0.02, "share_up": 0.5},
+                              {"key": "wait_fall", "count": 30, "avg": 0.08, "share_up": 0.7}],
+                "by_potential": [{"key": "hoch", "count": 30, "avg": -0.01, "share_up": 0.4},
+                                 {"key": "niedrig", "count": 30, "avg": 0.01, "share_up": 0.5}]}
+        rules = {x["rule"]: x for x in market.rules_check(weak, 0.10)}
+        self.assertEqual(rules["below_market"]["change"], "config.toml [plan] below_market = 0.15")
+        self.assertIn("buy_vs_watch", rules)
+        self.assertIn("falling_knife", rules)
+        self.assertIn("potential", rules)
+        few = {"by_action": [{"key": "buy", "count": 5, "avg": -0.2, "share_up": 0.1}], "by_potential": []}
+        self.assertEqual(market.rules_check(few, 0.10), [])
+        good = {"by_action": [{"key": "buy", "count": 30, "avg": 0.06, "share_up": 0.7},
+                              {"key": "watch", "count": 30, "avg": 0.01, "share_up": 0.5}], "by_potential": []}
+        self.assertEqual([x["rule"] for x in market.rules_check(good, 0.10)], ["ok"])
+
+
+
+class CardmarketHistoryTests(unittest.TestCase):
+    def test_low_of_own_history_needs_thirty_days(self):
+        conn = db.connect(":memory:")
+        market.ensure_tables(conn)
+        start = date(2026, 10, 1)
+        rows = [((start + timedelta(days=i)).isoformat(), 7, 40.0 - (i == 10) * 5, 50.0, None, None) for i in range(40)]
+        conn.executemany("INSERT INTO cm_history VALUES (?, ?, ?, ?, ?, ?)", rows)
+        conn.executemany("INSERT INTO cm_history VALUES (?, ?, ?, ?, ?, ?)", rows[:10] and [(d, 8, l, t, a, b) for d, _, l, t, a, b in rows[:10]])
+        stats = market.cm_stats(conn, "2026-11-09", [7, 8])
+        self.assertEqual(stats[7]["low90_eur"], 35.0)
+        self.assertNotIn(8, stats)  # only 10 days of data
 
 
 if __name__ == "__main__":

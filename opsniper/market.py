@@ -29,6 +29,8 @@ ACTIONS = {"buy": "Jetzt kaufen", "offer": "Fast am Ziel", "wait_fall": "Abwarte
            "check": "Prüfen: auffällig billig"}
 STATUS_OF = {"buy": "buy", "offer": "watch", "wait_fall": "watch", "wait_spike": "wait", "watch": "watch",
              "skip": "skip", "check": "watch"}
+KIND_NAMES = {"prize": "Turnierkarten", "chase": "Chase-Karten", "art": "Artworks", "special": "Besondere Promos",
+              "watch": "Watchlist", "own": "Deine Auswahl", "premium": "Premium-Produkte", "promo": "Promo- und Sealed-Produkte"}
 SUSPICIOUS = 0.4  # an offer below 40 % of the market price is usually another language, damaged or incomplete
 MIN_INDEX_USD = 3.0
 
@@ -395,12 +397,13 @@ def evaluate(conn: sqlite3.Connection, day: str, horizon: int = 30) -> dict:
     """How prices moved `horizon` days after each recommendation, per action and per potential level."""
     ensure_tables(conn)
     cutoff = _minus(day, horizon)
-    recs = conn.execute("SELECT day, product_id, action, potential, price_usd FROM recommendations "
+    recs = conn.execute("SELECT day, product_id, action, potential, price_usd, kind FROM recommendations "
                         "WHERE day <= ? AND price_usd IS NOT NULL", (cutoff,)).fetchall()
     later = series(conn, day, [r[1] for r in recs], days=400) if recs else {}
     by_action: dict[str, list[float]] = {}
     by_potential: dict[str, list[float]] = {}
-    for rec_day, pid, action, pot, price in recs:
+    by_kind: dict[str, list[float]] = {}  # buy signals per kind: cards, premium and promo products
+    for rec_day, pid, action, pot, price, kind in recs:
         target = (date.fromisoformat(rec_day) + timedelta(days=horizon)).isoformat()
         future = _at(later.get(pid, []), target, tolerance=4)
         if not future or not price:
@@ -409,6 +412,8 @@ def evaluate(conn: sqlite3.Connection, day: str, horizon: int = 30) -> dict:
         by_action.setdefault(action or "watch", []).append(ret)
         level = "hoch" if (pot or 0) >= 70 else "mittel" if (pot or 0) >= 50 else "niedrig"
         by_potential.setdefault(level, []).append(ret)
+        if action == "buy":
+            by_kind.setdefault(kind or "card", []).append(ret)
 
     def summary(groups: dict[str, list[float]], names: dict[str, str] | None = None) -> list[dict]:
         return [{"key": k, "name": (names or {}).get(k, k), "count": len(v), "avg": _r(statistics.mean(v), 4),
@@ -416,7 +421,72 @@ def evaluate(conn: sqlite3.Connection, day: str, horizon: int = 30) -> dict:
 
     first = conn.execute("SELECT MIN(day) FROM recommendations").fetchone()[0]
     return {"horizon_days": horizon, "since": first, "ready_on": (date.fromisoformat(first) + timedelta(days=horizon)).isoformat()
-            if first else None, "by_action": summary(by_action, ACTIONS), "by_potential": summary(by_potential)}
+            if first else None, "by_action": summary(by_action, ACTIONS), "by_potential": summary(by_potential),
+            "by_kind": summary(by_kind, KIND_NAMES)}
+
+
+def cm_stats(conn: sqlite3.Connection, day: str, product_ids: list[int], min_days: int = 30) -> dict[int, dict]:
+    """Our own Cardmarket price history (`cm_history`, one row per day since the lists exist): lowest offer of the
+    last 90 days and how many days we have. Only products with at least `min_days` days."""
+    ensure_tables(conn)
+    ids = sorted({i for i in product_ids if i})
+    since = _minus(day, 90)
+    out: dict[int, dict] = {}
+    for chunk in range(0, len(ids), 500):
+        part = ids[chunk:chunk + 500]
+        marks = ",".join("?" * len(part))
+        for pid, days, low90 in conn.execute(
+                f"SELECT product_id, COUNT(*), MIN(low) FROM cm_history WHERE day >= ? AND day <= ? AND low IS NOT NULL "
+                f"AND product_id IN ({marks}) GROUP BY product_id", [since, day, *part]):
+            if days >= min_days and low90:
+                out[pid] = {"days": days, "low90_eur": _r(low90, 2)}
+    return out
+
+
+def rules_check(check: dict, below_market: float, min_count: int = 20) -> list[dict]:
+    """Proposals to adjust the recommendation rules from `evaluate` (Phase 5, part 2). Nothing changes on its own:
+    every proposal names the setting and the evidence, Franky decides. Needs `min_count` outcomes per group."""
+    acts = {x["key"]: x for x in check.get("by_action", []) if x["count"] >= min_count}
+    pots = {x["key"]: x for x in check.get("by_potential", []) if x["count"] >= min_count}
+    out = []
+
+    def pct(v: float) -> str:
+        return f"{v * 100:+.0f} %"
+
+    buy, watch, fall = acts.get("buy"), acts.get("watch"), acts.get("wait_fall")
+    if buy and (buy["avg"] < 0 or buy["share_up"] < 0.45):
+        new = round(below_market + 0.05, 2)
+        out.append({"rule": "below_market", "severity": "change",
+                    "title": "Kaufempfehlungen strenger machen",
+                    "text": f"Nach „Jetzt kaufen“ lag der Preis 30 Tage später im Mittel bei {pct(buy['avg'])}, "
+                            f"nur {buy['share_up'] * 100:.0f} % sind gestiegen ({buy['count']} Fälle). Vorschlag: erst "
+                            f"ab {new * 100:.0f} % unter Marktpreis kaufen.",
+                    "change": f"config.toml [plan] below_market = {new}"})
+    if buy and watch and watch["avg"] > buy["avg"] + 0.03:
+        out.append({"rule": "buy_vs_watch", "severity": "check",
+                    "title": "Kaufsignal schlägt „Beobachten“ nicht",
+                    "text": f"Karten mit „Beobachten“ entwickelten sich besser ({pct(watch['avg'])}) als mit "
+                            f"„Jetzt kaufen“ ({pct(buy['avg'])}). Der Kaufpreis-Abschlag allein reicht nicht: "
+                            "Potenzial und Trend stärker gewichten.",
+                    "change": "Mit Claude die Empfehlungsregeln in market.recommend nachschärfen"})
+    if fall and fall["avg"] > 0.05:
+        out.append({"rule": "falling_knife", "severity": "check",
+                    "title": "„Abwarten: fällt noch“ wartet zu lange",
+                    "text": f"Karten mit „fällt noch“ lagen 30 Tage später im Mittel bei {pct(fall['avg'])} "
+                            f"({fall['count']} Fälle): Das Warten hat Geld gekostet.",
+                    "change": "Fallende Karten schon nach wenigen Tagen ohne neuen Tiefstand freigeben"})
+    high, low = pots.get("hoch"), pots.get("niedrig")
+    if high and low and high["avg"] <= low["avg"]:
+        out.append({"rule": "potential", "severity": "check",
+                    "title": "Potenzial sagt die Entwicklung nicht voraus",
+                    "text": f"Hohes Potenzial: {pct(high['avg'])}, niedriges: {pct(low['avg'])}. Die Gewichte des "
+                            "Potenzials passen noch nicht zum Markt.",
+                    "change": "Mit Claude die Gewichte in market.potential anhand der Daten neu einstellen"})
+    if not out and (buy or watch):
+        out.append({"rule": "ok", "severity": "ok", "title": "Regeln bestätigt",
+                    "text": "Die Empfehlungen haben sich bisher bewährt: Kaufempfehlungen entwickeln sich besser als der Rest.",
+                    "change": None})
+    return out
 
 
 # --- what the data says about timing -----------------------------------------------------------------------------

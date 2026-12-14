@@ -29,6 +29,7 @@ FEATURES = [
     "foil",
     "set_age_days",     # days since the set was published
     "days_observed",    # how many days of history exist
+    "meta_share",       # share of this card's number as leader in the tournament top cut before the day (NaN = no data)
 ]
 
 
@@ -45,8 +46,10 @@ def _window(days: list[str], prices: list[float], start: str, end: str) -> list[
 
 
 def compute(days: list[str], prices: list[float], i: int, low: float | None, name: str, group_name: str | None,
-            sub_type: str, published_on: str | None, tier1_keywords: list[str]) -> dict[str, float]:
-    """Features for the price at position i of a series (days ascending)."""
+            sub_type: str, published_on: str | None, tier1_keywords: list[str], number: str | None = None,
+            meta_history=None) -> dict[str, float]:
+    """Features for the price at position i of a series (days ascending). `meta_history` (meta.MetaHistory) gives
+    the tournament share of the card's number as leader, only from tournaments before the day."""
     today = date.fromisoformat(days[i])
     price = prices[i]
     iso = lambda d: d.isoformat()  # noqa: E731
@@ -85,6 +88,7 @@ def compute(days: list[str], prices: list[float], i: int, low: float | None, nam
         "foil": 1.0 if (sub_type or "").lower() == "foil" else 0.0,
         "set_age_days": age,
         "days_observed": float(i + 1),
+        "meta_share": meta_history.share(number, days[i]) if meta_history is not None and number else NAN,
     }
 
 
@@ -98,13 +102,14 @@ class Series:
     days: list[str]
     prices: list[float]
     lows: list[float | None]
+    number: str | None = None
 
 
 def load_series(conn: sqlite3.Connection, min_price: float = 0.0) -> list[Series]:
     meta = {
-        row["product_id"]: (row["name"], row["group_name"], row["published_on"])
+        row["product_id"]: (row["name"], row["group_name"], row["published_on"], row["number"])
         for row in conn.execute(
-            """SELECT p.product_id, p.name, g.name AS group_name, g.published_on
+            """SELECT p.product_id, p.name, g.name AS group_name, g.published_on, p.number
                FROM products p LEFT JOIN groups g ON g.group_id = p.group_id"""
         )
     }
@@ -123,14 +128,15 @@ def load_series(conn: sqlite3.Connection, min_price: float = 0.0) -> list[Series
     for (product_id, sub_type), values in raw.items():
         if max(v[1] for v in values) < min_price or product_id not in meta:
             continue
-        name, group_name, published_on = meta[product_id]
+        name, group_name, published_on, number = meta[product_id]
         series.append(Series(product_id, sub_type, name, group_name, published_on,
-                             [v[0] for v in values], [v[1] for v in values], [v[2] for v in values]))
+                             [v[0] for v in values], [v[1] for v in values], [v[2] for v in values], number))
     return series
 
 
 def training_rows(series_list: list[Series], tier1_keywords: list[str], min_price: float,
-                  horizon_days: int = 30, label_up: float = 0.10, step_days: int = 7) -> list[dict]:
+                  horizon_days: int = 30, label_up: float = 0.10, step_days: int = 7,
+                  meta_history=None) -> list[dict]:
     """One row per card and sampled day: features, forward return and label (None if the future is unknown)."""
     rows = []
     for s in series_list:
@@ -149,7 +155,7 @@ def training_rows(series_list: list[Series], tier1_keywords: list[str], min_pric
             if j < len(s.days) and (date.fromisoformat(s.days[j]) - today).days <= horizon_days + 5:
                 forward = s.prices[j] / price - 1
             row = compute(s.days, s.prices, i, s.lows[i], s.name, s.group_name, s.sub_type, s.published_on,
-                          tier1_keywords)
+                          tier1_keywords, number=s.number, meta_history=meta_history)
             row.update({
                 "_day": day,
                 "_product_id": s.product_id,

@@ -6,7 +6,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
-from . import db, features
+from . import db, features, meta
 from . import model as model_lib
 from .config import Settings, WatchItem
 from .signals import CardSnapshot, Evaluation, evaluate
@@ -59,7 +59,8 @@ def load_snapshots(conn: sqlite3.Connection, day: str, lookback_days: int = 95) 
     return snapshots
 
 
-def model_probabilities(bundle: dict | None, snapshots: list[CardSnapshot], settings: Settings) -> dict:
+def model_probabilities(bundle: dict | None, snapshots: list[CardSnapshot], settings: Settings,
+                        meta_history=None) -> dict:
     """Probability per (product_id, sub_type) from the learning model, if one is available."""
     if bundle is None or not snapshots:
         return {}
@@ -70,7 +71,8 @@ def model_probabilities(bundle: dict | None, snapshots: list[CardSnapshot], sett
         days = [d for d, _ in s.history]
         prices = [p for _, p in s.history]
         rows.append(features.compute(days, prices, len(days) - 1, s.low_usd, s.name, s.group_name, s.sub_type,
-                                     s.group_published_on, settings.tier1_keywords))
+                                     s.group_published_on, settings.tier1_keywords, number=s.number,
+                                     meta_history=meta_history))
         keys.append((s.product_id, s.sub_type))
     return dict(zip(keys, model_lib.predict(bundle, rows)))
 
@@ -101,7 +103,8 @@ def analyse(conn: sqlite3.Connection, settings: Settings, watchlist: list[WatchI
         and s.market_usd is not None and s.market_usd >= settings.scan_min_market_usd
     ]
 
-    probs = model_probabilities(bundle, [s for _, s in watch_pairs] + candidates, settings)
+    history = meta.MetaHistory.load(conn) if bundle is not None else None
+    probs = model_probabilities(bundle, [s for _, s in watch_pairs] + candidates, settings, meta_history=history)
     analysis.watch = [
         evaluate(s, settings, today, usd_to_eur, watch=item, model_prob=probs.get((s.product_id, s.sub_type)))
         for item, s in watch_pairs

@@ -108,14 +108,25 @@ alerts = true
 
 [products]
 # Produkt-Radar: Inhaltswert von Collections gegen UVP, neue Produkte, Sealed-Produkte.
-# UVP in US-Dollar je Namensbestandteil. Premium Card Collection: 25 US-Dollar laut Bandai.
-msrp_usd = { "Premium Card Collection" = 25.0 }
+# UVP in US-Dollar je Namensbestandteil: siehe [products.msrp_usd] am Ende des Abschnitts.
 # Als "neu" gilt ein Produkt so viele Tage nach seiner ersten Preisnotierung (dann kommt ein Alert).
 new_product_days = 7
 # Sealed-Kaufsignal: frühestens nach so vielen Wochen und erst ab diesem Abschlag zum Startpreis.
 sealed_min_weeks_for_dip = 12
 sealed_dip = 0.10
 alerts = true
+
+[products.msrp_usd]
+# UVP (MSRP) in US-Dollar je Namensbestandteil, nur mit Quelle von Bandai (en.onepiece-cardgame.com, Produktseite).
+# Der erste passende Eintrag gilt: genaue Namen zuerst, allgemeine zuletzt. Stand 14.12.2026.
+"29th Anniversary" = 10.0        # Premium Card Collection -29th Anniversary Edition- (cardcollection29th.html)
+"Ace & Sabo & Luffy" = 30.0      # Premium Card Collection -Ace & Sabo & Luffy- (card_collection_asl.html)
+"6 assort" = 15.0                # Premium Card Collection -6 assort vol.2- (collection-6assort-vol2.html)
+"Luffy&Bonney" = 43.0            # Playmat&Card Set -Luffy&Bonney- (playmat_liffy-bonney.html)
+"Luffy & Bonney" = 43.0          # dasselbe Produkt mit Leerzeichen geschrieben
+"Chinese 3rd Anniversary" = 100.0  # Chinese 3rd Anniversary Set, englisch (3rd_anniversary_set_cn.html)
+"Illustration Box" = 22.99       # Illustration Box Vol.10 (ib10.html)
+"Premium Card Collection" = 25.0 # übliche Premium Card Collection laut Bandai
 
 [plan]
 # Must-have-Karten gelten als Kauf, wenn das günstigste Angebot mindestens so weit unter dem Marktpreis liegt

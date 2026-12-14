@@ -469,6 +469,7 @@ def analyse_plans(conn: sqlite3.Connection, plans: list[dict], today: str, rate:
     """Market analysis for every card: potential, recommendation with buy price, chart, timing, priority."""
     ids = [p["product_id"] for p in plans if p.get("product_id")]
     stats = market.metrics(conn, today, ids)
+    cm_hist = market.cm_stats(conn, today, ids)  # own Cardmarket history, once 30 days are collected
     index = index or {}
     for pl in plans:
         m = stats.get(pl.get("product_id"))
@@ -503,6 +504,11 @@ def analyse_plans(conn: sqlite3.Connection, plans: list[dict], today: str, rate:
         pl["status_label"] = rec["label"]
         price = pl["price_now_eur"]
         pl["gap_eur"] = _round(price - pl["target_eur"]) if price is not None and pl["target_eur"] else None
+        hist = cm_hist.get(pl.get("product_id"))
+        if hist and pl.get("cardmarket"):  # the real European low instead of the converted US price
+            rec["low90_eur"] = hist["low90_eur"]
+            rec["reasons"] = list(rec["reasons"]) + [f"Tiefster Cardmarket-Preis der letzten 90 Tage: "
+                                                    f"{_money(hist['low90_eur'])} ({hist['days']} Tage eigene Daten)."]
         pl["low90_eur"] = rec["low90_eur"]
         pl["reachable"] = (rec["low90_eur"] <= pl["target_eur"]) if rec["low90_eur"] and pl["target_eur"] else None
         pl["analysis"] = {
@@ -1045,3 +1051,18 @@ def promo_plans(conn: sqlite3.Connection, cm_promos: list[dict], collections: li
         x["score"] = int(x["score"] + (pot["score"] - 50) / 10) if premium else min(60, int(x["score"] * 0.7))
     promos.sort(key=lambda x: (-x["score"], -int((x["added"] or "0").replace("-", "") or 0)))
     return promos
+
+
+def promo_records(promos: list[dict], rate: float) -> list[dict]:
+    """Promo and premium products in the form `market.record` stores, so their buy signals get the same
+    success check as the cards (price 30 days later, via the matching TCGplayer product)."""
+    out = []
+    for x in promos:
+        a = x.get("analysis") or {}
+        if not x.get("tcg_product_id") or not x.get("tcg_market_eur") or not rate:
+            continue
+        out.append({"product_id": x["tcg_product_id"], "tier": x.get("tier"), "kind": x.get("kind"),
+                    "price_now_eur": x.get("low_eur"), "target_eur": x.get("target_eur"),
+                    "analysis": {"action": a.get("action"), "potential": a.get("potential"),
+                                 "price_usd": x["tcg_market_eur"] / rate}})
+    return out
