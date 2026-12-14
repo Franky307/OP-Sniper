@@ -34,9 +34,11 @@ Wenn du Version 0.1 schon eingerichtet hast: einfach alle Dateien ersetzen und p
 Meldungen (Kaufchancen, Display-Schnäppchen, Fehler der Läufe) kommen direkt als Mitteilung von der Handy-App.
 Einmalig:
 
-1. **Secret anlegen:** Repository → Settings → Secrets and variables → Actions → *New repository secret*,
-   Name `WEBPUSH_PRIVATE_KEY`, Wert = der private Schlüssel (von Claude erzeugt; neues Paar jederzeit mit
-   `python -m opsniper push-keys`, dann den öffentlichen Schlüssel in `config.toml` unter `[push]` ersetzen).
+1. **Schlüsselpaar erzeugen:** im Repository-Ordner auf deinem Rechner `pip install cryptography` und
+   `python -m opsniper push-keys`. Ohne eigenen Rechner geht es im Browser: Repository → *Code* → *Codespaces* →
+   *Create codespace*, im Terminal dieselben zwei Befehle, danach den Codespace löschen. Der Befehl zeigt zwei Werte und sagt, wohin sie gehören:
+   Repository → Settings → Secrets and variables → Actions → Tab *Variables*: `WEBPUSH_PUBLIC_KEY` (öffentlich),
+   Tab *Secrets*: `WEBPUSH_PRIVATE_KEY` (geheim, nirgends sonst speichern).
 2. **Token erweitern:** Beim Fine-grained Token der App zusätzlich *Repository permissions → Variables: Read and
    write* erlauben. Dort speichert die App das Push-Abo deines Handys (Variable `PUSH_SUBSCRIPTIONS`, nicht im
    öffentlichen Repository).

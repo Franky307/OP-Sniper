@@ -1572,7 +1572,7 @@ function pushError(err) {
 }
 function enablePush(say) {
   var key = state.config && state.config.push_public_key;
-  if (!key) { say("Push ist noch nicht eingerichtet: öffentlicher Schlüssel fehlt in config.toml."); return; }
+  if (!key) { say("Push ist auf GitHub noch nicht eingerichtet: Schlüsselpaar mit „python -m opsniper push-keys“ erzeugen und als Variable WEBPUSH_PUBLIC_KEY und Secret WEBPUSH_PRIVATE_KEY speichern (README, Abschnitt 2)."); return; }
   if (!token()) { say("Erst oben den GitHub-Token speichern: dort legt die App dein Handy für Push ab."); return; }
   say("Wird eingeschaltet …");
   Notification.requestPermission().then(function (perm) {

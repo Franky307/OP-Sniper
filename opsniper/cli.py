@@ -508,9 +508,17 @@ def cmd_push_keys(args) -> int:
     private = b64(key.private_bytes(serialization.Encoding.DER, serialization.PrivateFormat.PKCS8,
                                     serialization.NoEncryption()))
     public = b64(key.public_key().public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint))
-    print("config.toml [push] public_key =", public)
-    print("GitHub-Secret WEBPUSH_PRIVATE_KEY =", private)
-    print("Danach müssen alle Handys Push in der App neu aktivieren.")
+    print("Neues Schlüsselpaar für Push-Nachrichten. Im Repository unter Settings › Secrets and variables › Actions:")
+    print()
+    print("1. Tab „Variables“ › New repository variable")
+    print("   Name:  WEBPUSH_PUBLIC_KEY")
+    print("   Wert: ", public)
+    print()
+    print("2. Tab „Secrets“ › New repository secret (geheim halten, nirgends sonst speichern)")
+    print("   Name:  WEBPUSH_PRIVATE_KEY")
+    print("   Wert: ", private)
+    print()
+    print("Danach in der App Push (neu) einschalten. Ein neues Schlüsselpaar macht alte Abos ungültig.")
     return 0
 
 
@@ -518,7 +526,8 @@ def cmd_app_config(args) -> int:
     """Small settings file for the app (public push key)."""
     data = tomllib.loads(Path(args.config).read_text(encoding="utf-8")) if Path(args.config).exists() else {}
     push = data.get("push", {})
-    appdata.write(args.out, {"push_public_key": push.get("public_key") or None})
+    key = os.environ.get("WEBPUSH_PUBLIC_KEY", "").strip() or push.get("public_key") or None  # variable wins
+    appdata.write(args.out, {"push_public_key": key})
     print(f"App-Einstellungen: {args.out}")
     return 0
 

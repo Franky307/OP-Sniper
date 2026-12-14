@@ -61,10 +61,11 @@ high_prob = 0.60
 low_prob = 0.30
 
 [push]
-# Push-Nachrichten direkt in der App (Web Push). Der öffentliche Schlüssel steht hier, der private nur im
-# GitHub-Secret WEBPUSH_PRIVATE_KEY. Die Abos der Handys speichert die App in der Repository-Variable
-# PUSH_SUBSCRIPTIONS (nicht im Repository). Neue Schlüssel: python -m opsniper push-keys.
-public_key = "BLR3lj_wcGzFZ-K0y7YyrLY3E8rC9Z9fx3TETib1DUiOETpaNMEMrMNBkLVHgIuOG0uKH-KE9x7-NLZ6WRnyKpE"
+# Push-Nachrichten direkt in der App (Web Push). Schlüsselpaar einmal erzeugen: python -m opsniper push-keys
+# Den öffentlichen Schlüssel als Repository-Variable WEBPUSH_PUBLIC_KEY speichern (oder hier eintragen), den
+# privaten nur als Secret WEBPUSH_PRIVATE_KEY. Die Abos der Handys speichert die App in der Variable
+# PUSH_SUBSCRIPTIONS (nicht im Repository).
+public_key = ""
 subject = "https://github.com/Franky307/OP-Sniper"
 
 [meta]

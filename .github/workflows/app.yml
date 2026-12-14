@@ -35,6 +35,7 @@ jobs:
       - name: App und Daten zusammenstellen
         env:
           GH_TOKEN: ${{ github.token }}
+          WEBPUSH_PUBLIC_KEY: ${{ vars.WEBPUSH_PUBLIC_KEY }}
         run: bash scripts/build_app.sh
 
       # Kein kaputter Stand aufs Handy: die fertige App einmal hell und dunkel durchklicken.

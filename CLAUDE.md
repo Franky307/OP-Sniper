@@ -115,7 +115,7 @@ purchases.toml ──► outcomes.py (Alert-Ergebnisse, eigene Käufe)
 - `cardindex.py` – Suchindex aller Einzelkarten für die App (`app-cards.json`, kompakte Zeilen, Bild-URL aus der Id).
 - `outcomes.py` – zusätzlich Verkaufssignale für eigene Käufe (Spike, Verdopplung, Hinweis auf Ein-Jahres-Frist).
 - `notify.py` – Meldungen gehen an alle eingerichteten Kanäle: Web Push in die App (`WebPushNotifier`, pywebpush,
-  VAPID: öffentlicher Schlüssel `[push] public_key` in config.toml, privater im Secret `WEBPUSH_PRIVATE_KEY`, Abos
+  VAPID: öffentlicher Schlüssel in der Repository-Variable `WEBPUSH_PUBLIC_KEY` (oder `[push] public_key`), privater nur im Secret `WEBPUSH_PRIVATE_KEY`; Franky erzeugt das Paar selbst mit `push-keys`, Abos
   der Handys in der Repository-Variable `PUSH_SUBSCRIPTIONS`, geschrieben von der App mit dem Token) und/oder
   Telegram. `push_payload` macht aus dem Alert-HTML Titel, Text und Link (Tippen öffnet das Angebot).
   Service Worker `app/sw.js` zeigt die Mitteilung. Befehle `test-push`, `notify-text`, `push-keys`, `app-config`;
