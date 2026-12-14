@@ -35,6 +35,9 @@ class PurchaseStatus:
     change7: float | None = None
     sell_signal: bool = False
     sell_advice: str = ""
+    id: str = ""
+    key: str = ""
+    quantity: int = 1
 
 
 def _series(conn: sqlite3.Connection, product_id: int, sub_type: str) -> tuple[list[str], list[float]]:
@@ -102,7 +105,7 @@ def purchase_status(conn: sqlite3.Connection, purchases: list[Purchase], usd_to_
         if reasons and held < 366:
             reasons.append("Haltedauer unter einem Jahr, steuerliche Frist beachten")
         statuses.append(PurchaseStatus(
-            name=names.get(buy.product_id, f"Produkt {buy.product_id}"),
+            name=buy.name or names.get(buy.product_id, f"Produkt {buy.product_id}"),
             product_id=buy.product_id,
             bought_on=buy.date,
             paid_eur=paid,
@@ -115,5 +118,8 @@ def purchase_status(conn: sqlite3.Connection, purchases: list[Purchase], usd_to_
             change7=change7,
             sell_signal=bool(reasons) and not reasons[0].startswith("Haltedauer"),
             sell_advice="; ".join(reasons),
+            id=getattr(buy, "id", ""),
+            key=getattr(buy, "key", ""),
+            quantity=buy.quantity,
         ))
     return statuses

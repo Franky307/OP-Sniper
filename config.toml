@@ -135,3 +135,18 @@ art_max = 60
 promo_exclude = ["sound loader", "card sleeves", "binder"]
 # Neue Produkte so viele Tage lang als Release zeigen.
 release_days = 120
+# Turnierkarten: große Turniere (Championship, Regionals, Treasure Cup, CS) von Top 64 bis Champion als Must-have,
+# kleine Turniere (Store, Release Event, Pirates Party ...) nur diese Sieger-Platzierungen.
+winner_placements = ["Champion", "1st Place", "Trophy", "Regional-Sieger", "Finals-Sieger", "Store-Sieger"]
+# Besondere Promo-Karten (P-...): ab promo_min_eur in den Listen, ab promo_must_eur (selten) Must-have.
+promo_min_eur = 25.0
+promo_must_eur = 100.0
+# „Stark gefallen“: mindestens so weit unter dem üblichen Preis.
+dip_min = 0.20
+# „Jetzt kaufen“: höchstens now_max Einträge, deren Kauffenster in now_days Tagen offen ist.
+now_max = 10
+now_days = 7
+# Monatsbudget in Euro (0 = aus). In der App unter Markt › Käufe einstellbar, das gilt dann vorrangig.
+budget_month_eur = 0
+# Nice-to-haves erscheinen unter Beobachtung, wenn ihr Kauffenster in so vielen Tagen öffnet.
+watch_nice_days = 30

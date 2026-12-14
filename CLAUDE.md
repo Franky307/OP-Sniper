@@ -93,6 +93,16 @@ purchases.toml ──► outcomes.py (Alert-Ergebnisse, eigene Käufe)
   14 Tage gegen die 28 davor, nur Turniere vor dem Bewertungstag; „im Aufwind“ ab 1,5-fachem Anteil und 3 %.
   Aufwind-Leader setzen `Settings.meta_rising_numbers` → +10 im Kauf-Score für Karten mit der Leader-Nummer.
   Fehler der Quelle stoppen den täglichen Lauf nie. App: Markt › Turnier-Meta.
+- `priority.py` – Priorität und Kaufzeitpunkt für alles (seit 0.15), läuft beim App-Bau (`app-plan` → `plan.json`) auf
+  daily.json, displays.json, releases.json und den Käufen. Grundwert nach Frankys Reihenfolge (Turnierkarten in der
+  Kaufphase 80, Premium 68 + 8 Anniversary, eigene Must-haves 64, stark gefallen 56, Displays 44, Rest 30) plus
+  Zu- und Abschläge (Preis gegen Kaufpreis, Abschlag zum üblichen Preis, Sterne, Potenzial, Wert, Dringlichkeit).
+  `now` = Kaufpreis erreicht oder echte EU-Vorbestellung, Fenster in `now_days`; höchstens `now_max`, mit
+  Monatsbudget nur, was passt. `watch` nach Kaufdatum, Must vor Nice, Priorität. Jede Entscheidung hat `reasons`.
+  Must-have-Regel Turnierkarten (`plan.prize_tier`, `event_size`): große Turniere Top 64 bis Champion, kleine nur
+  Sieger; besondere Promos (P-…) ab `promo_must_eur` Must-have (`special_promos`).
+- `purchases_app.py` – Käufe aus der App (Knopf „Gekauft“, `purchases-app.json`, auch `budget_month_eur`), fließen in
+  den täglichen Lauf (Wert, Verkaufssignale) und in `plan.json` (gekauft = aus den Listen, Monatsbudget).
 - `market.py` – Marktanalyse: Kennzahlen je Produkt aus 90 Tagen TCGplayer (Trend 7/30/90, Unterstützung = 20-%-Quantil,
   Hoch/Tief, Schwankung, Wochenpreise fürs Diagramm), Marktindex je Bereich (`market_index`), Potenzial 0–100
   (`potential`), Empfehlung mit Kaufpreis (`recommend`; Niveau von Cardmarket, Form der Kurve von TCGplayer; nicht ins
@@ -181,6 +191,8 @@ python -m unittest discover -s tests
       Empfehlungs-Check, Datenerkenntnisse, Sammler-Tipps; Must-have auf Pflichtkäufe verschlankt.
 - [x] Phase 17: Design 0.13 (klarere Zeilen, Icons, Dunkelmodus-Kontrast, Lade-Platzhalter), eigene Schriften,
       Warnung bei alten Daten und offline, App-Test vor dem Veröffentlichen, Telegram bei fehlgeschlagenen Läufen.
+- [x] Phase 18 (0.15): Priorisierung „Jetzt kaufen“ / „Unter Beobachtung“ mit Begründung, neue Must-have-Regeln für
+      Turnierkarten nach Turniergröße, besondere Promo-Karten, Knopf „Gekauft“, Monatsbudget.
 - [ ] Phase 5 (Teil 2): Modellgüte über die Zeit; Cardmarket-Verlauf (`cm_history`) in die Analyse einbeziehen,
       sobald genug Tage gesammelt sind; Empfehlungsregeln anhand von `evaluate` nachstellen.
 - [ ] Später: Kalibrierung der Wahrscheinlichkeiten prüfen; zweites Modell für Verlustrisiko (−15 % in 30 Tagen).

@@ -83,7 +83,7 @@ def _feed_item(score: int, kind: str, label: str, title: str, price_eur: float |
 
 
 PLAN_LABELS = {"prize": "Turnierkarte", "chase": "Chase-Karte", "watch": "Watchlist", "own": "Deine Auswahl",
-               "art": "Artwork"}
+               "art": "Artwork", "special": "Besondere Promo"}
 
 
 def daily_payload(analysis, stats, bought, prize_cards, unmatched, collections, sealed, summary, settings,
@@ -148,7 +148,8 @@ def daily_payload(analysis, stats, bought, prize_cards, unmatched, collections, 
         "watch_unmatched": [w.name for w in analysis.unmatched_watch],
         "scanner": [evaluation(ev, rate) for ev in analysis.scanner[:30]],
         "spikes": [evaluation(ev, rate) for ev in analysis.spikes[:20]],
-        "purchases": [{"name": p.name, "bought_on": p.bought_on, "paid_eur": p.paid_eur, "value_eur": p.value_eur,
+        "purchases": [{"name": p.name, "product_id": p.product_id, "id": p.id or None, "key": p.key or None,
+                       "quantity": p.quantity, "bought_on": p.bought_on, "paid_eur": p.paid_eur, "value_eur": p.value_eur,
                        "change": _r(p.change), "held_days": p.held_days, "one_year_on": p.one_year_on,
                        "note": p.note, "sell_signal": p.sell_signal, "sell_advice": p.sell_advice}
                       for p in bought],

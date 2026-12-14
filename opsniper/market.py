@@ -238,6 +238,9 @@ def potential(m: Metrics | None, kind: str, stars: int = 0, art_rank: int = 0, t
         scarcity = {3: 24, 2: 18, 1: 12}.get(art_rank, 10)
         if art_rank == 3:
             notes.append("Manga-Rare: niedrigste Druckrate")
+    elif kind == "special":
+        scarcity = 20
+        notes.append("Promo-Karte mit begrenzter Ausgabe")
     elif kind == "premium":
         scarcity = 22
         notes.append("Premium-Produkt von Bandai, meist nur eine Auflage")

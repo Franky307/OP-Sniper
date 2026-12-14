@@ -181,6 +181,48 @@ Die App lädt beim Öffnen die neuesten Daten und zeigt ohne Netz den letzten St
 - Vor jeder Veröffentlichung klickt `app.yml` die fertige App einmal hell und dunkel durch (`scripts/smoke_app.js`). Bei einem Skriptfehler oder einem leeren Bereich wird nichts veröffentlicht, und dein Handy behält die letzte funktionierende Version.
 - Die Schriften liegen in `app/fonts/` (SIL Open Font License). Die App lädt nichts von Google und funktioniert auch offline mit der richtigen Schrift.
 
+## Priorität: Jetzt kaufen und Unter Beobachtung
+
+Beim Bau der App bewertet `priority.py` jede Karte und jedes Produkt neu: nach jedem täglichen Lauf, jedem Lauf des
+Display-Sniper, jeder Kalenderänderung und jedem Kauf. Unter **Jetzt** stehen zwei Listen:
+
+- **Jetzt kaufen:** was in den nächsten 7 Tagen gekauft werden sollte, höchstens 10 Einträge, das Wichtigste zuerst.
+  Dafür muss der Preis am oder unter dem Kaufpreis liegen oder eine echte Vorbestellung offen sein (ein Shop aus
+  `calendar.toml` oder der offizielle Vorbestellstart). Ein reiner US-Vorverkauf bei TCGplayer zählt nicht.
+- **Unter Beobachtung:** alles, was bald dran ist, sortiert nach Kaufzeitpunkt, dann Must-have vor Nice-to-have, dann
+  nach Priorität. Zum Beispiel Turnierkarten, deren Ausgabe noch läuft (ab dem Tag, an dem die Preise meist am tiefsten
+  sind), Preisvorschläge, Vorbestellstarts, neue Sets ab 3 Wochen nach Release und Karten, die noch fallen.
+
+**So entsteht die Priorität (0–100), antippen zeigt die Rechnung:**
+
+| Gruppe | Grundwert |
+|---|---|
+| Turnierkarte in der Kaufphase (Must-have) | 80 |
+| Premium Card Collections, Premium-Bandai-Sets, Special Goods, Gift Collections | 68 (Anniversary +8) |
+| Deine eigenen Must-haves | 64 |
+| Stark gefallen: Chase-Karten, ältere Champion- bis Top-64-Karten, besondere Promos (ab 20 % unter Normalpreis) | 56 |
+| Displays | 44 |
+| Übrige Nice-to-haves | 30 |
+
+Dazu kommen: Preis unter dem Kaufpreis (bis +6), Abschlag zum üblichen Preis (bis +10), Sterne, Potenzial (±5), Wert
+(bis +5), Dringlichkeit (Kauffenster schließt in 3, 7 oder 14 Tagen: +6, +4, +2) und offene Vorbestellung (+4).
+
+**Must-have bei Turnierkarten:** große Turniere (Championship/Finals, Regionals, Treasure Cup, CS) von Champion bis
+Top 64 inklusive Finalist; kleine Turniere (Store, Release Event, Pirates Party …) nur die Sieger-Karten. Top 64 und
+Finalist kleiner Turniere sind Nice-to-have, ältere Saisons auch. **Besondere Promo-Karten** (P-…) ab 100 € sind
+Must-have, ab 25 € Nice-to-have.
+
+**Gekauft:** Bei jedem Eintrag gibt es den Knopf „Gekauft“ (Preis inklusive Versand, Anzahl, Datum, Notiz). Mit
+GitHub-Token landet der Kauf in `purchases-app.json`. Danach verschwindet der Eintrag aus beiden Listen, zählt fürs
+Monatsbudget, steht unter Markt › Käufe und wird vom täglichen Lauf bewertet (Wert, Verkaufssignale). Ohne Token
+bleibt er nur auf dem Handy. `purchases.toml` funktioniert weiter.
+
+**Monatsbudget** (Markt › Käufe): Mit Budget rückt in „Jetzt kaufen“ nur nach, was nach Priorität noch in den Monat
+passt. Der Rest steht unter Beobachtung mit „passt nicht ins Budget“. Ohne Budget zeigt die Liste die besten 10.
+
+Einstellungen unter `[plan]` in `config.toml`: `now_max`, `now_days`, `budget_month_eur`, `dip_min`,
+`watch_nice_days`, `promo_min_eur`, `promo_must_eur`, `winner_placements`.
+
 ## Turnier-Meta (Limitless)
 
 Der tägliche Lauf lädt die neuesten beendeten One-Piece-Turniere von [Limitless](https://play.limitlesstcg.com)

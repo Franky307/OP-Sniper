@@ -61,12 +61,16 @@ class WatchItem:
 
 @dataclass
 class Purchase:
-    product_id: int
+    product_id: int | None
     date: str
     price_eur: float
     quantity: int = 1
     sub_type: str = "Normal"
     note: str = ""
+    # set for purchases from the app's "Gekauft" button (purchases-app.json)
+    id: str = ""
+    key: str = ""
+    name: str = ""
 
 
 @dataclass

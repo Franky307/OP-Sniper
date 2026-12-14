@@ -10,7 +10,7 @@ import zlib
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from . import appdata, archive, backtest, cardindex, cardmarket, db, displays, ebay, engine, features, ingest, limitless, market, meta, notify, outcomes, plan, prize, products, report, wishlist
+from . import appdata, archive, backtest, cardindex, cardmarket, db, displays, ebay, engine, features, ingest, limitless, market, meta, notify, outcomes, plan, priority, prize, products, purchases_app, report, wishlist
 from . import model as model_lib
 from .config import load_purchases, load_settings, load_watchlist
 from .fmt import eur, pct, usd
@@ -42,7 +42,8 @@ def _load(args):
     """Settings, watchlist (plus the cards chosen in the app, `wishlist.json`), purchases and database."""
     settings = load_settings(args.config)
     watchlist = wishlist.merge_watchlist(load_watchlist(args.watchlist), wishlist.load(args.wishlist))
-    return settings, watchlist, load_purchases(args.purchases), db.connect(args.db)
+    purchases = load_purchases(args.purchases) + purchases_app.to_purchases(purchases_app.load(args.purchases_app))
+    return settings, watchlist, purchases, db.connect(args.db)
 
 
 def _display_searches(path: str) -> list:
@@ -119,9 +120,12 @@ def _analyse_and_report(args, conn, settings, watchlist, purchases, refresh_rate
                              rows=chase_rows)
     art = plan.art_cards(conn, day, rate, by_number, plan_settings, settings.min_history_days, settings.spike_7d,
                          rows=chase_rows)
+    specials = plan.special_promos(conn, day, rate, by_number, plan_settings, settings.min_history_days,
+                                   settings.spike_7d)
     choices = wishlist.overrides(wishlist.load(args.wishlist))
     plans = plan.card_plans(conn, prize_cards, analysis.watch, by_number, rate, settings.spike_7d, plan_settings, chase,
-                            today=day, overrides=choices, art=art, prize_settings=prize_settings, index=index)
+                            today=day, overrides=choices, art=art, prize_settings=prize_settings, index=index,
+                            specials=specials)
     promos = plan.promo_plans(conn, cm_promos, collections, rate, product_settings.msrp_usd, day,
                               exclude=plan_settings.promo_exclude, settings=plan_settings, index=index,
                               spike=settings.spike_7d, top_characters=prize_settings.top_characters)
@@ -456,6 +460,25 @@ def cmd_app_releases(args) -> int:
     return 0
 
 
+def cmd_app_plan(args) -> int:
+    """Priority and buying time for everything in the app: "Jetzt kaufen" and "Unter Beobachtung"."""
+    def read(path):
+        p = Path(path)
+        return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    today = args.today or datetime.now(timezone.utc).date().isoformat()
+    settings = priority.PrioritySettings.from_plan(plan.load_plan_settings(args.config))
+    budget = purchases_app.load_budget(args.purchases_app)  # set in the app, wins over config.toml
+    if budget is not None:
+        settings.budget_month_eur = budget
+    app_purchases = purchases_app.load(args.purchases_app)
+    payload = priority.build(read(args.daily), read(args.displays_json), read(args.releases), app_purchases, today,
+                             settings)
+    appdata.write(args.out, payload)
+    print(f"Plan: {len(payload['now'])} jetzt kaufen, {len(payload['watch'])} unter Beobachtung, "
+          f"{len(payload['decisions'])} Einträge bewertet")
+    return 0
+
+
 def cmd_cm_search(args) -> int:
     """Find the exact Cardmarket product name for displays.toml."""
     conn = displays.connect(args.displays_db)
@@ -515,6 +538,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--watchlist", default="watchlist.toml")
     parser.add_argument("--wishlist", default="wishlist.json", help="Must-have/Nice-to-have aus der App")
     parser.add_argument("--purchases", default="purchases.toml")
+    parser.add_argument("--purchases-app", dest="purchases_app", default="purchases-app.json",
+                        help="Käufe aus der App (Knopf „Gekauft“)")
     parser.add_argument("--prize-cards", dest="prize_cards", default="prize_cards.toml")
     parser.add_argument("--displays", default="displays.toml")
     parser.add_argument("--calendar", default="calendar.toml")
@@ -547,6 +572,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--out", default="_site/data/releases.json")
     p.add_argument("--today", default=None)
     p.set_defaults(func=cmd_app_releases)
+    p = sub.add_parser("app-plan", help="Priorität und Kaufzeitpunkt für die App (Jetzt kaufen, Beobachtung)")
+    p.add_argument("--daily", default="_site/data/daily.json")
+    p.add_argument("--displays-json", dest="displays_json", default="_site/data/displays.json")
+    p.add_argument("--releases", default="_site/data/releases.json")
+    p.add_argument("--out", default="_site/data/plan.json")
+    p.add_argument("--today", default=None)
+    p.set_defaults(func=cmd_app_plan)
     p = sub.add_parser("cm-search", help="Cardmarket-Produktnamen für displays.toml finden")
     p.add_argument("text")
     p.set_defaults(func=cmd_cm_search)

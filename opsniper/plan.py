@@ -60,6 +60,21 @@ class PlanSettings:
     current_months: int = 12
     # placements that are always nice-to-have
     nice_placements: list[str] = field(default_factory=list)
+    # small tournaments (store, release event, pirates party ...): only the winner cards are must-have,
+    # Top 64 and finalist cards are nice-to-have. Big tournaments: everything in `must_placements`.
+    winner_placements: list[str] = field(default_factory=lambda: [
+        "Champion", "1st Place", "Trophy", "Regional-Sieger", "Finals-Sieger", "Store-Sieger"])
+    # special promo cards (P-...): from `promo_min_eur` in the lists, from `promo_must_eur` (rare) must-have
+    promo_min_eur: float = 25.0
+    promo_must_eur: float = 100.0
+    # "fell strongly": at least this far under the usual price (chase, older tournament and special promo cards)
+    dip_min: float = 0.20
+    # "Jetzt kaufen": at most `now_max` entries whose buy window opens within `now_days`; optional monthly budget
+    now_max: int = 10
+    now_days: int = 7
+    budget_month_eur: float = 0.0
+    # nice-to-haves show up under "Unter Beobachtung" when their buy window opens within these days
+    watch_nice_days: int = 30
     # chase cards below market price: "nice" keeps the must-have list short
     chase_tier: str = "nice"
     # important Bandai products for the must-have list: anniversary sets and premium promo products with good cards
@@ -157,7 +172,7 @@ def _score(kind: str, tier: str, status: str, stars: int, gap: float | None, clo
            price: float | None = None, potential: int | None = None) -> int:
     """Priority 0-100. A buy ranks higher the more stars, the further under the market price and the more valuable
     the card is, so a 300 EUR card 20 % under its price comes before a 9 EUR card with the same discount."""
-    base = {"prize": 70, "chase": 60, "watch": 64, "own": 66, "premium": 66, "display": 68}.get(kind, 50) \
+    base = {"prize": 70, "chase": 60, "special": 62, "watch": 64, "own": 66, "premium": 66, "display": 68}.get(kind, 50) \
         if tier == "must" else 40
     bonus = (potential - 50) / 5 if potential is not None else 0.0  # potential 0-100: -10 to +10 points
     if status == "buy":
@@ -313,10 +328,38 @@ def is_current(name: str, event: str | None, first_seen: str | None, today: str,
     return bool(when) and when >= (date.fromisoformat(today) - timedelta(days=round(months * 30.4))).isoformat()
 
 
+SMALL_EVENT_RE = re.compile(r"store|release event|pirates party|flagship|pre-?release|event pack|standard battle|"
+                            r"tournament pack|online|weekly|sunday", re.IGNORECASE)
+BIG_EVENT_RE = re.compile(r"regional|championship|finals|world|national|treasure cup|grand prix|bcg fest|"
+                          r"top player pack|\bcs\s?\d", re.IGNORECASE)
+
+
+def event_size(text: str | None) -> str:
+    """ "big" for championship finals, regionals, treasure cups and the like, "small" for store-level events.
+    Store events come first, so "Store Championship" is small. Unknown events count as small."""
+    text = text or ""
+    if SMALL_EVENT_RE.search(text):
+        return "small"
+    return "big" if BIG_EVENT_RE.search(text) else "small"
+
+
+def prize_tier(placement: str | None, event_text: str, current: bool, settings: PlanSettings) -> str:
+    """Franky's rule: current cards of big tournaments from Top 64 up to champion are must-have; of small tournaments
+    only the winner cards. Older cards, Top 64 and finalist cards of small tournaments are nice-to-have."""
+    if not current or placement in settings.nice_placements:
+        return "nice"
+    if placement in settings.winner_placements:
+        return "must"
+    if event_size(event_text) == "big" and placement in settings.must_placements:
+        return "must"
+    return "nice"
+
+
 def card_plans(conn: sqlite3.Connection, prize_cards: list, watch_evals: list, by_number: dict, rate: float,
                spike: float, settings: PlanSettings, chase: list[dict] | None = None, today: str | None = None,
                overrides: dict[int, str] | None = None, art: list[dict] | None = None,
-               prize_settings: prize.PrizeSettings | None = None, index: dict | None = None) -> dict[str, list[dict]]:
+               prize_settings: prize.PrizeSettings | None = None, index: dict | None = None,
+               specials: list[dict] | None = None) -> dict[str, list[dict]]:
     """Must-have and nice-to-have cards. `overrides` (product id -> "must"/"nice") are the choices from the app.
     Must-have: current tournament cards from Top 64 up to champion, 2nd and 3rd place, watchlist `tier1` and the
     app's must-haves. Everything else goes to nice-to-have. Every entry gets its market analysis."""
@@ -330,14 +373,13 @@ def card_plans(conn: sqlite3.Connection, prize_cards: list, watch_evals: list, b
     keep = 1 - settings.below_market
     dates = set_dates(conn)
     history_start = conn.execute("SELECT MIN(day) FROM prices").fetchone()[0]
-    must_places = set(settings.must_placements) - set(settings.nice_placements)
 
     for c in prize_cards:
         if c.product_id in seen:
             continue
         current = is_current(c.product_name, c.entry.event, c.first_seen, today, settings.current_months, dates,
                              history_start)
-        default = "must" if current and c.entry.placement in must_places else "nice"
+        default = prize_tier(c.entry.placement, f"{c.entry.event} {c.product_name}", current, settings)
         tier = overrides.get(c.product_id) or default
         market_eur = c.market_usd * rate if c.market_usd is not None else None
         cm = match.cardmarket_card(c.number, market_eur, by_number)
@@ -357,6 +399,8 @@ def card_plans(conn: sqlite3.Connection, prize_cards: list, watch_evals: list, b
             {**c.links, **({"Cardmarket": cm["url"]} if cm else {}), **({"TCGplayer": c.url} if c.url else {})},
             stars=c.stars, event=c.entry.event, placement=c.entry.placement, phase=c.phase, product_id=c.product_id)
         pl["current"] = current
+        pl["default_tier"] = default
+        pl["event_size"] = event_size(f"{c.entry.event} {c.product_name}")
         pl["_prize"] = c
         plans[tier].append(pl)
         seen.add(c.product_id)
@@ -366,6 +410,15 @@ def card_plans(conn: sqlite3.Connection, prize_cards: list, watch_evals: list, b
             continue
         seen.add(item["product_id"])
         tier = overrides.get(item["product_id"], settings.chase_tier)
+        item["plan"]["default_tier"] = settings.chase_tier
+        plans[tier].append(_retier(item["plan"], tier))
+
+    for item in specials or []:
+        if item["product_id"] in seen:
+            continue
+        seen.add(item["product_id"])
+        tier = overrides.get(item["product_id"], item["tier"])
+        item["plan"]["default_tier"] = item["tier"]
         plans[tier].append(_retier(item["plan"], tier))
 
     for ev in watch_evals:
@@ -478,8 +531,9 @@ def analyse_plans(conn: sqlite3.Connection, plans: list[dict], today: str, rate:
 
 
 def _chase_rows(conn: sqlite3.Connection, day: str, rate: float, by_number: dict, settings: PlanSettings,
-                min_history_days: int) -> list[dict]:
-    """Chase cards (alternate art, manga, SP, gold, secret rare) with their 30-day median and price dip."""
+                min_history_days: int, promos: bool = False) -> list[dict]:
+    """Chase cards (alternate art, manga, SP, gold, secret rare) with their 30-day median and price dip.
+    With `promos`: special promo cards (number P-...) from `promo_min_eur` instead, without prize cards."""
     rows = conn.execute(
         "SELECT p.product_id, p.sub_type, p.market, d.name, d.number, d.rarity, d.url, d.image_url, d.released_on, "
         "g.name AS group_name, g.published_on FROM prices p JOIN products d USING (product_id) "
@@ -488,8 +542,12 @@ def _chase_rows(conn: sqlite3.Connection, day: str, rate: float, by_number: dict
         (day, rate, settings.chase_min_eur)).fetchall()
     markers = [m.lower() for m in settings.chase_markers]
     rarities = {r.upper() for r in settings.chase_rarities}
-    candidates = [r for r in rows if (r["rarity"] or "").upper() in rarities
-                  or any(m in (r["name"] or "").lower() for m in markers)]
+    if promos:
+        candidates = [r for r in rows if (r["number"] or "").upper().startswith("P-")
+                      and r["market"] * rate >= settings.promo_min_eur and prize.detect(r["name"] or "") is None]
+    else:
+        candidates = [r for r in rows if (r["rarity"] or "").upper() in rarities
+                      or any(m in (r["name"] or "").lower() for m in markers)]
     if not candidates:
         return []
     start = (date.fromisoformat(day) - timedelta(days=30)).isoformat()
@@ -573,6 +631,24 @@ def art_cards(conn: sqlite3.Connection, day: str, rate: float, by_number: dict, 
                            rate, settings, day)
         plan["timing"] = set_timing(plan["status"], x["release"], day)
         out.append({"product_id": x["row"]["product_id"], "rank": x["rank"], "plan": plan})
+    return out
+
+
+def special_promos(conn: sqlite3.Connection, day: str, rate: float, by_number: dict, settings: PlanSettings,
+                   min_history_days: int = 14, spike: float = 0.30) -> list[dict]:
+    """Special promo cards (P-...): must-have from `promo_must_eur` (rare by price), nice-to-have below."""
+    out = []
+    for x in _chase_rows(conn, day, rate, by_number, settings, min_history_days, promos=True):
+        spiking = x["change7"] is not None and x["change7"] >= spike
+        value = (x["cm"] and (x["cm"]["trend_eur"] or x["cm"]["avg30_eur"])) or x["market_eur"]
+        tier = "must" if value >= settings.promo_must_eur else "nice"
+        lines = [f"Besondere Promo-Karte mit begrenzter Ausgabe{' und hohem Wert: selten' if tier == 'must' else ''}."]
+        if x["dip"] >= settings.dip_min:
+            lines.append(f"Gerade {x['dip'] * 100:.0f} % unter ihrem üblichen Preis.")
+        plan = _chase_plan(x, tier, "special", lines, spiking, rate, settings, day)
+        plan["timing"] = set_timing(plan["status"], x["release"], day)
+        out.append({"product_id": x["row"]["product_id"], "tier": tier, "plan": plan})
+    out.sort(key=lambda item: -(item["plan"]["reference_eur"] or 0))
     return out
 
 

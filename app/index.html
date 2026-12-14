@@ -198,6 +198,25 @@ nav button[aria-current="page"] .pill { background: var(--straw-soft); color: va
 .badge { font-size: 11px; font-weight: 700; background: var(--red); color: #fff; border-radius: 999px; padding: 0 5px; line-height: 16px;
          position: absolute; top: -1px; right: 4px; min-width: 16px; text-align: center; }
 
+/* priority, purchases, budget */
+.prio { margin: 8px 0 0; padding-top: 8px; border-top: 1px dashed var(--line); }
+.prio b { font-weight: 700; }
+.prio p { margin: 4px 0; color: var(--muted); }
+.prio ul { margin: 4px 0 0; color: var(--muted); }
+.prio-tag { font-weight: 600; }
+.note-tag { color: var(--accent); font-weight: 600; }
+.subhead { margin: 14px 4px 6px; font-size: 13px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: var(--muted); }
+.buybox { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.buybtn { border: 1.5px solid var(--kelp); background: var(--kelp); color: #fff; border-radius: 999px; padding: 6px 15px;
+          font-weight: 700; font-size: 15px; cursor: pointer; }
+.linkbtn { border: 0; background: none; color: var(--accent); text-decoration: underline; padding: 4px 2px; cursor: pointer; font-size: 15px; }
+.bought { font-size: 15px; color: var(--muted); }
+.buyform { margin-top: 4px; width: 100%; }
+.buyform label { display: block; font-weight: 600; font-size: 14px; color: var(--muted); }
+.buyform input, .form label input { font-size: 16px; }
+.buyform .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.form label { display: block; font-weight: 600; font-size: 14px; color: var(--muted); }
+
 /* loading placeholders */
 .skel { display: grid; grid-template-columns: 52px 1fr; gap: 12px; padding: 14px; border-top: 1px solid var(--line); }
 .skel:first-child { border-top: 0; }
@@ -272,7 +291,7 @@ nav button[aria-current="page"] .pill { background: var(--straw-soft); color: va
 "use strict";
 var WISH_KEY = "opsniper.wish.v1", TOKEN_KEY = "opsniper.github.token";
 var PAGE = 60;
-var APP_VERSION = "0.14";
+var APP_VERSION = "0.15";
 var state = { daily: null, displays: null, releases: null, cards: null, cardsLoading: false, cardsFailed: false,
               wishFile: null, errors: [], mustFilter: "all", niceFilter: "all", marketTab: "overview",
               shown: { must: PAGE, nice: PAGE }, query: "", sync: { status: "local", text: "" } };
@@ -529,6 +548,181 @@ function pullRemote() {
   }).catch(function (err) { setSync("err", err.status === 401 ? "Token ungültig oder abgelaufen: unter Einstellungen (Zahnrad oben) neu eintragen." : "GitHub gerade nicht erreichbar."); });
 }
 
+/* ---------- purchases from the "Gekauft" button (purchases-app.json) ---------- */
+
+var BUY_KEY = "opsniper.buys.v1";
+var buys = loadBuys();
+function loadBuys() {
+  try {
+    var raw = JSON.parse(localStorage.getItem(BUY_KEY) || "null");
+    if (raw && raw.base && raw.ops) return raw;
+  } catch (e) { /* storage blocked or broken: start empty */ }
+  return { base: { version: 1, purchases: [] }, ops: { add: {}, del: {} }, sha: null };
+}
+function saveBuys() { try { localStorage.setItem(BUY_KEY, JSON.stringify(buys)); } catch (e) { /* private mode */ } }
+function buyRecords() {
+  var out = (buys.base.purchases || []).filter(function (p) { return !buys.ops.del[p.id]; });
+  var have = {};
+  out.forEach(function (p) { have[p.id] = true; });
+  Object.keys(buys.ops.add).forEach(function (id) { if (!have[id]) out.push(buys.ops.add[id]); });
+  return out;
+}
+function budgetValue() { return buys.ops.budget !== undefined ? buys.ops.budget : (buys.base.budget_month_eur || null); }
+function ownedInfo(key, productId) {
+  var recs = buyRecords();
+  for (var i = recs.length - 1; i >= 0; i--) {
+    var r = recs[i];
+    if (r.key === key || (productId && r.product_id === productId && String(key).charAt(0) === "c")) return r;
+  }
+  return null;
+}
+function monthSpent() {
+  var month = todayIso().slice(0, 7);
+  var app = buyRecords().reduce(function (t, p) { return t + (String(p.date).slice(0, 7) === month ? (p.price_eur || 0) * (p.quantity || 1) : 0); }, 0);
+  var toml = ((state.daily && state.daily.purchases) || []).reduce(function (t, p) { return t + (!p.id && String(p.bought_on).slice(0, 7) === month ? (p.paid_eur || 0) : 0); }, 0);
+  return Math.round((app + toml) * 100) / 100;
+}
+function newId() { return new Date().toISOString().replace(/[-:.TZ]/g, "").slice(0, 14) + "-" + Math.random().toString(36).slice(2, 6); }
+function addPurchase(rec) { rec.id = newId(); buys.ops.add[rec.id] = rec; saveBuys(); renderAll(); scheduleBuySync(); }
+function removePurchase(id) { if (buys.ops.add[id]) delete buys.ops.add[id]; else buys.ops.del[id] = true; saveBuys(); renderAll(); scheduleBuySync(); }
+function setBudget(value) { buys.ops.budget = value; saveBuys(); renderAll(); scheduleBuySync(); }
+function readFile(path) {
+  return github("GET", "/contents/" + path).then(function (res) {
+    if (!res) return { data: null, sha: null };
+    var data;
+    try { data = JSON.parse(b64decode(res.content)); } catch (e) { data = null; }
+    return { data: data, sha: res.sha };
+  });
+}
+var buyTimer = null, buySyncing = false;
+function scheduleBuySync() {
+  if (!token() || !repoName()) { setSync("local", ""); return; }
+  setSync("busy", "Wird gespeichert …");
+  clearTimeout(buyTimer);
+  buyTimer = setTimeout(function () { syncBuys(0); }, 1200);
+}
+function syncBuys(attempt) {
+  if (!token() || !repoName()) return Promise.resolve();
+  if (buySyncing) { scheduleBuySync(); return Promise.resolve(); }
+  buySyncing = true;
+  var ops = JSON.parse(JSON.stringify(buys.ops));
+  return readFile("purchases-app.json").then(function (remote) {
+    var data = remote.data && Array.isArray(remote.data.purchases) ? remote.data : { version: 1, purchases: [] };
+    var listed = data.purchases.filter(function (p) { return !ops.del[p.id]; });
+    var have = {};
+    listed.forEach(function (p) { have[p.id] = true; });
+    Object.keys(ops.add).forEach(function (id) { if (!have[id]) listed.push(ops.add[id]); });
+    var next = { version: 1 };
+    var budget = ops.budget !== undefined ? ops.budget : data.budget_month_eur;
+    if (budget !== undefined && budget !== null) next.budget_month_eur = budget;
+    next.purchases = listed;
+    var done = function (sha) {
+      buys.base = next; buys.sha = sha;
+      Object.keys(ops.add).forEach(function (id) { delete buys.ops.add[id]; });
+      Object.keys(ops.del).forEach(function (id) { delete buys.ops.del[id]; });
+      if (ops.budget !== undefined && buys.ops.budget === ops.budget) delete buys.ops.budget;
+      saveBuys();
+    };
+    if (JSON.stringify(next) === JSON.stringify(data)) { done(remote.sha); return; }
+    var n = Object.keys(ops.add).length, m = Object.keys(ops.del).length, parts = [];
+    if (n) parts.push(n === 1 ? "Kauf eingetragen: " + (ops.add[Object.keys(ops.add)[0]].name || "") : n + " Käufe eingetragen");
+    if (m) parts.push(m + " Kauf" + (m > 1 ? "e" : "") + " entfernt");
+    if (ops.budget !== undefined) parts.push("Monatsbudget " + (ops.budget ? ops.budget + " €" : "aus"));
+    var body = { message: "App: " + (parts.join(", ") || "Käufe"), content: b64encode(JSON.stringify(next, null, 1) + "\n") };
+    if (remote.sha) body.sha = remote.sha;
+    return github("PUT", "/contents/purchases-app.json", body).then(function (res) { done(res.content && res.content.sha); });
+  }).then(function () {
+    buySyncing = false;
+    setSync("ok", "Auf GitHub gespeichert");
+    renderAll();
+  }).catch(function (err) {
+    buySyncing = false;
+    if ((err.status === 409 || err.status === 422) && attempt < 2) return syncBuys(attempt + 1);
+    setSync("err", err.status === 401 ? "Token ungültig oder abgelaufen: unter Einstellungen (Zahnrad oben) neu eintragen."
+                   : err.status === 403 || err.status === 404 ? "Token darf nicht ins Repository schreiben (Contents: Read and write nötig)."
+                   : "Kauf nicht gespeichert (offline?). Die App versucht es beim nächsten Öffnen erneut.");
+  });
+}
+function pullBuys() {
+  if (!token() || !repoName()) return Promise.resolve();
+  return readFile("purchases-app.json").then(function (remote) {
+    if (remote.data && Array.isArray(remote.data.purchases)) { buys.base = remote.data; buys.sha = remote.sha; saveBuys(); }
+    var pending = Object.keys(buys.ops.add).length || Object.keys(buys.ops.del).length || buys.ops.budget !== undefined;
+    if (pending) return syncBuys(0);
+  }).catch(function () { /* offline: local purchases stay and sync later */ });
+}
+
+function buyControl(it) {
+  var rec = ownedInfo(it.key, it.productId);
+  var box = h("div", { class: "buybox" });
+  if (rec) {
+    var undo = h("button", { type: "button", class: "linkbtn", text: "Rückgängig" });
+    undo.addEventListener("click", function (ev) { ev.stopPropagation(); removePurchase(rec.id); });
+    box.appendChild(h("span", { class: "bought" }, chip("Gekauft", "kelp"),
+      " am " + dayText(rec.date) + " für " + money(rec.price_eur) + (rec.quantity > 1 ? " × " + rec.quantity : "")));
+    box.appendChild(undo);
+    return box;
+  }
+  var btn = h("button", { type: "button", class: "buybtn", text: "Gekauft" });
+  btn.addEventListener("click", function (ev) { ev.stopPropagation(); box.replaceChildren(buyForm(it, box)); });
+  box.appendChild(btn);
+  return box;
+}
+function buyForm(it, box) {
+  var price = h("input", { type: "number", inputmode: "decimal", step: "0.01", min: "0", value: it.price ? String(Math.round(it.price * 100) / 100) : "" });
+  var qty = h("input", { type: "number", inputmode: "numeric", min: "1", step: "1", value: "1" });
+  var day = h("input", { type: "date", value: todayIso() });
+  var note = h("input", { type: "text", placeholder: "z. B. Cardmarket, Near Mint" });
+  var save = h("button", { type: "button", text: "Kauf speichern" });
+  var cancel = h("button", { type: "button", class: "ghost", text: "Abbrechen" });
+  var form = h("div", { class: "form buyform" },
+    h("label", null, "Preis pro Stück inklusive Versand (€)", price),
+    h("div", { class: "two" }, h("label", null, "Anzahl", qty), h("label", null, "Kaufdatum", day)),
+    h("label", null, "Notiz", note),
+    h("div", { class: "btns" }, save, cancel),
+    h("p", { class: "plain", text: token() ? "Wird in deinem Repository gespeichert. Danach verschwindet der Eintrag aus „Jetzt kaufen“, zählt fürs Monatsbudget und für die Erfolgskontrolle."
+                                           : "Ohne GitHub-Token nur auf diesem Handy gespeichert (Zahnrad oben › Auswahl speichern)." }));
+  form.addEventListener("click", function (ev) { ev.stopPropagation(); });
+  save.addEventListener("click", function () {
+    var v = parseFloat(String(price.value).replace(",", "."));
+    if (!(v >= 0)) { price.focus(); return; }
+    addPurchase({ key: it.key, product_id: it.productId || null, name: it.title, date: day.value || todayIso(),
+                  price_eur: Math.round(v * 100) / 100, quantity: Math.max(1, parseInt(qty.value, 10) || 1), note: note.value.trim() });
+  });
+  cancel.addEventListener("click", function () { box.replaceChildren(buyControl(it)); });
+  return form;
+}
+
+/* ---------- priority and buying time (plan.json, built with the app) ---------- */
+
+function decision(key) { return state.plan && state.plan.decisions ? state.plan.decisions[key] || null : null; }
+function sellItems() {
+  return ((state.daily && state.daily.purchases) || []).filter(function (p) { return p.sell_signal; }).map(function (p) {
+    return { key: "s" + (p.product_id || p.name), group: "sell", score: 99, label: "Eigener Kauf", title: p.name, price: p.value_eur,
+             img: p.product_id ? cardImage(p.product_id) : null, action: "sell", actionLabel: "Verkauf prüfen", why: p.sell_advice,
+             facts: [["Bezahlt", money(p.paid_eur)], ["Heute wert", money(p.value_eur)], ["Veränderung", pct(p.change, true)], ["Haltefrist endet", fullDate(p.one_year_on)]],
+             lines: [p.note].filter(Boolean), links: { "Cardmarket": "https://www.cardmarket.com/de/OnePiece/Products/Search?searchString=" + encodeURIComponent(p.name) }, tier: "must", noBuy: true };
+  });
+}
+function itemIndex() {
+  var out = {};
+  listItems("must").concat(listItems("nice"), sellItems()).forEach(function (it) { if (!out[it.key]) out[it.key] = it; });
+  return out;
+}
+function bucketOf(d, today) {
+  if (!d.buy_from) return "Ohne festen Termin: kaufen, sobald der Preis passt";
+  if (d.buy_from <= today) return d.note ? "Weitere Kaufchancen und Preisvorschläge" : "Heute möglich";
+  var days = Math.round((new Date(d.buy_from + "T12:00:00") - new Date(today + "T12:00:00")) / 86400000);
+  if (days <= 7) return "In den nächsten 7 Tagen";
+  if (days <= 31) return "In den nächsten Wochen";
+  return "Später";
+}
+function fallbackRow(d, rank) {
+  return row({ rank: rank, label: d.category_label, title: d.title, price: money(d.price), img: d.image, ph: true,
+    status: [chip(d.when, d.state === "now" ? "buy" : "")], meta: [h("span", { text: "Priorität " + d.priority })],
+    lines: d.reasons });
+}
+
 /* ---------- card search index ---------- */
 
 function loadCards() {
@@ -557,13 +751,14 @@ function loadCards() {
 
 /* ---------- building the must-have and nice-to-have lists ---------- */
 
-var CARD_LABEL = { prize: "Turnierkarte", chase: "Chase-Karte unter Marktpreis", watch: "Watchlist", own: "Deine Auswahl", art: "Besonderes Artwork" };
-var ACTION_CLS = { buy: "buy", offer: "straw", preorder: "straw", wait_fall: "wait", wait_spike: "wait", check: "red", skip: "skip", watch: "", upcoming: "navy" };
+var CARD_LABEL = { prize: "Turnierkarte", chase: "Chase-Karte unter Marktpreis", watch: "Watchlist", own: "Deine Auswahl", art: "Besonderes Artwork", special: "Besondere Promo-Karte" };
+var ACTION_CLS = { buy: "buy", offer: "straw", preorder: "straw", wait_fall: "wait", wait_spike: "wait", check: "red", skip: "skip", watch: "", upcoming: "navy", sell: "red" };
 var GERMAN_NAMES = [[/luffy/gi, "Ruffy"], [/\bzoro\b/gi, "Zorro"], [/usopp/gi, "Lysop"], [/\bkoby\b/gi, "Corby"], [/jinbe\b/gi, "Jinbei"]];
 
 function allPlans() { var p = (state.daily && state.daily.plans) || {}; return (p.must || []).concat(p.nice || []); }
 function serverChoices() { return (state.daily && state.daily.wishlist) || {}; }
 function defaultTier(pl) {
+  if (pl.default_tier) return pl.default_tier;
   if (pl.kind === "prize") return pl.current ? "must" : "nice";
   if (pl.kind === "chase" || pl.kind === "art") return "nice";
   if (pl.kind === "own") return null;
@@ -837,24 +1032,32 @@ function cardLists() {
 var MUST_GROUPS = [["all", "Alle"], ["prize", "Turnierkarten"], ["premium", "Premium und Jubiläum"], ["display", "Displays"], ["new", "Neu"], ["own", "Deine Auswahl"]];
 var NICE_GROUPS = [["all", "Alle"], ["oldprize", "Ältere Turnierkarten"], ["chase", "Chase unter Marktpreis"], ["art", "Artworks"], ["promo", "Promo und Sealed"], ["new", "Neu"], ["own", "Deine Auswahl"]];
 
-function itemRow(it, rank, listName) {
-  var a = it.analysis || {};
+function itemRow(it, rank, listName, mode) {
+  var a = it.analysis || {}, d = decision(it.key), owned = ownedInfo(it.key, it.productId);
   var gap = it.price && it.buy ? it.price - it.buy : null;
-  var actions = it.productId ? choiceControl(it.productId, it.meta, it.tier, listName === "must" ? "In Nice-to-have schieben oder entfernen" : "In Must-have schieben oder entfernen") : null;
+  var actions = it.productId ? choiceControl(it.productId, it.meta, it.tier, (it.tier || listName) === "must" ? "In Nice-to-have schieben oder entfernen" : "In Must-have schieben oder entfernen") : h("div", { class: "acts" });
+  if (!it.noBuy) actions.appendChild(buyControl(it));
   var trend = trendText(a);
+  var whenText = d && d.state !== "now" ? d.when : it.when;
+  var label = mode ? ((it.tier === "nice" ? "Nice-to-have" : "Must-have") + " · " + it.label) : it.label;
   var rec = h("div", { class: "rec" },
     h("div", { class: "rec-head" }, h("b", { text: it.actionLabel || "Beobachten" }), it.buy ? h("span", { text: " bis " + money(it.buy) }) : null),
     it.why ? h("p", null, h("b", { text: "Wann: " }), it.why) : null,
+    d ? h("div", { class: "prio" }, h("b", { text: "Priorität " + d.priority + " von 100" + (d.when ? " · " + d.when : "") }),
+          d.note ? h("p", { text: d.note }) : null,
+          h("ul", null, d.reasons.map(function (t) { return h("li", { text: t }); }))) : null,
     (a.reasons || []).length && it.kind !== undefined ? h("ul", null, a.reasons.map(function (t) { return h("li", { text: t }); })) : null,
     (a.potential_notes || []).length ? h("p", { class: "pot-notes" }, h("b", { text: "Potenzial " + (a.potential_label || "") + ": " }), a.potential_notes.join(", ") + ".") : null);
-  return row({ rank: rank, label: it.label, title: it.title, price: money(it.price), img: it.img, imgKind: it.imgKind, ph: true,
-    status: [chip(it.actionLabel || "Beobachten", ACTION_CLS[it.action] || ""),
+  return row({ rank: rank, label: label, title: it.title, price: money(it.price), img: it.img, imgKind: it.imgKind, ph: true,
+    status: [owned ? chip("Gekauft", "kelp") : chip(it.actionLabel || "Beobachten", ACTION_CLS[it.action] || ""),
           it.stars ? h("span", { class: "stars", "aria-label": it.stars + " Sterne", text: "★".repeat(it.stars) }) : null,
           it.buy ? h("span", { class: "goal", text: "Kaufpreis " + money(it.buy) }) : (it.buyText ? h("span", { class: "target", text: it.buyText }) : null),
-          it.when && it.action !== "buy" && it.when !== "Jetzt" ? h("span", { class: "when", "aria-label": "Wann kaufen: " + it.when, text: it.when }) : null],
+          !owned && whenText && it.action !== "buy" && whenText !== "Jetzt" && whenText !== "Jetzt kaufen" ? h("span", { class: "when", "aria-label": "Wann kaufen: " + whenText, text: whenText }) : null],
     meta: [gap !== null && it.action !== "check" ? h("span", { class: gap <= 0 ? "up" : "down", text: Math.abs(gap) < 0.5 ? "am Kaufpreis" : gap < 0 ? money(-gap) + " unter Kaufpreis" : money(gap) + " über Kaufpreis" }) : null,
           a.potential_label ? h("span", { class: "pot pot-" + a.potential_label, text: "Potenzial " + a.potential_label }) : null,
-          trend ? h("span", { class: "trend", text: trend }) : null],
+          trend ? h("span", { class: "trend", text: trend }) : null,
+          d ? h("span", { class: "prio-tag", text: "Priorität " + d.priority }) : null,
+          d && d.note && mode ? h("span", { class: "note-tag", text: d.note }) : null],
     top: [rec, sparkline(a.chart, it.buy, it.title)], facts: it.facts, lines: it.lines, links: it.links, copy: it.copy, actions: actions });
 }
 
@@ -864,7 +1067,11 @@ function listItems(listName) {
   var items = cards[listName].slice();
   if (listName === "must") items = items.concat(displays);
   items = items.concat(promos.filter(function (p) { return p.tier === listName; }), releases.filter(function (r) { return r.tier === listName; }));
-  items.sort(function (a, b) { return (b.score - a.score) || ((b.price || 0) - (a.price || 0)); });
+  var rank = function (it) {
+    var d = decision(it.key);
+    return (d ? d.priority : it.score) - (ownedInfo(it.key, it.productId) ? 200 : 0);
+  };
+  items.sort(function (a, b) { return (rank(b) - rank(a)) || ((b.price || 0) - (a.price || 0)); });
   return items;
 }
 
@@ -937,6 +1144,7 @@ function renderNow() {
   v.removeAttribute("aria-busy");
   state.errors.forEach(function (t) { v.appendChild(h("div", { class: "notice", text: t })); });
   staleNotices().forEach(function (t) { v.appendChild(h("div", { class: "notice warn", role: "status", text: t })); });
+  if (state.plan && state.plan.decisions) { renderPlan(v); return; }
   var feed = [].concat((state.daily && state.daily.feed) || [], (state.displays && state.displays.feed) || [],
                        (state.releases && state.releases.feed) || [])
     .sort(function (a, b) { return b.score - a.score; });
@@ -955,6 +1163,41 @@ function renderNow() {
     v.appendChild(groupHead("calendar", "Als Nächstes", "Releases, Termine und weitere Gelegenheiten", later.length, "calm"));
     v.appendChild(list(later.slice(0, 60).map(function (e, i) { return feedRow(e, buys.length + i); })));
   }
+}
+
+function budgetLine() {
+  var spent = monthSpent(), budget = budgetValue();
+  var month = new Date().toLocaleDateString("de-DE", { month: "long" });
+  var text = month + ": " + money(spent) + " ausgegeben" + (budget ? " von " + money(budget) + ", noch " + money(Math.max(0, budget - spent)) + " frei" : "");
+  return h("p", { class: "tally" }, h("b", { text: text }), budget ? "" : " · Monatsbudget unter Markt › Käufe festlegen");
+}
+
+function renderPlan(v) {
+  var plan = state.plan, today = plan.today || todayIso(), byKey = itemIndex();
+  var keep = function (k) { var it = byKey[k], d = plan.decisions[k]; return d && !ownedInfo(k, it && it.productId); };
+  var nowKeys = plan.now.filter(keep), watchKeys = plan.watch.filter(keep);
+  var badge = document.getElementById("badge-now");
+  badge.hidden = nowKeys.length === 0; badge.textContent = String(nowKeys.length);
+  v.appendChild(budgetLine());
+  v.appendChild(groupHead("target", "Jetzt kaufen", "Die wichtigsten Käufe der nächsten " + ((plan.settings || {}).now_days || 7) + " Tage, das Wichtigste zuerst", nowKeys.length));
+  v.appendChild(nowKeys.length ? list(nowKeys.map(function (k, i) { return byKey[k] ? itemRow(byKey[k], i + 1, byKey[k].tier, "now") : fallbackRow(plan.decisions[k], i + 1); }))
+                               : empty("Gerade kein Kauf fällig. Unter Beobachtung steht, was als Nächstes kommt."));
+  v.appendChild(groupHead("calendar", "Unter Beobachtung", "Nach Kaufzeitpunkt, Must-have vor Nice-to-have, dann nach Priorität", watchKeys.length, "calm"));
+  if (!watchKeys.length) { v.appendChild(empty("Nichts unter Beobachtung.")); return; }
+  var limit = state.shown.watch || 40, shown = watchKeys.slice(0, limit), current = null, rows = [];
+  var flush = function () { if (rows.length) { v.appendChild(list(rows)); rows = []; } };
+  shown.forEach(function (k) {
+    var d = plan.decisions[k], bucket = bucketOf(d, today);
+    if (bucket !== current) { flush(); current = bucket; v.appendChild(h("h3", { class: "subhead", text: bucket })); }
+    rows.push(byKey[k] ? itemRow(byKey[k], null, byKey[k].tier, "watch") : fallbackRow(d, null));
+  });
+  flush();
+  if (watchKeys.length > limit) {
+    var more = h("button", { class: "morebtn", type: "button", text: "Weitere " + Math.min(40, watchKeys.length - limit) + " von " + (watchKeys.length - limit) + " zeigen" });
+    more.addEventListener("click", function () { state.shown.watch = limit + 40; renderNow(); });
+    v.appendChild(more);
+  }
+  v.appendChild(h("p", { class: "plain", text: "Priorität: Turnierkarten in der Kaufphase vor Premium- und Jubiläumsprodukten, dann stark gefallene Karten, dann Displays; dazu Preis gegen Kaufpreis, Sterne, Potenzial, Wert und wie bald das Kauffenster schließt. Antippen zeigt die Rechnung." }));
 }
 
 /* ---------- Suche ---------- */
@@ -1207,17 +1450,35 @@ function renderMarket() {
         links: { "Cardmarket": b.link }, copy: b.name });
     })) : empty("Die Cardmarket-Liste wird beim nächsten Lauf des Display-Sniper geladen."));
   } else if (tab === "mine") {
-    var mine = d.purchases || [];
+    renderBudget(v);
+    var evaluated = d.purchases || [], known = {};
+    evaluated.forEach(function (p) { if (p.id) known[p.id] = true; });
+    var pending = buyRecords().filter(function (p) { return !known[p.id]; }).map(function (p) {
+      return { id: p.id, name: p.name, paid_eur: (p.price_eur || 0) * (p.quantity || 1), value_eur: null, bought_on: p.date, note: p.note, pending: true };
+    });
+    var removed = buys.ops.del || {};
+    var mine = pending.concat(evaluated.filter(function (p) { return !removed[p.id]; }))
+      .sort(function (x, y) { return String(y.bought_on).localeCompare(String(x.bought_on)); });
     var paid = mine.reduce(function (t, p) { return t + (p.paid_eur || 0); }, 0);
-    var value = mine.reduce(function (t, p) { return t + (p.value_eur || 0); }, 0);
-    v.appendChild(groupHead("euro", "Deine Käufe", mine.length ? "Bezahlt " + money(paid) + ", heute " + money(value) : "Trag Käufe in purchases.toml ein", mine.length, "calm"));
+    var value = mine.reduce(function (t, p) { return t + (p.value_eur || p.paid_eur || 0); }, 0);
+    v.appendChild(groupHead("euro", "Deine Käufe", mine.length ? "Bezahlt " + money(paid) + ", heute rund " + money(value) : "Bei jedem Eintrag mit „Gekauft“ eintragen", mine.length, "calm"));
     v.appendChild(mine.length ? list(mine.map(function (p) {
-      return row({ title: p.name, price: money(p.value_eur),
-        sub: [p.change !== null && p.change !== undefined ? h("span", { class: p.change >= 0 ? "up" : "down", text: pct(p.change, true) }) : null,
-              p.sell_signal ? chip("Verkaufen prüfen", "red") : null, h("span", { text: "Haltefrist endet " + fullDate(p.one_year_on) })],
-        facts: [["Bezahlt", money(p.paid_eur)], ["Gekauft am", dayText(p.bought_on)], ["Gehalten", p.held_days + " Tage"]],
-        lines: [p.sell_advice, p.note].filter(Boolean) });
-    })) : empty("Noch keine Käufe eingetragen."));
+      var del = null;
+      if (p.id) {
+        del = h("div", { class: "acts" });
+        var b = h("button", { type: "button", class: "linkbtn", text: "Kauf löschen" });
+        b.addEventListener("click", function (ev) { ev.stopPropagation(); removePurchase(p.id); });
+        del.appendChild(b);
+      }
+      return row({ title: p.name, price: p.value_eur !== null && p.value_eur !== undefined ? money(p.value_eur) : money(p.paid_eur),
+        status: [p.pending ? chip("Neu, Bewertung ab dem nächsten Lauf", "") : null,
+                 p.change !== null && p.change !== undefined ? h("span", { class: p.change >= 0 ? "up" : "down", text: pct(p.change, true) }) : null,
+                 p.sell_signal ? chip("Verkaufen prüfen", "red") : null],
+        meta: [h("span", { text: "gekauft " + dayText(p.bought_on) }), h("span", { text: "bezahlt " + money(p.paid_eur) }),
+               p.one_year_on ? h("span", { text: "Haltefrist endet " + fullDate(p.one_year_on) }) : null],
+        facts: p.pending ? null : [["Bezahlt", money(p.paid_eur)], ["Gekauft am", dayText(p.bought_on)], ["Gehalten", p.held_days + " Tage"]],
+        lines: [p.sell_advice, p.note].filter(Boolean), actions: del });
+    })) : empty("Noch keine Käufe. Tippe bei einer Karte oder einem Produkt auf „Gekauft“."));
     var stats = (d.stats || []).filter(function (x) { return x.count > 0; });
     var names = { prize: "Preiskarten", watch: "Watchlist", scanner: "Scanner", sealed: "Sealed" };
     v.appendChild(groupHead("check", "Erfolgskontrolle der Telegram-Meldungen", "Wie sich gemeldete Karten seitdem entwickelt haben", undefined, "calm"));
@@ -1232,6 +1493,20 @@ function renderMarket() {
     v.appendChild(h("div", { class: "form" }, linksEl(DEAL_SEARCHES),
       h("p", { class: "plain", text: "Kleinanzeigen fragt die App nicht automatisch ab, das sind nur Links für deine eigene Suche." })));
   }
+}
+
+function renderBudget(v) {
+  var budget = budgetValue(), spent = monthSpent();
+  v.appendChild(groupHead("euro", "Monatsbudget", budget ? "Ausgegeben " + money(spent) + " von " + money(budget) + ", noch " + money(Math.max(0, budget - spent)) + " frei"
+                                                          : "Ohne Budget zeigt „Jetzt kaufen“ einfach die besten " + (((state.plan || {}).settings || {}).now_max || 10) + ".", undefined, "calm"));
+  var input = h("input", { type: "number", inputmode: "numeric", min: "0", step: "10", placeholder: "z. B. 500", value: budget ? String(budget) : "" });
+  var save = h("button", { type: "button", text: "Speichern" });
+  var off = h("button", { type: "button", class: "ghost", text: "Kein Budget" });
+  save.addEventListener("click", function () { var x = parseFloat(String(input.value).replace(",", ".")); setBudget(x > 0 ? Math.round(x) : null); });
+  off.addEventListener("click", function () { setBudget(null); });
+  v.appendChild(h("div", { class: "form" },
+    h("label", null, "Budget pro Monat (€)", input), h("div", { class: "btns" }, save, off),
+    h("p", { class: "plain", text: "Mit Budget rückt in „Jetzt kaufen“ nur nach, was noch in den Monat passt (nach Priorität). Der Rest steht unter Beobachtung mit dem Hinweis „passt nicht ins Budget“. Neu berechnet wird beim nächsten App-Bau, meist nach wenigen Minuten." })));
 }
 
 function renderGithubForm(v) {
@@ -1276,7 +1551,7 @@ function renderSettings() {
   v.appendChild(list([row({ title: "Datenstand", price: "",
       sub: [h("span", { text: "Kartenpreise vom " + dayText(d.day) }), h("span", { text: "Displays " + timeText(state.displays && state.displays.generated_at) }),
             h("span", { text: d.usd_to_eur ? "1 $ = " + d.usd_to_eur.toFixed(3).replace(".", ",") + " €" : "" })] }),
-    row({ title: "App-Version", price: APP_VERSION, sub: [h("span", { text: "Neu: Turnier-Meta (Markt › Turnier-Meta), Leader im Aufwind im Kauf-Score" })] }),
+    row({ title: "App-Version", price: APP_VERSION, sub: [h("span", { text: "Neu: Jetzt kaufen / Unter Beobachtung nach Priorität, Gekauft-Knopf, Monatsbudget" })] }),
     row({ title: "KI-Modell", price: m.active ? "aktiv" : "aus",
       sub: m.active ? [h("span", { text: "trainiert am " + dayText(m.trained_at) }), h("span", { text: pct(m.top10_hit_rate) + " Treffer bei den stärksten Signalen (alle Karten " + pct(m.base_rate) + ")" })]
                     : [h("span", { text: "Startet nach Archiv-Import und erstem Training." })] })]));
@@ -1310,15 +1585,16 @@ function load() {
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .catch(function () { return null; });
   }
-  return Promise.all([get("daily.json"), get("displays.json"), get("releases.json"), get("wishlist.json")]).then(function (res) {
-    state.daily = res[0]; state.displays = res[1]; state.releases = res[2];
+  return Promise.all([get("daily.json"), get("displays.json"), get("releases.json"), get("wishlist.json"), get("plan.json"), get("purchases.json")]).then(function (res) {
+    state.daily = res[0]; state.displays = res[1]; state.releases = res[2]; state.plan = res[4];
     if (res[3] && res[3].cards && !token()) { wish.base = res[3]; saveWish(); }
+    if (res[5] && Array.isArray(res[5].purchases) && !token()) { buys.base = res[5]; saveBuys(); }
     if (!res[0]) state.errors.push("Noch keine Kartendaten. Starte auf GitHub unter Actions den „Täglichen Sniper-Lauf“.");
     if (!res[1]) state.errors.push("Noch keine Display-Daten. Starte auf GitHub unter Actions den „Display-Sniper“.");
     var pending = Object.keys(wishCards()).some(function (id) { return !allPlans().some(function (p) { return String(p.product_id) === id; }); });
     if (pending) loadCards();
     renderAll();
-    return pullRemote().then(function () { renderLists(); renderSearch(); });
+    return pullRemote().then(pullBuys).then(function () { renderAll(); });
   });
 }
 
