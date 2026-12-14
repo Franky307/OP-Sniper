@@ -99,7 +99,8 @@ purchases.toml ──► outcomes.py (Alert-Ergebnisse, eigene Käufe)
 - `cardindex.py` – Suchindex aller Einzelkarten für die App (`app-cards.json`, kompakte Zeilen, Bild-URL aus der Id).
 - `outcomes.py` – zusätzlich Verkaufssignale für eigene Käufe (Spike, Verdopplung, Hinweis auf Ein-Jahres-Frist).
 - `scripts/notify_failure.sh` – Telegram-Nachricht, wenn ein Workflow fehlschlägt (nur beim Wechsel von OK auf Fehler;
-  braucht `actions: read`). Steht als letzter Schritt in jedem Workflow.
+  liest dafür den vorigen Lauf über die API). Steht als letzter Schritt in jedem Workflow. `app.yml` veröffentlicht
+  bei einem GitHub-Aussetzer („No artifacts named github-pages“) nach 30 Sekunden ein zweites Mal.
 - Speicher: Datenbank (gzip) und Modell liegen als Assets im GitHub-Release `data`; der Bericht ist die
   Release-Beschreibung (`scripts/storage.sh`). Grund: Git erlaubt keine Dateien über 100 MB.
 - Workflows: `daily.yml` (täglich), `backfill.yml` (einmalig, blockweise mit Zwischenspeichern), `train.yml` (monatlich),
