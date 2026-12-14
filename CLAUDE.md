@@ -132,6 +132,7 @@ purchases.toml ──► outcomes.py (Alert-Ergebnisse, eigene Käufe)
 ## Skills und Automatik für Claude Code
 
 - `.claude/skills/`: `release-kalender` (Kalender pflegen, auch die tägliche geplante Aufgabe),
+  `bandai-pruefen` (Phase 3: Reprints, beendete Ausgaben, Preislisten, Premium-Produkte von Bandai),
   `preiskarte-eintragen` (prize_cards.toml), `display-eintragen` (displays.toml), `version-ausliefern`
   (Tests, App-Prüfung im Handy-Format, Versionen, Doku, Commit, Push, App-Bau kontrollieren).
 - `.claude/settings.json`: Hook vor jedem `git commit`, der die Tests startet und den Commit bei Fehlern stoppt.
@@ -166,10 +167,9 @@ python -m unittest discover -s tests
 - [ ] Phase 2 (Teil 2): Leader-Anteil als Merkmal ins Modell (erst wenn genug Turnier-Historie gespeichert ist;
       nur Turniere vor dem Bewertungstag, fehlende Werte als NaN), danach `train`. Prüfen, ob der Leader-Code bei
       Limitless wirklich im Deck steht (sonst Zuordnung Deckname → Leader ergänzen).
-- [ ] Phase 3: Bandai-Seiten überwachen (Produkte, Events, Neuigkeiten auf en.onepiece-cardgame.com). Eine
-      wöchentliche Claude-Aufgabe (Haiku über die API) ordnet neue Texte ein: Reprint-Ankündigungen für
-      `reprint_numbers`, Ende von Promo-Ausgabezeiträumen für `distribution_ended`, neue Premium-Produkte mit
-      Vorbestellstart.
+- [ ] Phase 3: Bandai-Seiten überwachen. Ablauf steht im Skill `bandai-pruefen` (Reprints → `reprint_numbers`,
+      Ende von Promo-Ausgaben → `distribution_ended`, Preislisten, Premium-Produkte). Statt Haiku über die API als
+      wöchentliche geplante Claude-Aufgabe (samstags), die Franky noch bestätigen muss.
 - [x] Phase 5 (Teil 1): Handy-App als PWA auf GitHub Pages mit Feed nach Priorität und Tabs je Kategorie.
 - [x] Phase 13: Must-have/Nice-to-have mit Zielpreis und Strategie, genaue Cardmarket-Namen und Preise für Einzelkarten,
       Promo-Produkte mit günstigstem Preis, Kalender (`calendar.toml`), Bilder von TCGplayer.
