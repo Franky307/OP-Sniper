@@ -122,6 +122,15 @@ purchases.toml ──► outcomes.py (Alert-Ergebnisse, eigene Käufe)
 - Vor jedem Commit: `python -m unittest discover -s tests` muss grün sein. Neue Logik bekommt Tests.
 - Geheimnisse (Telegram-Token, eBay-Schlüssel) nur über Umgebungsvariablen und GitHub-Secrets, nie ins Repo.
 
+## Skills und Automatik für Claude Code
+
+- `.claude/skills/`: `release-kalender` (Kalender pflegen, auch die tägliche geplante Aufgabe),
+  `preiskarte-eintragen` (prize_cards.toml), `display-eintragen` (displays.toml), `version-ausliefern`
+  (Tests, App-Prüfung im Handy-Format, Versionen, Doku, Commit, Push, App-Bau kontrollieren).
+- `.claude/settings.json`: Hook vor jedem `git commit`, der die Tests startet und den Commit bei Fehlern stoppt.
+- `scripts/build_app.sh` nutzt nur die REST-API (`gh api`), damit die App auch in Claude-Code-Sitzungen mit den
+  echten Daten gebaut und angesehen werden kann.
+
 ## Befehle
 
 ```bash

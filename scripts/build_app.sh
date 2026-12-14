@@ -1,18 +1,24 @@
 #!/usr/bin/env bash
 # Builds the phone app for GitHub Pages: the files from app/ plus the newest data from the release "data".
+# Uses only the GitHub REST API (gh api), so it also works in Claude Code sessions, where GraphQL is blocked.
 set -euo pipefail
 TAG="${RELEASE_TAG:-data}"
+REPO="${GITHUB_REPOSITORY:-$(git remote get-url origin | sed -E 's#^.*github\.com[:/]##; s#\.git$##')}"
 rm -rf _site
 mkdir -p _site/data
 cp -r app/. _site/
-if gh release view "$TAG" > /dev/null 2>&1; then
-  gh release download "$TAG" --pattern "app-daily.json" --dir _site/data --clobber || true
-  gh release download "$TAG" --pattern "app-displays.json" --dir _site/data --clobber || true
-  gh release download "$TAG" --pattern "app-cards.json" --dir _site/data --clobber || true
-fi
-[ -f _site/data/app-daily.json ] && mv _site/data/app-daily.json _site/data/daily.json
-[ -f _site/data/app-displays.json ] && mv _site/data/app-displays.json _site/data/displays.json
-[ -f _site/data/app-cards.json ] && mv _site/data/app-cards.json _site/data/cards.json
+
+# asset name in the release -> file name in the app
+download() {
+  local id
+  id=$(gh api "repos/${REPO}/releases/tags/${TAG}" --jq ".assets[] | select(.name == \"$1\") | .id" 2>/dev/null || true)
+  if [ -n "$id" ]; then
+    gh api -H "Accept: application/octet-stream" "repos/${REPO}/releases/assets/${id}" > "_site/data/$2" || rm -f "_site/data/$2"
+  fi
+}
+download app-daily.json daily.json
+download app-displays.json displays.json
+download app-cards.json cards.json
 # Must-have/Nice-to-have chosen in the app: also readable on devices without a GitHub token
 [ -f wishlist.json ] && cp wishlist.json _site/data/wishlist.json
 # Calendar (calendar.toml) merged with the releases found automatically: changes to the calendar show up at once.
