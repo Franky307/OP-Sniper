@@ -30,7 +30,7 @@ jobs:
           cache-dependency-path: requirements-ml.txt
 
       - name: Pakete installieren
-        run: pip install -r requirements-ml.txt
+        run: pip install -r requirements-ml.txt -r requirements-push.txt
 
       - name: Datenbank und Modell holen
         env:
@@ -41,6 +41,8 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          WEBPUSH_PRIVATE_KEY: ${{ secrets.WEBPUSH_PRIVATE_KEY }}
+          WEBPUSH_SUBSCRIPTIONS: ${{ vars.PUSH_SUBSCRIPTIONS }}
         run: python -m opsniper train --notify
 
       - name: Modell speichern
@@ -48,10 +50,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/storage.sh save
 
-      - name: Fehler per Telegram melden
+      - name: Fehler melden (Push und Telegram)
         if: failure()
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          WEBPUSH_PRIVATE_KEY: ${{ secrets.WEBPUSH_PRIVATE_KEY }}
+          WEBPUSH_SUBSCRIPTIONS: ${{ vars.PUSH_SUBSCRIPTIONS }}
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/notify_failure.sh

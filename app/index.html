@@ -291,7 +291,7 @@ nav button[aria-current="page"] .pill { background: var(--straw-soft); color: va
 "use strict";
 var WISH_KEY = "opsniper.wish.v1", TOKEN_KEY = "opsniper.github.token";
 var PAGE = 60;
-var APP_VERSION = "0.15";
+var APP_VERSION = "0.16";
 var state = { daily: null, displays: null, releases: null, cards: null, cardsLoading: false, cardsFailed: false,
               wishFile: null, errors: [], mustFilter: "all", niceFilter: "all", marketTab: "overview",
               shown: { must: PAGE, nice: PAGE }, query: "", sync: { status: "local", text: "" } };
@@ -480,7 +480,7 @@ function github(method, path, body) {
   }).then(function (r) {
     if (r.status === 404 && method === "GET") return null;
     if (!r.ok) { var err = new Error("GitHub " + r.status); err.status = r.status; throw err; }
-    return r.json();
+    return r.text().then(function (t) { return t ? JSON.parse(t) : null; });
   });
 }
 function readRemote() {
@@ -893,7 +893,7 @@ function pendingItem(id, w, tier) {
   return { key: "w" + id, group: "own", score: action === "buy" ? 72 : 20, label: "Deine Auswahl" + (c && c.set ? ", " + c.set : ""), title: title,
            img: cardImage(id), price: now, buy: buy, action: action,
            actionLabel: { buy: "Jetzt kaufen", offer: "Fast am Ziel", watch: "Beobachten" }[action],
-           why: "Neu in deiner Auswahl. Ab dem nächsten täglichen Lauf mit Marktanalyse, Kaufzeitpunkt und Telegram-Meldung.",
+           why: "Neu in deiner Auswahl. Ab dem nächsten täglichen Lauf mit Marktanalyse, Kaufzeitpunkt und Meldung.",
            facts: facts, lines: c ? [] : ["Preise erscheinen nach dem nächsten täglichen Lauf."],
            links: Object.assign(code ? { "Cardmarket": cmCodeUrl(code) } : {}, { "TCGplayer": "https://www.tcgplayer.com/product/" + id, "Kleinanzeigen": kleinanzeigenUrl(w.name || title) }),
            copy: code || null, productId: Number(id), meta: { name: w.name, number: w.number }, tier: tier, kind: "own" };
@@ -1153,7 +1153,7 @@ function renderNow() {
   var later = feed.filter(function (e) { return e.score < 70; });
   badge.hidden = buys.length === 0; badge.textContent = String(buys.length);
   if (!feed.length) {
-    v.appendChild(groupHead("check", "Gerade nichts zu tun", "Neue Treffer kommen auch per Telegram.", undefined, "calm"));
+    v.appendChild(groupHead("check", "Gerade nichts zu tun", "Neue Treffer kommen als Push-Nachricht.", undefined, "calm"));
     v.appendChild(empty("Unter Must-have siehst du, wie nah die Preise an deinen Zielen sind."));
     return;
   }
@@ -1232,7 +1232,7 @@ function renderSyncLine() {
   el.textContent = "";
   var s = state.sync, has = !!token();
   var cls = { ok: "ok", busy: "busy", err: "err" }[s.status] || "";
-  var text = s.text || (has ? "Mit GitHub verbunden" : "Nur auf diesem Handy gespeichert. Für Telegram: Zahnrad oben › Auswahl speichern.");
+  var text = s.text || (has ? "Mit GitHub verbunden" : "Nur auf diesem Handy gespeichert. Damit der tägliche Lauf sie sieht: Zahnrad oben › Auswahl speichern.");
   el.appendChild(h("span", { class: "dot " + cls, "aria-hidden": "true" }));
   el.appendChild(h("span", { text: text }));
 }
@@ -1481,7 +1481,7 @@ function renderMarket() {
     })) : empty("Noch keine Käufe. Tippe bei einer Karte oder einem Produkt auf „Gekauft“."));
     var stats = (d.stats || []).filter(function (x) { return x.count > 0; });
     var names = { prize: "Preiskarten", watch: "Watchlist", scanner: "Scanner", sealed: "Sealed" };
-    v.appendChild(groupHead("check", "Erfolgskontrolle der Telegram-Meldungen", "Wie sich gemeldete Karten seitdem entwickelt haben", undefined, "calm"));
+    v.appendChild(groupHead("check", "Erfolgskontrolle der Meldungen", "Wie sich gemeldete Karten seitdem entwickelt haben", undefined, "calm"));
     v.appendChild(stats.length ? list(stats.map(function (x) {
       return row({ title: (names[x.kind] || x.kind) + " nach " + x.horizon_days + " Tagen", price: pct(x.avg_return, true),
         sub: [h("span", { text: x.count + " Alerts" }), h("span", { text: pct(x.share_up) + " gestiegen" })] });
@@ -1533,25 +1533,120 @@ function renderGithubForm(v) {
   var drop = h("button", { type: "button", class: "ghost", text: "Token entfernen" });
   drop.addEventListener("click", function () { try { localStorage.removeItem(TOKEN_KEY); } catch (e) { /* ignore */ } setSync("local", ""); renderSettings(); });
   v.appendChild(h("div", { class: "form" },
-    h("p", { style: "margin-top:0", text: "Mit einem GitHub-Token speichert die App deine Must-have- und Nice-to-have-Auswahl in deinem Repository. Dann sieht der tägliche Lauf sie: mit Telegram-Meldung, Marktanalyse und auf allen Geräten." }),
+    h("p", { style: "margin-top:0", text: "Mit einem GitHub-Token speichert die App deine Must-have- und Nice-to-have-Auswahl, deine Käufe und dein Budget in deinem Repository. Dann sieht der tägliche Lauf sie: mit Meldung, Marktanalyse und auf allen Geräten." }),
     h("ol", null,
       h("li", null, "Auf GitHub: Settings › Developer settings › Personal access tokens › Fine-grained tokens › Generate new token."),
       h("li", { text: "Repository access: Only select repositories › " + (repo || "OP-Sniper") + "." }),
-      h("li", { text: "Permissions › Repository permissions › Contents: Read and write. Sonst nichts." }),
+      h("li", { text: "Permissions › Repository permissions › Contents: Read and write, für Push-Nachrichten zusätzlich Variables: Read and write. Sonst nichts." }),
       h("li", { text: "Token kopieren und hier einfügen. Er bleibt nur auf diesem Handy." })),
     input, h("div", { class: "btns" }, save, has ? drop : null), result));
+}
+
+/* ---------- push messages (Web Push; subscriptions in the repository variable PUSH_SUBSCRIPTIONS) ---------- */
+
+var PUSH_VAR = "PUSH_SUBSCRIPTIONS";
+function pushSupported() { return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }
+function standalone() { return (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true; }
+function b64ToBytes(b64) {
+  var raw = atob((b64 + "=".repeat((4 - b64.length % 4) % 4)).replace(/-/g, "+").replace(/_/g, "/")), out = new Uint8Array(raw.length);
+  for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
+function deviceName() { var ua = navigator.userAgent; return /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android" : "Computer"; }
+function readSubs() {
+  return github("GET", "/actions/variables/" + PUSH_VAR).then(function (res) {
+    var listed = [];
+    try { listed = JSON.parse((res && res.value) || "[]"); } catch (e) { listed = []; }
+    return { exists: !!res, list: Array.isArray(listed) ? listed : [] };
+  });
+}
+function writeSubs(exists, listed) {
+  var body = { name: PUSH_VAR, value: JSON.stringify(listed) };
+  return exists ? github("PATCH", "/actions/variables/" + PUSH_VAR, body) : github("POST", "/actions/variables", body);
+}
+function pushError(err) {
+  if (err && err.denied) return "Mitteilungen sind für die App blockiert: in den Einstellungen des Handys unter Mitteilungen erlauben.";
+  if (err && (err.status === 403 || err.status === 404)) return "Der Token braucht zusätzlich „Variables: Read and write“ (GitHub › Fine-grained token › Repository permissions).";
+  if (err && err.status === 401) return "Token ungültig oder abgelaufen: oben neu eintragen.";
+  return "Push konnte nicht geschaltet werden: " + ((err && err.message) || err);
+}
+function enablePush(say) {
+  var key = state.config && state.config.push_public_key;
+  if (!key) { say("Push ist noch nicht eingerichtet: öffentlicher Schlüssel fehlt in config.toml."); return; }
+  if (!token()) { say("Erst oben den GitHub-Token speichern: dort legt die App dein Handy für Push ab."); return; }
+  say("Wird eingeschaltet …");
+  Notification.requestPermission().then(function (perm) {
+    if (perm !== "granted") throw { denied: true };
+    return navigator.serviceWorker.ready;
+  }).then(function (reg) {
+    return reg.pushManager.getSubscription().then(function (sub) {
+      return sub || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key) });
+    });
+  }).then(function (sub) {
+    var data = sub.toJSON(), entry = { endpoint: data.endpoint, keys: data.keys, device: deviceName(), added: todayIso() };
+    return readSubs().then(function (cur) {
+      var listed = cur.list.filter(function (x) { return x.endpoint !== entry.endpoint; }).concat([entry]).slice(-5);
+      return writeSubs(cur.exists, listed);
+    });
+  }).then(function () {
+    say("Push ist an. Echter Test: GitHub › Actions › „Push testen“ › Run workflow.");
+    renderSettings();
+  }).catch(function (err) { say(pushError(err)); });
+}
+function disablePush(say) {
+  say("Wird ausgeschaltet …");
+  navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) {
+    if (!sub) return null;
+    var endpoint = sub.endpoint;
+    return sub.unsubscribe().then(function () {
+      if (!token()) return null;
+      return readSubs().then(function (cur) { return cur.exists ? writeSubs(true, cur.list.filter(function (x) { return x.endpoint !== endpoint; })) : null; });
+    });
+  }).then(function () { say("Push ist aus."); renderSettings(); }).catch(function (err) { say(pushError(err)); });
+}
+function renderPushForm(v) {
+  var result = h("p", { class: "plain" });
+  var say = function (t) { result.textContent = t; };
+  var box = h("div", { class: "form" });
+  v.appendChild(box);
+  if (!pushSupported()) {
+    box.appendChild(h("p", { style: "margin-top:0", text: standalone() ? "Dieses Gerät kann keine Push-Nachrichten empfangen." :
+      "Auf dem iPhone gehen Push-Nachrichten nur aus der installierten App: in Safari Teilen › „Zum Home-Bildschirm“, dann die App vom Home-Bildschirm öffnen und hier einschalten." }));
+    return;
+  }
+  var on = h("button", { type: "button", text: "Push einschalten" });
+  var off = h("button", { type: "button", class: "ghost", text: "Push ausschalten" });
+  var test = h("button", { type: "button", class: "ghost", text: "So sieht es aus" });
+  on.addEventListener("click", function () { enablePush(say); });
+  off.addEventListener("click", function () { disablePush(say); });
+  test.addEventListener("click", function () {
+    if (Notification.permission !== "granted") { say("Erst Push einschalten."); return; }
+    navigator.serviceWorker.ready.then(function (reg) {
+      return reg.showNotification("Preiskarte · ★★★", { body: "Monkey.D.Luffy (OP16 Release Event Winner) · 38,63 € · Kaufpreis 42,26 €", icon: "icon-192.png", badge: "icon-192.png", data: { url: "./" } });
+    }).then(function () { say("Beispiel angezeigt. Echte Meldungen kommen vom täglichen Lauf und vom Display-Sniper."); }, function (err) { say(pushError(err)); });
+  });
+  var status = h("p", { style: "margin-top:0", text: "Kaufchancen, Display-Schnäppchen und Fehler der Läufe kommen als Mitteilung aufs Handy, ohne Telegram." });
+  box.appendChild(status);
+  box.appendChild(h("div", { class: "btns" }, on, off, test));
+  box.appendChild(result);
+  navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) {
+    status.textContent = sub ? "Push ist auf diesem Gerät an. Kaufchancen, Display-Schnäppchen und Fehler der Läufe kommen als Mitteilung."
+                             : "Push ist auf diesem Gerät aus. Einschalten: Kaufchancen, Display-Schnäppchen und Fehler der Läufe kommen dann als Mitteilung aufs Handy.";
+  }).catch(function () { /* no service worker yet */ });
 }
 
 function renderSettings() {
   var v = document.getElementById("v-settings"); v.textContent = "";
   var d = state.daily || {}, m = d.model || {};
-  v.appendChild(groupHead("star", "Auswahl speichern", "GitHub-Verbindung für Must-have und Nice-to-have", undefined, "calm"));
+  v.appendChild(groupHead("star", "Auswahl speichern", "GitHub-Verbindung für Auswahl, Käufe, Budget und Push", undefined, "calm"));
   renderGithubForm(v);
+  v.appendChild(groupHead("alert", "Push-Nachrichten", "Meldungen direkt von der App statt Telegram", undefined, "calm"));
+  renderPushForm(v);
   v.appendChild(groupHead("gear", "System", null, undefined, "calm"));
   v.appendChild(list([row({ title: "Datenstand", price: "",
       sub: [h("span", { text: "Kartenpreise vom " + dayText(d.day) }), h("span", { text: "Displays " + timeText(state.displays && state.displays.generated_at) }),
             h("span", { text: d.usd_to_eur ? "1 $ = " + d.usd_to_eur.toFixed(3).replace(".", ",") + " €" : "" })] }),
-    row({ title: "App-Version", price: APP_VERSION, sub: [h("span", { text: "Neu: Jetzt kaufen / Unter Beobachtung nach Priorität, Gekauft-Knopf, Monatsbudget" })] }),
+    row({ title: "App-Version", price: APP_VERSION, sub: [h("span", { text: "Neu: Push-Nachrichten in der App, Jetzt kaufen / Unter Beobachtung, Gekauft-Knopf, Monatsbudget" })] }),
     row({ title: "KI-Modell", price: m.active ? "aktiv" : "aus",
       sub: m.active ? [h("span", { text: "trainiert am " + dayText(m.trained_at) }), h("span", { text: pct(m.top10_hit_rate) + " Treffer bei den stärksten Signalen (alle Karten " + pct(m.base_rate) + ")" })]
                     : [h("span", { text: "Startet nach Archiv-Import und erstem Training." })] })]));
@@ -1585,8 +1680,8 @@ function load() {
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .catch(function () { return null; });
   }
-  return Promise.all([get("daily.json"), get("displays.json"), get("releases.json"), get("wishlist.json"), get("plan.json"), get("purchases.json")]).then(function (res) {
-    state.daily = res[0]; state.displays = res[1]; state.releases = res[2]; state.plan = res[4];
+  return Promise.all([get("daily.json"), get("displays.json"), get("releases.json"), get("wishlist.json"), get("plan.json"), get("purchases.json"), get("config.json")]).then(function (res) {
+    state.daily = res[0]; state.displays = res[1]; state.releases = res[2]; state.plan = res[4]; state.config = res[6] || {};
     if (res[3] && res[3].cards && !token()) { wish.base = res[3]; saveWish(); }
     if (res[5] && Array.isArray(res[5].purchases) && !token()) { buys.base = res[5]; saveBuys(); }
     if (!res[0]) state.errors.push("Noch keine Kartendaten. Starte auf GitHub unter Actions den „Täglichen Sniper-Lauf“.");

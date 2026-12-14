@@ -27,6 +27,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Paket für Push-Nachrichten installieren
+        run: pip install -q -r requirements-push.txt
+
       - name: Display-Datenbank holen
         env:
           GH_TOKEN: ${{ github.token }}
@@ -38,6 +41,8 @@ jobs:
           EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          WEBPUSH_PRIVATE_KEY: ${{ secrets.WEBPUSH_PRIVATE_KEY }}
+          WEBPUSH_SUBSCRIPTIONS: ${{ vars.PUSH_SUBSCRIPTIONS }}
         run: python -m opsniper displays
 
       - name: Display-Datenbank speichern
@@ -46,10 +51,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/storage.sh save-displays
 
-      - name: Fehler per Telegram melden
+      - name: Fehler melden (Push und Telegram)
         if: failure()
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          WEBPUSH_PRIVATE_KEY: ${{ secrets.WEBPUSH_PRIVATE_KEY }}
+          WEBPUSH_SUBSCRIPTIONS: ${{ vars.PUSH_SUBSCRIPTIONS }}
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/notify_failure.sh

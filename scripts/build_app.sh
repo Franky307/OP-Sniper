@@ -28,5 +28,7 @@ python3 -m opsniper --calendar calendar.toml app-releases --daily _site/data/dai
 # Priority and buying time for everything: "Jetzt kaufen" and "Unter Beobachtung"
 python3 -m opsniper --config config.toml --purchases-app purchases-app.json app-plan --daily _site/data/daily.json \
   --displays-json _site/data/displays.json --releases _site/data/releases.json --out _site/data/plan.json
+# Settings for the app: public key for push messages
+python3 -m opsniper --config config.toml app-config --out _site/data/config.json
 touch _site/.nojekyll
 ls -la _site _site/data

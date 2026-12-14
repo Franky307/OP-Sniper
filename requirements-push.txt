@@ -1,0 +1,2 @@
+# Push-Nachrichten in der App (Web Push). Ohne das Paket gehen Meldungen nur an Telegram oder in das Log.
+pywebpush>=2.0

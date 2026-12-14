@@ -1,11 +1,16 @@
 #!/usr/bin/env bash
-# Telegram message when a workflow run fails. Only on the change from working to failing: if the previous
-# completed run of the same workflow had already failed, you were told then (no message every 30 minutes).
-# Needs TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, GH_TOKEN (permission actions: read), GITHUB_* from the runner.
+# Push message to the app and/or Telegram when a workflow run fails. Only on the change from working to failing:
+# if the previous completed run of the same workflow had already failed, you were told then (no message every
+# 30 minutes). Uses WEBPUSH_PRIVATE_KEY + WEBPUSH_SUBSCRIPTIONS and/or TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID,
+# GH_TOKEN and GITHUB_* from the runner.
 set -uo pipefail
 
-if [ -z "${TELEGRAM_BOT_TOKEN:-}" ] || [ -z "${TELEGRAM_CHAT_ID:-}" ]; then
-  echo "Kein Telegram-Bot eingerichtet: keine Meldung."
+push_ready=""
+[ -n "${WEBPUSH_PRIVATE_KEY:-}" ] && [ -n "${WEBPUSH_SUBSCRIPTIONS:-}" ] && push_ready=1
+telegram_ready=""
+[ -n "${TELEGRAM_BOT_TOKEN:-}" ] && [ -n "${TELEGRAM_CHAT_ID:-}" ] && telegram_ready=1
+if [ -z "$push_ready" ] && [ -z "$telegram_ready" ]; then
+  echo "Weder Push noch Telegram eingerichtet: keine Meldung."
   exit 0
 fi
 
@@ -25,10 +30,16 @@ if [ "$previous" = "failure" ]; then
 fi
 
 text="⚠️ OP Sniper: „${GITHUB_WORKFLOW}“ ist fehlgeschlagen.
-Die App zeigt so lange den letzten Stand. Details: ${run_url}"
-curl -sS -m 20 "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
-  --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
-  --data-urlencode "text=${text}" \
-  --data-urlencode "disable_web_page_preview=true" > /dev/null \
-  && echo "Fehler per Telegram gemeldet." || echo "Telegram nicht erreichbar."
+Die App zeigt so lange den letzten Stand. <a href=\"${run_url}\">Details auf GitHub</a>"
+if [ -n "$push_ready" ]; then
+  python3 -c "import pywebpush" 2>/dev/null || pip install --quiet pywebpush > /dev/null 2>&1 || true
+fi
+if python3 -m opsniper notify-text "$text"; then
+  echo "Fehler gemeldet."
+elif [ -n "$telegram_ready" ]; then
+  curl -sS -m 20 "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+    --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+    --data-urlencode "text=OP Sniper: ${GITHUB_WORKFLOW} ist fehlgeschlagen. ${run_url}" > /dev/null \
+    && echo "Fehler per Telegram gemeldet." || echo "Telegram nicht erreichbar."
+fi
 exit 0

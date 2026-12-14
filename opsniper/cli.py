@@ -6,6 +6,7 @@ import json
 import os
 import sqlite3
 import sys
+import tomllib
 import zlib
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -479,6 +480,49 @@ def cmd_app_plan(args) -> int:
     return 0
 
 
+def cmd_test_push(args) -> int:
+    """Test message to every phone with push messages switched on in the app."""
+    notifier = notify.WebPushNotifier.from_env()
+    if notifier is None:
+        print("Push nicht eingerichtet: Secret WEBPUSH_PRIVATE_KEY fehlt oder noch kein Handy in der App aktiviert "
+              "(Repository-Variable PUSH_SUBSCRIPTIONS).")
+        return 1
+    ok = notifier.send("<b>OP Sniper: Test</b>\nPush-Nachrichten kommen an. So sehen Kaufchancen auf dem Handy aus.")
+    print(f"Push an {len(notifier.subscriptions)} Gerät(e): {'gesendet' if ok else 'fehlgeschlagen'}")
+    return 0 if ok else 1
+
+
+def cmd_notify_text(args) -> int:
+    """Send any text as push message and/or Telegram message (used by scripts/notify_failure.sh)."""
+    results = notify.deliver([args.text])
+    return 0 if all(results) else 1
+
+
+def cmd_push_keys(args) -> int:
+    """New VAPID key pair for push messages: public key into config.toml, private key into the GitHub secret."""
+    import base64
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    key = ec.generate_private_key(ec.SECP256R1())
+    b64 = lambda raw: base64.urlsafe_b64encode(raw).rstrip(b"=").decode()  # noqa: E731
+    private = b64(key.private_bytes(serialization.Encoding.DER, serialization.PrivateFormat.PKCS8,
+                                    serialization.NoEncryption()))
+    public = b64(key.public_key().public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint))
+    print("config.toml [push] public_key =", public)
+    print("GitHub-Secret WEBPUSH_PRIVATE_KEY =", private)
+    print("Danach müssen alle Handys Push in der App neu aktivieren.")
+    return 0
+
+
+def cmd_app_config(args) -> int:
+    """Small settings file for the app (public push key)."""
+    data = tomllib.loads(Path(args.config).read_text(encoding="utf-8")) if Path(args.config).exists() else {}
+    push = data.get("push", {})
+    appdata.write(args.out, {"push_public_key": push.get("public_key") or None})
+    print(f"App-Einstellungen: {args.out}")
+    return 0
+
+
 def cmd_cm_search(args) -> int:
     """Find the exact Cardmarket product name for displays.toml."""
     conn = displays.connect(args.displays_db)
@@ -591,6 +635,16 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_backtest)
     p = sub.add_parser("test-telegram", help="Testnachricht an Telegram senden")
     p.set_defaults(func=cmd_test_telegram)
+    p = sub.add_parser("test-push", help="Test-Push an alle Handys senden, die Push in der App aktiviert haben")
+    p.set_defaults(func=cmd_test_push)
+    p = sub.add_parser("notify-text", help="Beliebigen Text als Push und/oder Telegram senden")
+    p.add_argument("text")
+    p.set_defaults(func=cmd_notify_text)
+    p = sub.add_parser("push-keys", help="Neues Schlüsselpaar für Push-Nachrichten erzeugen")
+    p.set_defaults(func=cmd_push_keys)
+    p = sub.add_parser("app-config", help="Einstellungen für die App schreiben (öffentlicher Push-Schlüssel)")
+    p.add_argument("--out", default="_site/data/config.json")
+    p.set_defaults(func=cmd_app_config)
     return parser
 
 

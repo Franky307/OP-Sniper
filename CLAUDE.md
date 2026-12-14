@@ -114,6 +114,12 @@ purchases.toml ──► outcomes.py (Alert-Ergebnisse, eigene Käufe)
   (`overrides`). Kaputte Datei = keine Auswahl, der Lauf darf nicht abbrechen.
 - `cardindex.py` – Suchindex aller Einzelkarten für die App (`app-cards.json`, kompakte Zeilen, Bild-URL aus der Id).
 - `outcomes.py` – zusätzlich Verkaufssignale für eigene Käufe (Spike, Verdopplung, Hinweis auf Ein-Jahres-Frist).
+- `notify.py` – Meldungen gehen an alle eingerichteten Kanäle: Web Push in die App (`WebPushNotifier`, pywebpush,
+  VAPID: öffentlicher Schlüssel `[push] public_key` in config.toml, privater im Secret `WEBPUSH_PRIVATE_KEY`, Abos
+  der Handys in der Repository-Variable `PUSH_SUBSCRIPTIONS`, geschrieben von der App mit dem Token) und/oder
+  Telegram. `push_payload` macht aus dem Alert-HTML Titel, Text und Link (Tippen öffnet das Angebot).
+  Service Worker `app/sw.js` zeigt die Mitteilung. Befehle `test-push`, `notify-text`, `push-keys`, `app-config`;
+  Workflow `push-test.yml`.
 - `scripts/notify_failure.sh` – Telegram-Nachricht, wenn ein Workflow fehlschlägt (nur beim Wechsel von OK auf Fehler;
   liest dafür den vorigen Lauf über die API). Steht als letzter Schritt in jedem Workflow. `app.yml` veröffentlicht
   bei einem GitHub-Aussetzer („No artifacts named github-pages“) nach 30 Sekunden ein zweites Mal.
@@ -193,6 +199,7 @@ python -m unittest discover -s tests
       Warnung bei alten Daten und offline, App-Test vor dem Veröffentlichen, Telegram bei fehlgeschlagenen Läufen.
 - [x] Phase 18 (0.15): Priorisierung „Jetzt kaufen“ / „Unter Beobachtung“ mit Begründung, neue Must-have-Regeln für
       Turnierkarten nach Turniergröße, besondere Promo-Karten, Knopf „Gekauft“, Monatsbudget.
+- [x] Phase 19 (0.16): Push-Nachrichten direkt in der App (Web Push) statt Telegram, auch für fehlgeschlagene Läufe.
 - [ ] Phase 5 (Teil 2): Modellgüte über die Zeit; Cardmarket-Verlauf (`cm_history`) in die Analyse einbeziehen,
       sobald genug Tage gesammelt sind; Empfehlungsregeln anhand von `evaluate` nachstellen.
 - [ ] Später: Kalibrierung der Wahrscheinlichkeiten prüfen; zweites Modell für Verlustrisiko (−15 % in 30 Tagen).

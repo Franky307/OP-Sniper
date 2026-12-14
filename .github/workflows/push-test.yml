@@ -1,0 +1,28 @@
+name: Push testen
+
+# Schickt eine Test-Nachricht an alle Handys, die in der App unter Einstellungen Push aktiviert haben.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Paket für Push-Nachrichten installieren
+        run: pip install -q -r requirements-push.txt
+
+      - name: Test-Nachricht senden
+        env:
+          WEBPUSH_PRIVATE_KEY: ${{ secrets.WEBPUSH_PRIVATE_KEY }}
+          WEBPUSH_SUBSCRIPTIONS: ${{ vars.PUSH_SUBSCRIPTIONS }}
+        run: python -m opsniper test-push

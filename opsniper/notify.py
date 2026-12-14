@@ -1,8 +1,9 @@
-"""Telegram alerts. Without a bot token the messages are printed instead."""
+"""Alerts as push messages in the phone app (Web Push) and/or Telegram. Without either they are printed."""
 from __future__ import annotations
 
 import html
 import json
+import re
 import os
 import urllib.error
 import urllib.request
@@ -188,15 +189,83 @@ class TelegramNotifier:
             return False
 
 
+_TAG_RE = re.compile(r"<[^>]+>")
+_HREF_RE = re.compile(r'<a href="([^"]+)"')
+
+
+def push_payload(text: str, app_url: str | None = None) -> dict:
+    """Title, short body and link for a push message from an alert text (Telegram HTML)."""
+    link = _HREF_RE.search(text)
+    lines = [html.unescape(_TAG_RE.sub("", line)).strip() for line in text.splitlines()
+             if not line.lstrip().startswith("<a ")]
+    lines = [line for line in lines if line and not line.startswith(("Auf Cardmarket", "Dort nach Preis"))]
+    title = lines[0] if lines else "OP Sniper"
+    body = " · ".join(lines[1:4])
+    return {"title": title[:80], "body": body[:240], "url": html.unescape(link.group(1)) if link else (app_url or "./")}
+
+
+class WebPushNotifier:
+    """Push messages to the phone app (Web Push with VAPID). Subscriptions come from the repository variable
+    PUSH_SUBSCRIPTIONS (written by the app), the private key from the secret WEBPUSH_PRIVATE_KEY."""
+
+    def __init__(self, private_key: str, subscriptions: list[dict], subject: str):
+        self.private_key = private_key
+        self.subscriptions = subscriptions
+        self.subject = subject
+
+    @classmethod
+    def from_env(cls) -> "WebPushNotifier | None":
+        key = os.environ.get("WEBPUSH_PRIVATE_KEY", "").strip()
+        try:
+            subs = json.loads(os.environ.get("WEBPUSH_SUBSCRIPTIONS", "") or "[]")
+        except ValueError:
+            print("PUSH_SUBSCRIPTIONS ist kein gültiges JSON: keine Push-Nachrichten.")
+            subs = []
+        subs = [x for x in (subs if isinstance(subs, list) else []) if isinstance(x, dict) and x.get("endpoint")]
+        if not key or not subs:
+            return None
+        subject = os.environ.get("WEBPUSH_SUBJECT", "").strip() or "https://github.com/Franky307/OP-Sniper"
+        return cls(key, subs, subject)
+
+    def send(self, text: str) -> bool:
+        try:
+            from pywebpush import WebPushException, webpush
+        except ImportError:
+            print("Push-Nachricht nicht gesendet: Paket pywebpush fehlt (requirements-push.txt).")
+            return False
+        payload = json.dumps(push_payload(text), ensure_ascii=False)
+        sent = False
+        for sub in self.subscriptions:
+            try:
+                webpush(subscription_info={"endpoint": sub["endpoint"], "keys": sub.get("keys") or {}}, data=payload,
+                        vapid_private_key=self.private_key, vapid_claims={"sub": self.subject}, ttl=86400,
+                        timeout=20)
+                sent = True
+            except WebPushException as error:
+                status = getattr(getattr(error, "response", None), "status_code", None)
+                if status in (404, 410):
+                    print("Ein Push-Abo ist abgelaufen: in der App unter Einstellungen neu aktivieren.")
+                else:
+                    print(f"Push-Versand fehlgeschlagen ({status}): {str(error)[:120]}")
+            except Exception as error:  # noqa: BLE001 - one broken subscription must not stop the others
+                print(f"Push-Versand fehlgeschlagen: {str(error)[:120]}")
+        return sent
+
+
+def channels() -> list:
+    return [n for n in (WebPushNotifier.from_env(), TelegramNotifier.from_env()) if n is not None]
+
+
 def deliver(messages: list[str]) -> list[bool]:
-    """Send via Telegram if configured, otherwise print. Returns one success flag per message."""
-    notifier = TelegramNotifier.from_env()
+    """Send as push message to the app and/or via Telegram, whatever is set up; otherwise print.
+    Returns one success flag per message (True if at least one channel got it)."""
+    notifiers = channels()
     results = []
     for message in messages:
-        if notifier is None:
-            print("----- Alert (Telegram nicht eingerichtet) -----")
+        if not notifiers:
+            print("----- Alert (weder Push noch Telegram eingerichtet) -----")
             print(message)
             results.append(True)
         else:
-            results.append(notifier.send(message))
+            results.append(any([n.send(message) for n in notifiers]))
     return results

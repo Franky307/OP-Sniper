@@ -29,7 +29,25 @@ git push -u origin main
 
 Wenn du Version 0.1 schon eingerichtet hast: einfach alle Dateien ersetzen und pushen. Die Datenbank aus dem Branch `data` wird beim nächsten Lauf übernommen.
 
-### 2. Telegram-Bot erstellen
+### 2. Push-Nachrichten in der App einrichten (statt Telegram)
+
+Meldungen (Kaufchancen, Display-Schnäppchen, Fehler der Läufe) kommen direkt als Mitteilung von der Handy-App.
+Einmalig:
+
+1. **Secret anlegen:** Repository → Settings → Secrets and variables → Actions → *New repository secret*,
+   Name `WEBPUSH_PRIVATE_KEY`, Wert = der private Schlüssel (von Claude erzeugt; neues Paar jederzeit mit
+   `python -m opsniper push-keys`, dann den öffentlichen Schlüssel in `config.toml` unter `[push]` ersetzen).
+2. **Token erweitern:** Beim Fine-grained Token der App zusätzlich *Repository permissions → Variables: Read and
+   write* erlauben. Dort speichert die App das Push-Abo deines Handys (Variable `PUSH_SUBSCRIPTIONS`, nicht im
+   öffentlichen Repository).
+3. **Auf dem iPhone:** Die App muss über Safari → Teilen → „Zum Home-Bildschirm“ installiert sein (iOS 16.4 oder
+   neuer). App vom Home-Bildschirm öffnen → Zahnrad → *Push einschalten* → Mitteilungen erlauben.
+4. **Testen:** Actions → **Push testen** → *Run workflow*. Nach ein paar Sekunden kommt die Test-Nachricht.
+
+Tippen auf eine Meldung öffnet direkt das Angebot (z. B. die eBay-Auktion) oder die App. Telegram (Schritt 2b)
+geht weiterhin zusätzlich, wenn du es eingerichtet hast.
+
+### 2b. Telegram-Bot erstellen (optional)
 
 1. In Telegram **@BotFather** öffnen, `/newbot` senden, Namen vergeben. Du bekommst einen **Token**.
 2. Deinem neuen Bot eine beliebige Nachricht schicken.
