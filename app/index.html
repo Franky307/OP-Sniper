@@ -11,20 +11,26 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Barlow+Semi+Condensed:wght@400;600&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/alfa-slab-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/barlow-semi-condensed-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* Fonts are served with the app (no Google Fonts: no third-party request, works offline). SIL Open Font License. */
+@font-face { font-family: "Alfa Slab One"; font-weight: 400; font-display: swap; src: url(fonts/alfa-slab-one-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Semi Condensed"; font-weight: 400; font-display: swap; src: url(fonts/barlow-semi-condensed-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Semi Condensed"; font-weight: 600; font-display: swap; src: url(fonts/barlow-semi-condensed-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Semi Condensed"; font-weight: 700; font-display: swap; src: url(fonts/barlow-semi-condensed-latin-700-normal.woff2) format("woff2"); }
 :root {
   --sea: #E7EFF4; --paper: #FFFFFF; --ink: #14263D; --muted: #56677A; --line: #D3DEE6;
-  --navy: #123A5C; --navy-ink: #F3F7FA; --straw: #F2B705; --straw-ink: #3D2E00;
+  --navy: #123A5C; --navy-ink: #F3F7FA; --straw: #F2B705; --straw-ink: #3D2E00; --straw-soft: #FDF3D0;
   --red: #C62A2F; --red-soft: #FBE7E7; --kelp: #2E7D5B; --kelp-soft: #E2F2EA;
+  --kelp-ink: #23704F; --red-ink: #B3262B; --accent: #123A5C;
   --slab: "Alfa Slab One", "Rockwell", Georgia, serif;
   --body: "Barlow Semi Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root { --sea: #0C1A28; --paper: #13283C; --ink: #E4EDF5; --muted: #9DB0C3; --line: #22405A;
-          --navy: #0A2238; --red-soft: #3A1D22; --kelp-soft: #173528; }
+          --navy: #0A2238; --red-soft: #3A1D22; --kelp-soft: #173528; --straw-soft: #3A3113;
+          --kelp-ink: #67CF9C; --red-ink: #FF8E8E; --accent: #F2B705; }
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--sea); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.4; }
@@ -45,69 +51,82 @@ main { max-width: 760px; margin: 0 auto; padding: 14px 14px 24px; }
 .view { display: none; }
 .view.on { display: block; }
 
-.group { margin: 18px 0 8px; display: grid; grid-template-columns: 44px 1fr auto; align-items: center; column-gap: 12px; }
-.rank { width: 44px; height: 44px; border-radius: 50%; background: var(--straw); color: var(--straw-ink);
-        font-family: var(--slab); font-size: 22px; display: grid; place-items: center; }
-.rank.sell { background: var(--red); color: #fff; }
-.rank.calm { background: var(--line); color: var(--ink); }
-.group h2 { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.15; }
-.group p { margin: 1px 0 0; color: var(--muted); font-size: 15px; }
-.count { font-family: var(--slab); color: var(--muted); font-size: 18px; }
+.group { margin: 22px 0 10px; display: grid; grid-template-columns: 40px 1fr auto; align-items: center; column-gap: 12px; }
+.group:first-child { margin-top: 6px; }
+.ico-badge { width: 40px; height: 40px; border-radius: 12px; background: var(--straw); color: var(--straw-ink); display: grid; place-items: center; }
+.ico-badge svg { width: 22px; height: 22px; }
+.ico-badge.sell { background: var(--red); color: #fff; }
+.ico-badge.calm { background: var(--paper); color: var(--accent); border: 1px solid var(--line); }
+.group h2 { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.15; }
+.group p { margin: 2px 0 0; color: var(--muted); font-size: 14.5px; line-height: 1.3; }
+.count { font-weight: 700; font-size: 14px; color: var(--muted); background: var(--paper); border: 1px solid var(--line);
+         border-radius: 999px; padding: 1px 10px; min-width: 34px; text-align: center; }
 
-.list { background: var(--paper); border-radius: 16px; overflow: hidden; border: 1px solid var(--line); }
+.list { background: var(--paper); border-radius: 16px; overflow: hidden; border: 1px solid var(--line);
+        box-shadow: 0 1px 2px rgba(20, 38, 61, .05); }
 .row { border-top: 1px solid var(--line); }
 .row:first-child { border-top: 0; }
-.row-head { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 13px 16px; cursor: pointer; }
+.row-head { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 12px 14px; cursor: pointer; }
+.row-head:active { background: var(--sea); }
 .row-top { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: start; }
-.row-head.has-img { display: grid; grid-template-columns: 58px 1fr; gap: 12px; align-items: start; }
-.thumb { width: 58px; height: 81px; object-fit: contain; border-radius: 6px; background: var(--sea); }
-.thumb.product { height: 58px; }
+.row-head.has-img { display: grid; grid-template-columns: 52px 1fr; gap: 12px; align-items: start; }
+.thumb { width: 52px; height: 72px; object-fit: contain; border-radius: 6px; background: var(--sea); }
+.thumb.product { height: 52px; }
+.thumb.ph { display: grid; place-items: center; color: var(--muted); }
+.thumb.ph svg { width: 24px; height: 24px; opacity: .7; }
+.rk { display: inline-block; min-width: 18px; margin-right: 6px; padding: 0 5px; border-radius: 5px; text-align: center;
+      background: var(--sea); color: var(--muted); font-weight: 700; font-size: 12.5px; }
+.rk.top { background: var(--straw); color: var(--straw-ink); }
+.status { display: flex; flex-wrap: wrap; gap: 5px 10px; align-items: center; margin-top: 6px; font-size: 15px; }
+.status .goal { font-weight: 600; }
+.meta { color: var(--muted); font-size: 14.5px; margin-top: 4px; line-height: 1.35; display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.price.none { font-family: var(--body); font-size: 14px; color: var(--muted); font-weight: 400; padding-top: 3px; }
 .copy { border: 1.5px dashed var(--muted); background: none; border-radius: 999px; padding: 5px 13px; font-weight: 600;
         font-size: 15px; cursor: pointer; }
 .target { font-size: 15px; color: var(--muted); }
 .chip.buy { background: var(--kelp); color: #fff; }
 .chip.wait { background: var(--sea); color: var(--muted); }
-.chip.skip { background: var(--red-soft); color: var(--red); }
-.when { font-size: 14px; font-weight: 600; color: var(--navy); border: 1.5px solid var(--line); border-radius: 6px; padding: 0 6px; }
-@media (prefers-color-scheme: dark) { .when { color: var(--straw); } }
-.pos { display: inline-grid; place-items: center; min-width: 26px; height: 26px; border-radius: 50%; margin-right: 8px;
-       background: var(--navy); color: var(--navy-ink); font-family: var(--slab); font-size: 14px; vertical-align: 2px; }
-.pos.top { background: var(--straw); color: var(--straw-ink); }
-.label { font-size: 13.5px; font-weight: 600; color: var(--muted); }
+.chip.skip { background: var(--red-soft); color: var(--red-ink); }
+.when { font-size: 13.5px; font-weight: 600; color: var(--accent); border: 1.5px solid var(--line); border-radius: 6px; padding: 0 6px; }
+.label { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: .1px; margin-bottom: 1px; }
 .title { font-weight: 600; font-size: 17px; line-height: 1.25; word-break: break-word; }
-.price { font-family: var(--slab); font-size: 20px; white-space: nowrap; }
+.price { font-family: var(--slab); font-size: 19px; white-space: nowrap; }
 .sub { color: var(--muted); font-size: 15px; margin-top: 3px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
-.chip { display: inline-block; border-radius: 6px; padding: 0 7px; font-size: 14px; font-weight: 600;
+.chip { display: inline-block; border-radius: 6px; padding: 1px 8px; font-size: 13.5px; font-weight: 700;
         background: var(--sea); color: var(--ink); }
 .chip.straw { background: var(--straw); color: var(--straw-ink); }
-.chip.red { background: var(--red-soft); color: var(--red); }
-.chip.kelp { background: var(--kelp-soft); color: var(--kelp); }
+.chip.red { background: var(--red-soft); color: var(--red-ink); }
+.chip.kelp { background: var(--kelp-soft); color: var(--kelp-ink); }
 .chip.navy { background: var(--navy); color: var(--navy-ink); }
+@media (prefers-color-scheme: dark) { .chip.navy { background: var(--line); } }
 .stars { color: var(--straw); letter-spacing: 1px; }
 .more { display: none; padding: 0 16px 14px; font-size: 15px; }
 .row.open .more { display: block; }
 .more ul { margin: 0 0 8px; padding-left: 18px; }
-.more .warn { color: var(--red); }
+.more .warn { color: var(--red-ink); }
 .more .why { margin: 8px 0; padding: 9px 12px; border-left: 4px solid var(--straw); background: var(--sea); border-radius: 0 10px 10px 0; }
 .more .why b { font-family: var(--slab); font-weight: 400; }
 .links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .links a { text-decoration: none; border: 1.5px solid var(--navy); border-radius: 999px; padding: 5px 13px;
            font-weight: 600; font-size: 15px; background: var(--paper); }
 @media (prefers-color-scheme: dark) { .links a { border-color: var(--muted); } }
-.up { color: var(--kelp); } .down { color: var(--red); }
+.up { color: var(--kelp-ink); } .down { color: var(--red-ink); }
 
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 6px 14px; margin-top: 8px; font-size: 15px; }
 .facts span { color: var(--muted); display: block; font-size: 13px; }
 
 .empty { background: var(--paper); border: 1px dashed var(--line); border-radius: 16px; padding: 18px; color: var(--muted); }
-.notice { background: var(--red-soft); color: var(--ink); border-radius: 12px; padding: 12px 14px; margin: 10px 0; font-size: 15px; }
+.notice { background: var(--red-soft); color: var(--ink); border-radius: 12px; padding: 11px 14px; margin: 8px 0; font-size: 15px;
+          border-left: 4px solid var(--red); }
+.notice.warn { background: var(--straw-soft); border-left-color: var(--straw); }
+.notice b { font-weight: 700; }
 .filters { display: flex; gap: 8px; margin: 6px -14px 8px; padding: 0 14px 4px; overflow-x: auto; scrollbar-width: none; }
 .filters::-webkit-scrollbar { display: none; }
 .filters button { flex: none; border: 1.5px solid var(--line); background: var(--paper); border-radius: 999px; padding: 5px 14px; cursor: pointer; white-space: nowrap; }
 .filters button[aria-pressed="true"] { background: var(--navy); color: var(--navy-ink); border-color: var(--navy); }
 .plain { margin: 6px 2px 0; color: var(--muted); font-size: 15px; }
 .tally { margin: 2px 2px 8px; color: var(--muted); font-size: 15px; }
-.tally b { color: var(--kelp); }
+.tally b { color: var(--kelp-ink); }
 
 /* moving a card between the lists */
 .seg { display: inline-flex; border: 1.5px solid var(--navy); border-radius: 999px; overflow: hidden; }
@@ -131,12 +150,12 @@ main { max-width: 760px; margin: 0 auto; padding: 14px 14px 24px; }
 .spark { width: 100%; height: 86px; display: block; background: var(--sea); border-radius: 10px; }
 .spark-line { fill: none; stroke: var(--navy); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
 .spark-dot { fill: var(--navy); }
-.spark-buy { stroke: var(--kelp); stroke-width: 1.6; stroke-dasharray: 5 4; }
+.spark-buy { stroke: var(--kelp-ink); stroke-width: 1.6; stroke-dasharray: 5 4; }
 @media (prefers-color-scheme: dark) { .spark-line { stroke: var(--straw); } .spark-dot { fill: var(--straw); } }
 .chart-legend { display: flex; justify-content: space-between; gap: 8px; font-size: 13.5px; color: var(--muted); margin-top: 3px; }
-.chart-legend .buyline { color: var(--kelp); font-weight: 600; }
+.chart-legend .buyline { color: var(--kelp-ink); font-weight: 600; }
 .pot { font-size: 14px; font-weight: 600; }
-.pot-hoch { color: var(--kelp); } .pot-mittel { color: var(--ink); } .pot-niedrig { color: var(--muted); }
+.pot-hoch { color: var(--kelp-ink); } .pot-mittel { color: var(--ink); } .pot-niedrig { color: var(--muted); }
 .trend { font-size: 14px; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
 .tile { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
@@ -169,17 +188,27 @@ main { max-width: 760px; margin: 0 auto; padding: 14px 14px 24px; }
 nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: var(--paper); border-top: 1px solid var(--line);
       padding-bottom: env(safe-area-inset-bottom); }
 nav .tabs { display: grid; grid-template-columns: repeat(5, 1fr); max-width: 760px; margin: 0 auto; }
-nav button { background: none; border: 0; padding: 9px 0 10px; cursor: pointer; font-size: 13px; color: var(--muted);
+nav button { background: none; border: 0; padding: 7px 0 9px; cursor: pointer; font-size: 12.5px; color: var(--muted);
              display: flex; flex-direction: column; align-items: center; gap: 3px; white-space: nowrap; letter-spacing: -.1px; }
-nav button svg { width: 24px; height: 24px; }
-nav button[aria-current="page"] { color: var(--ink); font-weight: 600; }
-nav button[aria-current="page"] svg { color: var(--navy); }
-@media (prefers-color-scheme: dark) { nav button[aria-current="page"] svg { color: var(--straw); } }
-.badge { font-family: var(--slab); font-size: 11px; background: var(--red); color: #fff; border-radius: 999px; padding: 0 5px;
-         position: relative; top: -2px; margin-left: 2px; }
+nav button .pill { display: grid; place-items: center; width: 54px; height: 30px; border-radius: 999px; position: relative; }
+nav button svg { width: 23px; height: 23px; }
+nav button[aria-current="page"] { color: var(--ink); font-weight: 700; }
+nav button[aria-current="page"] .pill { background: var(--straw-soft); color: var(--accent); }
+@media (prefers-color-scheme: dark) { nav button[aria-current="page"] .pill { background: var(--line); } }
+.badge { font-size: 11px; font-weight: 700; background: var(--red); color: #fff; border-radius: 999px; padding: 0 5px; line-height: 16px;
+         position: absolute; top: -1px; right: 4px; min-width: 16px; text-align: center; }
+
+/* loading placeholders */
+.skel { display: grid; grid-template-columns: 52px 1fr; gap: 12px; padding: 14px; border-top: 1px solid var(--line); }
+.skel:first-child { border-top: 0; }
+.skel i { display: block; border-radius: 6px; background: var(--sea); }
+.skel .b { height: 52px; } .skel .l1 { height: 14px; width: 45%; margin: 2px 0 8px; } .skel .l2 { height: 18px; width: 80%; margin-bottom: 8px; }
+.skel .l3 { height: 14px; width: 60%; }
 @media (prefers-reduced-motion: no-preference) {
   .row.open .more { animation: open .18s ease-out; }
   @keyframes open { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  .skel i { animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .45; } }
 }
 </style>
 </head>
@@ -192,13 +221,20 @@ nav button[aria-current="page"] svg { color: var(--navy); }
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>
     </button>
     <button class="gear" id="gear" type="button" aria-label="Einstellungen">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.2h3.4l.5 2.4 1.6.9 2.3-.8 1.7 2.9-1.8 1.6v1.8l1.8 1.6-1.7 2.9-2.3-.8-1.6.9-.5 2.4h-3.4l-.5-2.4-1.6-.9-2.3.8-1.7-2.9 1.8-1.6v-1.8L4.2 8.6l1.7-2.9 2.3.8 1.6-.9z"/><circle cx="12" cy="12" r="2.8"/></svg>
     </button>
   </div>
 </header>
 
 <main>
-  <section class="view on" id="v-now" aria-label="Jetzt"></section>
+  <section class="view on" id="v-now" aria-label="Jetzt" aria-busy="true">
+    <div class="list" aria-hidden="true">
+      <div class="skel"><i class="b"></i><div><i class="l1"></i><i class="l2"></i><i class="l3"></i></div></div>
+      <div class="skel"><i class="b"></i><div><i class="l1"></i><i class="l2"></i><i class="l3"></i></div></div>
+      <div class="skel"><i class="b"></i><div><i class="l1"></i><i class="l2"></i><i class="l3"></i></div></div>
+      <div class="skel"><i class="b"></i><div><i class="l1"></i><i class="l2"></i><i class="l3"></i></div></div>
+    </div>
+  </section>
   <section class="view" id="v-must" aria-label="Must-have"></section>
   <section class="view" id="v-nice" aria-label="Nice-to-have"></section>
   <section class="view" id="v-search" aria-label="Suche">
@@ -215,19 +251,19 @@ nav button[aria-current="page"] svg { color: var(--navy); }
 <nav aria-label="Bereiche">
   <div class="tabs">
     <button type="button" data-view="v-now" aria-current="page">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
-      <span>Jetzt<span class="badge" id="badge-now" hidden></span></span></button>
+      <span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span class="badge" id="badge-now" hidden></span></span>
+      <span>Jetzt</span></button>
     <button type="button" data-view="v-must">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>
+      <span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg></span>
       <span>Must-have</span></button>
     <button type="button" data-view="v-nice">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
+      <span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span>
       <span>Nice-to-have</span></button>
     <button type="button" data-view="v-market">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 20h18M5 16l4-5 4 3 6-8"/><path d="M15 6h4v4"/></svg>
+      <span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 20h18M5 16l4-5 4 3 6-8"/><path d="M15 6h4v4"/></svg></span>
       <span>Markt</span></button>
     <button type="button" data-view="v-search">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>
+      <span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></span>
       <span>Suche</span></button>
   </div>
 </nav>
@@ -236,6 +272,7 @@ nav button[aria-current="page"] svg { color: var(--navy); }
 "use strict";
 var WISH_KEY = "opsniper.wish.v1", TOKEN_KEY = "opsniper.github.token";
 var PAGE = 60;
+var APP_VERSION = "0.13";
 var state = { daily: null, displays: null, releases: null, cards: null, cardsLoading: false, cardsFailed: false,
               wishFile: null, errors: [], mustFilter: "all", niceFilter: "all", marketTab: "overview",
               shown: { must: PAGE, nice: PAGE }, query: "", sync: { status: "local", text: "" } };
@@ -290,7 +327,36 @@ function copyButton(text) {
   return btn;
 }
 
-/* One list row: a button that opens the details, optional actions below it. */
+/* Line icons (24px grid, stroke) for section heads and picture placeholders. */
+var ICONS = {
+  target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
+  star: '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',
+  heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+  chart: '<path d="M3 20h18M5 16l4-5 4 3 6-8"/><path d="M15 6h4v4"/>',
+  calendar: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  box: '<path d="M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5L12 12l8.5-4.5M12 12v9"/>',
+  card: '<rect x="5.5" y="3" width="13" height="18" rx="2"/><path d="M8.5 7h7M8.5 16h4"/>',
+  search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>',
+  check: '<path d="M4.5 12.5l5 5 10-11"/>',
+  info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v6M12 7.5v.5"/>',
+  up: '<path d="M4 17l6-6 4 4 6-7"/><path d="M15 8h5v5"/>',
+  down: '<path d="M4 7l6 6 4-4 6 7"/><path d="M15 16h5v-5"/>',
+  alert: '<path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17v.5"/>',
+  euro: '<path d="M17.5 6.5A6.5 6.5 0 1 0 17.5 17.5"/><path d="M4.5 10.5h9M4.5 13.5h9"/>',
+  bulb: '<path d="M9 17.5h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2v.6h5v-.6c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
+  gear: '<circle cx="12" cy="12" r="2.8"/><path d="M10.3 3.2h3.4l.5 2.4 1.6.9 2.3-.8 1.7 2.9-1.8 1.6v1.8l1.8 1.6-1.7 2.9-2.3-.8-1.6.9-.5 2.4h-3.4l-.5-2.4-1.6-.9-2.3.8-1.7-2.9 1.8-1.6v-1.8L4.2 8.6l1.7-2.9 2.3.8 1.6-.9z"/>'
+};
+function icon(name) {
+  var span = document.createElement("span");
+  span.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[name] || ICONS.info) + "</svg>";
+  return span.firstChild;
+}
+function placeholderThumb(kind, name) {
+  return h("div", { class: "thumb ph" + (kind === "product" ? " product" : ""), "aria-hidden": "true" }, icon(name || (kind === "product" ? "box" : "card")));
+}
+
+/* One list row: a button that opens the details, optional actions below it.
+   Layout: label (with rank), title and price, status (what to do), meta (quiet facts). */
 function row(opts) {
   var more = h("div", { class: "more" },
     opts.top || null,
@@ -304,14 +370,23 @@ function row(opts) {
     if (lk) lk.insertBefore(copyButton(opts.copy), lk.firstChild); else more.appendChild(h("div", { class: "links" }, copyButton(opts.copy)));
   }
   if (opts.actions && !opts.actionsOutside) more.appendChild(opts.actions);
-  var titleEl = h("div", { class: "title" }, opts.rank ? h("span", { class: "pos" + (opts.rank <= 3 ? " top" : ""), text: String(opts.rank) }) : null, opts.title);
+  var titleEl = h("div", { class: "title" }, String(opts.title || "").replace(/""/g, "\""));
+  var rank = opts.rank ? h("span", { class: "rk" + (opts.rank <= 3 ? " top" : ""), "aria-label": "Platz " + opts.rank, text: String(opts.rank) }) : null;
+  var noPrice = opts.price === "–" || opts.price === "";
+  var priceEl = h("div", { class: "price" + (noPrice && opts.price !== "" ? " none" : ""), text: noPrice && opts.price !== "" ? "Preis offen" : (opts.price || "") });
+  var keep = function (xs) { return (xs || []).filter(Boolean); };
+  var status = keep(opts.status), meta = keep(opts.meta);
   var body = h("div", null,
-    opts.label ? h("div", { class: "label", text: opts.label }) : null,
-    h("div", { class: "row-top" }, titleEl, h("div", { class: "price", text: opts.price || "" })),
+    opts.label || rank ? h("div", { class: "label" }, rank, opts.label || "") : null,
+    h("div", { class: "row-top" }, titleEl, priceEl),
+    status.length ? h("div", { class: "status" }, status) : null,
+    meta.length ? h("div", { class: "meta" }, meta.map(function (m) { return typeof m === "string" ? h("span", { text: m }) : m; })) : null,
     opts.sub && opts.sub.length ? h("div", { class: "sub" }, opts.sub) : null);
-  var img = safeUrl(opts.img) ? h("img", { class: "thumb" + (opts.imgKind === "product" ? " product" : ""), src: opts.img, alt: "", loading: "lazy" }) : null;
+  var kind = opts.imgKind === "product" ? "product" : "card";
+  var img = safeUrl(opts.img) ? h("img", { class: "thumb" + (kind === "product" ? " product" : ""), src: opts.img, alt: "", loading: "lazy", decoding: "async" })
+          : (opts.ph ? placeholderThumb(kind, opts.phIcon) : null);
   var head = h("button", { class: "row-head" + (img ? " has-img" : ""), type: "button", "aria-expanded": "false" }, img, body);
-  if (img) img.addEventListener("error", function () { img.remove(); head.classList.remove("has-img"); });
+  if (img && img.tagName === "IMG") img.addEventListener("error", function () { img.replaceWith(placeholderThumb(kind, opts.phIcon)); });
   var el = h("div", { class: "row" }, head, opts.actions && opts.actionsOutside ? opts.actions : null, more);
   if (!more.childNodes.length) head.removeAttribute("aria-expanded");
   head.addEventListener("click", function () {
@@ -323,8 +398,8 @@ function row(opts) {
   return el;
 }
 
-function groupHead(mark, title, rule, count, cls) {
-  return h("div", { class: "group" }, h("div", { class: "rank" + (cls ? " " + cls : ""), "aria-hidden": "true", text: mark }),
+function groupHead(iconName, title, rule, count, cls) {
+  return h("div", { class: "group" }, h("div", { class: "ico-badge" + (cls ? " " + cls : ""), "aria-hidden": "true" }, icon(iconName)),
     h("div", null, h("h2", { text: title }), rule ? h("p", { text: rule }) : null),
     count !== undefined ? h("div", { class: "count", "aria-label": count + " Einträge", text: String(count) }) : null);
 }
@@ -772,14 +847,14 @@ function itemRow(it, rank, listName) {
     it.why ? h("p", null, h("b", { text: "Wann: " }), it.why) : null,
     (a.reasons || []).length && it.kind !== undefined ? h("ul", null, a.reasons.map(function (t) { return h("li", { text: t }); })) : null,
     (a.potential_notes || []).length ? h("p", { class: "pot-notes" }, h("b", { text: "Potenzial " + (a.potential_label || "") + ": " }), a.potential_notes.join(", ") + ".") : null);
-  return row({ rank: rank, label: it.label, title: it.title, price: money(it.price), img: it.img, imgKind: it.imgKind,
-    sub: [chip(it.actionLabel || "Beobachten", ACTION_CLS[it.action] || ""),
+  return row({ rank: rank, label: it.label, title: it.title, price: money(it.price), img: it.img, imgKind: it.imgKind, ph: true,
+    status: [chip(it.actionLabel || "Beobachten", ACTION_CLS[it.action] || ""),
           it.stars ? h("span", { class: "stars", "aria-label": it.stars + " Sterne", text: "★".repeat(it.stars) }) : null,
-          it.buy ? h("span", { class: "target", text: "Kaufpreis ca. " + money(it.buy) }) : (it.buyText ? h("span", { class: "target", text: it.buyText }) : null),
-          gap !== null && it.action !== "check" ? h("span", { class: gap <= 0 ? "up" : "down", text: Math.abs(gap) < 0.5 ? "am Kaufpreis" : gap < 0 ? money(-gap) + " darunter" : money(gap) + " darüber" }) : null,
-          a.potential_label ? h("span", { class: "pot pot-" + a.potential_label, text: "Potenzial " + a.potential_label }) : null,
-          trend ? h("span", { class: "trend", text: trend }) : null,
+          it.buy ? h("span", { class: "goal", text: "Kaufpreis " + money(it.buy) }) : (it.buyText ? h("span", { class: "target", text: it.buyText }) : null),
           it.when && it.action !== "buy" && it.when !== "Jetzt" ? h("span", { class: "when", "aria-label": "Wann kaufen: " + it.when, text: it.when }) : null],
+    meta: [gap !== null && it.action !== "check" ? h("span", { class: gap <= 0 ? "up" : "down", text: Math.abs(gap) < 0.5 ? "am Kaufpreis" : gap < 0 ? money(-gap) + " unter Kaufpreis" : money(gap) + " über Kaufpreis" }) : null,
+          a.potential_label ? h("span", { class: "pot pot-" + a.potential_label, text: "Potenzial " + a.potential_label }) : null,
+          trend ? h("span", { class: "trend", text: trend }) : null],
     top: [rec, sparkline(a.chart, it.buy, it.title)], facts: it.facts, lines: it.lines, links: it.links, copy: it.copy, actions: actions });
 }
 
@@ -804,8 +879,8 @@ function renderList(view, listName) {
   var shown = items.filter(function (it) { return inGroup(it, filter); });
   var buys = shown.filter(function (it) { return it.action === "buy" || it.action === "preorder"; }).length;
   var offers = shown.filter(function (it) { return it.action === "offer"; }).length;
-  if (listName === "must") v.appendChild(groupHead("1", "Must-have", "Pflichtkäufe: aktuelle Turnierkarten, Premium- und Jubiläums-Sets, Displays. Wichtigstes zuerst.", items.length));
-  else v.appendChild(groupHead("2", "Nice-to-have", "Ältere Turnierkarten, Chase-Karten, Artworks und weitere Produkte", items.length));
+  if (listName === "must") v.appendChild(groupHead("star", "Must-have", "Pflichtkäufe: aktuelle Turnierkarten, Premium- und Jubiläums-Sets, Displays. Wichtigstes zuerst.", items.length));
+  else v.appendChild(groupHead("heart", "Nice-to-have", "Ältere Turnierkarten, Chase-Karten, Artworks und weitere Produkte", items.length));
   v.appendChild(filterBar(groups.map(function (g) { return [g[0], g[1], counts[g[0]] || 0]; }), filter, function (pick) {
     if (listName === "must") state.mustFilter = pick; else state.niceFilter = pick;
     state.shown[listName] = PAGE;
@@ -831,15 +906,37 @@ function renderLists() { renderList("v-must", "must"); renderList("v-nice", "nic
 /* ---------- Jetzt ---------- */
 
 function feedRow(e, i) {
-  return row({ rank: i + 1, label: e.label, title: e.title, price: money(e.price_eur), img: e.image,
-    sub: [e.badge ? chip(e.badge, e.kind === "sell" ? "red" : "straw") : null, h("span", { text: e.detail }),
-          e.target_eur ? h("span", { class: "target", text: "Ziel " + money(e.target_eur) }) : null],
+  var product = /release|display|sealed|promo|premium|vorbestell/i.test((e.kind || "") + " " + (e.label || ""));
+  return row({ rank: i + 1, label: e.label, title: e.title, price: money(e.price_eur), img: e.image, imgKind: product ? "product" : "card", ph: true,
+    status: [e.badge ? chip(e.badge, e.kind === "sell" ? "red" : "straw") : null,
+             e.target_eur ? h("span", { class: "goal", text: "Ziel " + money(e.target_eur) }) : null],
+    meta: [e.detail ? h("span", { text: e.detail }) : null],
     lines: e.reasons, warnings: e.warnings, links: e.links, copy: e.copy });
+}
+
+/* Warnings when the data is old or the phone is offline: otherwise an outdated "buy now" looks current. */
+function staleNotices() {
+  var out = [], now = Date.now();
+  if (navigator.onLine === false) out.push("Offline: Du siehst den zuletzt geladenen Stand.");
+  var hours = function (iso) { var t = iso ? new Date(iso).getTime() : NaN; return isNaN(t) ? null : (now - t) / 3600000; };
+  var d = state.daily, s = state.displays;
+  var ad = d ? hours(d.generated_at) : null;
+  if (ad !== null && ad > 30) {
+    var days = Math.max(1, Math.round(ad / 24));
+    out.push("Kartenpreise sind " + (days === 1 ? "einen Tag" : days + " Tage") + " alt (Stand " + timeText(d.generated_at) + "). Der tägliche Lauf auf GitHub ist wohl nicht durchgelaufen: unter Actions nachsehen.");
+  }
+  var as = s ? hours(s.generated_at) : null, utc = new Date().getUTCHours();
+  if (as !== null && as > (utc >= 8 && utc <= 22 ? 3 : 10)) {
+    out.push("Display-Preise seit " + Math.round(as) + " Stunden nicht aktualisiert (Stand " + timeText(s.generated_at) + ").");
+  }
+  return out;
 }
 
 function renderNow() {
   var v = document.getElementById("v-now"); v.textContent = "";
+  v.removeAttribute("aria-busy");
   state.errors.forEach(function (t) { v.appendChild(h("div", { class: "notice", text: t })); });
+  staleNotices().forEach(function (t) { v.appendChild(h("div", { class: "notice warn", role: "status", text: t })); });
   var feed = [].concat((state.daily && state.daily.feed) || [], (state.displays && state.displays.feed) || [],
                        (state.releases && state.releases.feed) || [])
     .sort(function (a, b) { return b.score - a.score; });
@@ -848,14 +945,14 @@ function renderNow() {
   var later = feed.filter(function (e) { return e.score < 70; });
   badge.hidden = buys.length === 0; badge.textContent = String(buys.length);
   if (!feed.length) {
-    v.appendChild(groupHead("✓", "Gerade nichts zu tun", "Neue Treffer kommen auch per Telegram.", undefined, "calm"));
+    v.appendChild(groupHead("check", "Gerade nichts zu tun", "Neue Treffer kommen auch per Telegram.", undefined, "calm"));
     v.appendChild(empty("Unter Must-have siehst du, wie nah die Preise an deinen Zielen sind."));
     return;
   }
-  v.appendChild(groupHead("1", "Jetzt kaufen", "Von oben nach unten: das Wichtigste zuerst", buys.length));
+  v.appendChild(groupHead("target", "Jetzt kaufen", "Von oben nach unten: das Wichtigste zuerst", buys.length));
   v.appendChild(buys.length ? list(buys.slice(0, 80).map(feedRow)) : empty("Gerade kein Kauf unter dem Marktpreis."));
   if (later.length) {
-    v.appendChild(groupHead("i", "Als Nächstes", "Releases, Termine und weitere Gelegenheiten", later.length, "calm"));
+    v.appendChild(groupHead("calendar", "Als Nächstes", "Releases, Termine und weitere Gelegenheiten", later.length, "calm"));
     v.appendChild(list(later.slice(0, 60).map(function (e, i) { return feedRow(e, buys.length + i); })));
   }
 }
@@ -872,17 +969,17 @@ function searchRow(c) {
   var sys = systemTier(c.id), mine = choiceOf(c.id);
   var current = mine || (sys && sys.tier) || null;
   var target = c.ref ? c.ref * 0.9 : null;
-  var tags = [];
-  if (current) tags.push(chip(current === "must" ? "Must-have" : "Nice-to-have", current === "must" ? "straw" : "kelp"));
-  if (sys && !mine) tags.push(h("span", { text: "automatisch (" + (CARD_LABEL[sys.kind] || "Karte") + (sys.placement ? ", " + sys.placement : "") + ")" }));
-  tags.push(h("span", { text: [c.code, c.set, c.rarity].filter(Boolean).join(", ") }));
-  if (target) tags.push(h("span", { class: "target", text: "Ziel " + money(target) }));
+  var status = [], info = [];
+  if (current) status.push(chip(current === "must" ? "Must-have" : "Nice-to-have", current === "must" ? "straw" : "kelp"));
+  if (sys && !mine) status.push(h("span", { class: "target", text: "automatisch: " + (CARD_LABEL[sys.kind] || "Karte") + (sys.placement ? ", " + sys.placement : "") }));
+  info.push(h("span", { text: [c.code, c.set, c.rarity].filter(Boolean).join(" · ") }));
+  if (target) info.push(h("span", { text: "Ziel " + money(target) }));
   var facts = [["Jetzt", money(c.now)], ["Zielpreis", money(target)], ["Marktpreis", money(c.ref)], ["Tiefstwert 90 Tage", money(c.low90)]];
   if (c.cmLow || c.cmTrend) facts.push(["Cardmarket ab", money(c.cmLow)], ["Cardmarket-Trend", money(c.cmTrend)]);
   if (c.release) facts.push(["Set erschienen", fullDate(c.release)]);
   var meta = { name: c.name, number: c.code };
-  return row({ title: c.cmName || c.name, label: c.cmName && c.cmName !== c.name ? "TCGplayer: " + c.name : null, price: money(c.now), img: cardImage(c.id),
-    sub: tags, facts: facts, lines: c.now ? [] : ["Noch kein Preis: Die App verfolgt Karten ab etwa 5 $. Sobald du sie auswählst, kommt sie ab dem nächsten Lauf dazu."],
+  return row({ title: c.cmName || c.name, label: c.cmName && c.cmName !== c.name ? "TCGplayer: " + c.name : null, price: money(c.now), img: cardImage(c.id), ph: true,
+    status: status, meta: info, facts: facts, lines: c.now ? [] : ["Noch kein Preis: Die App verfolgt Karten ab etwa 5 $. Sobald du sie auswählst, kommt sie ab dem nächsten Lauf dazu."],
     links: Object.assign(c.code ? { "Cardmarket": cmCodeUrl(c.code) } : {}, { "TCGplayer": "https://www.tcgplayer.com/product/" + c.id }),
     copy: c.code || null, actions: choiceControl(c.id, meta, current), actionsOutside: true });
 }
@@ -909,7 +1006,7 @@ function renderSearch() {
   }
   if (!q) {
     var mine = wishCards(), ids = Object.keys(mine);
-    box.appendChild(groupHead("★", "Deine Auswahl", ids.length ? "Karten, die du selbst einsortiert hast" : "Suche oben nach einer Karte und schiebe sie in Must-have oder Nice-to-have.", ids.length, "calm"));
+    box.appendChild(groupHead("star", "Deine Auswahl", ids.length ? "Karten, die du selbst einsortiert hast" : "Suche oben nach einer Karte und schiebe sie in Must-have oder Nice-to-have.", ids.length, "calm"));
     if (ids.length) box.appendChild(list(ids.map(function (id) {
       var c = state.cardsById[id];
       return c ? searchRow(c) : row({ title: mine[id].name, sub: [h("span", { text: mine[id].number || "" })], actions: choiceControl(id, mine[id], mine[id].list), actionsOutside: true });
@@ -925,7 +1022,7 @@ function renderSearch() {
     if (ea !== eb) return eb - ea;
     return (b.now || 0) - (a.now || 0);
   });
-  box.appendChild(groupHead("⌕", hits.length ? hits.length + " Treffer" : "Keine Treffer", hits.length > 40 ? "Die 40 teuersten zuerst. Genauer suchen: z. B. „Manga“, „SP“ oder den Code." : null, undefined, "calm"));
+  box.appendChild(groupHead("search", hits.length ? hits.length + " Treffer" : "Keine Treffer", hits.length > 40 ? "Die 40 teuersten zuerst. Genauer suchen: z. B. „Manga“, „SP“ oder den Code." : null, undefined, "calm"));
   if (hits.length) box.appendChild(list(hits.slice(0, 40).map(searchRow)));
   else box.appendChild(empty("Tipp: nur einen Teil des Namens oder den Code eingeben, z. B. „Luffy“ oder „OP05-119“."));
 }
@@ -978,8 +1075,11 @@ function releaseRow(r, i) {
   if (r.cm_low_eur) facts.push(["Cardmarket ab", money(r.cm_low_eur)]);
   if (r.tcg_market_eur) facts.push(["TCGplayer", money(r.tcg_market_eur)]);
   if (r.where) facts.push(["Wo", r.where]);
-  return row({ rank: i + 1, label: r.kind, title: r.name, price: r.lowest_eur ? money(r.lowest_eur) : "", img: r.image, imgKind: "product",
-    sub: [chip(r.status_label, cls), h("span", { class: "when", text: when })], why: r.timing && r.timing.why,
+  return row({ rank: i + 1, label: r.kind, title: r.name, price: r.lowest_eur ? money(r.lowest_eur) : "", img: r.image, imgKind: "product", ph: true,
+    phIcon: r.kind === "Event" ? "calendar" : null,
+    status: [chip(r.status_label, cls), h("span", { class: "when", text: when })],
+    meta: [r.price ? h("span", { text: (/UVP/.test(r.price) ? "" : "UVP ") + r.price }) : null, r.timing && r.timing.when && r.status !== "event" ? h("span", { text: r.timing.when }) : null],
+    why: r.timing && r.timing.why,
     facts: facts, lines: [r.contents, r.strategy, r.note, r.source ? "Quelle: " + r.source : ""].filter(Boolean),
     links: links, copy: r.cm_name || null });
 }
@@ -1018,18 +1118,18 @@ function renderMarket() {
   var tab = state.marketTab;
   if (tab === "overview") {
     var idx = mk.index || {};
-    v.appendChild(groupHead("1", "Markt heute", "Mittlere Preisänderung aller beobachteten Karten und Produkte ab 3 $ (TCGplayer)", undefined, "calm"));
+    v.appendChild(groupHead("chart", "Markt heute", "Mittlere Preisänderung aller beobachteten Karten und Produkte ab 3 $ (TCGplayer)", undefined, "calm"));
     var segs = ["all", "prize", "art", "sealed"].filter(function (k) { return idx[k]; });
     v.appendChild(segs.length ? h("div", { class: "tiles" }, segs.map(function (k) { return indexTile(idx[k]); })) : empty("Die Marktanalyse startet mit dem nächsten täglichen Lauf."));
     var ins = mk.insights || {};
-    v.appendChild(groupHead("2", "Was die Daten sagen", "Typischer Preisverlauf, gemessen an unseren eigenen Preisdaten", undefined, "calm"));
+    v.appendChild(groupHead("bulb", "Was die Daten sagen", "Typischer Preisverlauf, gemessen an unseren eigenen Preisdaten", undefined, "calm"));
     var rows = [insightRow("Turnierkarten nach der ersten Notierung", ins.prize, "Nach der ersten Notierung fällt der Preis im Mittel bis Woche {w}, um {p}. Danach kaufen."),
                 insightRow("Chase-Karten nach dem Set-Release", ins.sets, "Chase-Karten neuer Sets fallen im Mittel bis Woche {w} nach dem Release, um {p}."),
                 insightRow("Booster Boxes nach dem Release", ins.boxes, "Booster Boxes fallen im Mittel bis Woche {w} nach dem Release, um {p}.")].filter(Boolean);
     v.appendChild(rows.length ? list(rows) : empty("Noch zu wenig Daten."));
     if (ins.history_days !== undefined) v.appendChild(h("p", { class: "plain", text: "Datenbasis: " + ins.history_days + " Tage Preisverlauf. Mit dem Archiv-Import (Tagespreise seit Februar 2024) werden diese Werte deutlich genauer." }));
     var check = mk.check || {};
-    v.appendChild(groupHead("3", "Empfehlungs-Check", "Wie sich die Preise " + (check.horizon_days || 30) + " Tage nach jeder Empfehlung entwickelt haben", undefined, "calm"));
+    v.appendChild(groupHead("check", "Empfehlungs-Check", "Wie sich die Preise " + (check.horizon_days || 30) + " Tage nach jeder Empfehlung entwickelt haben", undefined, "calm"));
     if (check.by_action && check.by_action.length) {
       v.appendChild(list(check.by_action.map(function (x) {
         return row({ title: x.name, price: pct(x.avg, true), sub: [h("span", { text: x.count + " Empfehlungen" }), h("span", { text: pct(x.share_up) + " gestiegen" })] });
@@ -1041,29 +1141,29 @@ function renderMarket() {
     }
     var mv = mk.movers || {};
     if ((mv.up || []).length) {
-      v.appendChild(groupHead("▲", "Aufsteiger", "Größte Gewinner der letzten 30 Tage ab 10 $", mv.up.length, "calm"));
+      v.appendChild(groupHead("up", "Aufsteiger", "Größte Gewinner der letzten 30 Tage ab 10 $", mv.up.length, "calm"));
       v.appendChild(list(mv.up.map(moverRow)));
-      v.appendChild(groupHead("▼", "Absteiger", "Größte Verlierer der letzten 30 Tage: Kaufchancen oder Warnzeichen", mv.down.length, "sell"));
+      v.appendChild(groupHead("down", "Absteiger", "Größte Verlierer der letzten 30 Tage: Kaufchancen oder Warnzeichen", mv.down.length, "sell"));
       v.appendChild(list(mv.down.map(moverRow)));
     }
     var scanner = d.scanner || [];
     if (scanner.length) {
-      v.appendChild(groupHead("i", "Scanner", "Andere Karten mit hohem Kauf-Score, die zehn besten", Math.min(10, scanner.length), "calm"));
+      v.appendChild(groupHead("search", "Scanner", "Andere Karten mit hohem Kauf-Score, die zehn besten", Math.min(10, scanner.length), "calm"));
       v.appendChild(list(scanner.slice(0, 10).map(function (e) { return evalRow(e, false); })));
     }
     var spikes = d.spikes || [];
     if (spikes.length) {
-      v.appendChild(groupHead("!", "Vorsicht: Preissprünge", "Nicht hinterherkaufen, Spitzen fallen oft zurück", Math.min(10, spikes.length), "sell"));
+      v.appendChild(groupHead("alert", "Vorsicht: Preissprünge", "Nicht hinterherkaufen, Spitzen fallen oft zurück", Math.min(10, spikes.length), "sell"));
       v.appendChild(list(spikes.slice(0, 10).map(function (e) { return evalRow(e, false); })));
     }
   } else if (tab === "releases") {
     var rel = (state.releases && state.releases.releases) || [];
-    v.appendChild(groupHead("1", "Releases und Termine", "Vorbestellungen, neue Produkte und Events", rel.length));
+    v.appendChild(groupHead("calendar", "Releases und Termine", "Vorbestellungen, neue Produkte und Events", rel.length));
     v.appendChild(rel.length ? list(rel.map(releaseRow)) : empty("Noch keine Termine."));
   } else if (tab === "displays") {
     var hits = s.hits || [];
     if (hits.length) {
-      v.appendChild(groupHead("1", "eBay-Treffer", "Gemeldet in den letzten 7 Tagen", hits.length));
+      v.appendChild(groupHead("target", "eBay-Treffer", "Gemeldet in den letzten 7 Tagen", hits.length));
       v.appendChild(list(hits.map(function (x) {
         return row({ title: x.title, price: money(x.total_eur),
           sub: [chip(x.display), h("span", { text: { fixed: "Sofort-Kaufen", auction: "Auktion", offer: "Preisvorschlag" }[x.kind] || x.kind }), h("span", { text: "gemeldet " + timeText(x.seen) })],
@@ -1071,7 +1171,7 @@ function renderMarket() {
       })));
     }
     var boxes = (s.boxes || []).slice().sort(function (a, b) { return (b.new - a.new) || ((b.gap || -1) - (a.gap || -1)); });
-    v.appendChild(groupHead("2", "Alle englischen Displays", "Cardmarket, Stand " + dayText(s.guide_day) + ", ohne Versand", boxes.length));
+    v.appendChild(groupHead("box", "Alle englischen Displays", "Cardmarket, Stand " + dayText(s.guide_day) + ", ohne Versand", boxes.length));
     v.appendChild(boxes.length ? list(boxes.map(function (b) {
       return row({ title: b.name, price: money(b.low_eur),
         sub: [b.new ? chip("Neu", "straw") : null, h("span", { text: "Trend " + money(b.trend_eur) }), b.gap !== null && b.gap !== undefined ? h("span", { class: b.gap > 0 ? "up" : "down", text: pct(-b.gap, true) + " zum Trend" }) : null, b.deal ? chip("Unter Trend", "buy") : null],
@@ -1081,7 +1181,7 @@ function renderMarket() {
     var mine = d.purchases || [];
     var paid = mine.reduce(function (t, p) { return t + (p.paid_eur || 0); }, 0);
     var value = mine.reduce(function (t, p) { return t + (p.value_eur || 0); }, 0);
-    v.appendChild(groupHead("€", "Deine Käufe", mine.length ? "Bezahlt " + money(paid) + ", heute " + money(value) : "Trag Käufe in purchases.toml ein", mine.length, "calm"));
+    v.appendChild(groupHead("euro", "Deine Käufe", mine.length ? "Bezahlt " + money(paid) + ", heute " + money(value) : "Trag Käufe in purchases.toml ein", mine.length, "calm"));
     v.appendChild(mine.length ? list(mine.map(function (p) {
       return row({ title: p.name, price: money(p.value_eur),
         sub: [p.change !== null && p.change !== undefined ? h("span", { class: p.change >= 0 ? "up" : "down", text: pct(p.change, true) }) : null,
@@ -1091,15 +1191,15 @@ function renderMarket() {
     })) : empty("Noch keine Käufe eingetragen."));
     var stats = (d.stats || []).filter(function (x) { return x.count > 0; });
     var names = { prize: "Preiskarten", watch: "Watchlist", scanner: "Scanner", sealed: "Sealed" };
-    v.appendChild(groupHead("✓", "Erfolgskontrolle der Telegram-Meldungen", "Wie sich gemeldete Karten seitdem entwickelt haben", undefined, "calm"));
+    v.appendChild(groupHead("check", "Erfolgskontrolle der Telegram-Meldungen", "Wie sich gemeldete Karten seitdem entwickelt haben", undefined, "calm"));
     v.appendChild(stats.length ? list(stats.map(function (x) {
       return row({ title: (names[x.kind] || x.kind) + " nach " + x.horizon_days + " Tagen", price: pct(x.avg_return, true),
         sub: [h("span", { text: x.count + " Alerts" }), h("span", { text: pct(x.share_up) + " gestiegen" })] });
     })) : empty("Noch zu früh: Die Auswertung beginnt 30 Tage nach den ersten Alerts."));
   } else {
-    v.appendChild(groupHead("★", "Sammler-Tipps", "Was erfahrene Sammler machen, um günstig zu kaufen", TIPS.length, "calm"));
+    v.appendChild(groupHead("bulb", "Sammler-Tipps", "Was erfahrene Sammler machen, um günstig zu kaufen", TIPS.length, "calm"));
     TIPS.forEach(function (t) { v.appendChild(h("div", { class: "tip" }, h("h3", { text: t[0] }), h("p", { text: t[1] }))); });
-    v.appendChild(groupHead("⌕", "Schnäppchen-Suchen", "Gespeicherte Suchen, die private Angebote zuerst zeigen", undefined, "calm"));
+    v.appendChild(groupHead("search", "Schnäppchen-Suchen", "Gespeicherte Suchen, die private Angebote zuerst zeigen", undefined, "calm"));
     v.appendChild(h("div", { class: "form" }, linksEl(DEAL_SEARCHES),
       h("p", { class: "plain", text: "Kleinanzeigen fragt die App nicht automatisch ab, das sind nur Links für deine eigene Suche." })));
   }
@@ -1141,12 +1241,13 @@ function renderGithubForm(v) {
 function renderSettings() {
   var v = document.getElementById("v-settings"); v.textContent = "";
   var d = state.daily || {}, m = d.model || {};
-  v.appendChild(groupHead("★", "Auswahl speichern", "GitHub-Verbindung für Must-have und Nice-to-have", undefined, "calm"));
+  v.appendChild(groupHead("star", "Auswahl speichern", "GitHub-Verbindung für Must-have und Nice-to-have", undefined, "calm"));
   renderGithubForm(v);
-  v.appendChild(groupHead("i", "System", null, undefined, "calm"));
+  v.appendChild(groupHead("gear", "System", null, undefined, "calm"));
   v.appendChild(list([row({ title: "Datenstand", price: "",
       sub: [h("span", { text: "Kartenpreise vom " + dayText(d.day) }), h("span", { text: "Displays " + timeText(state.displays && state.displays.generated_at) }),
             h("span", { text: d.usd_to_eur ? "1 $ = " + d.usd_to_eur.toFixed(3).replace(".", ",") + " €" : "" })] }),
+    row({ title: "App-Version", price: APP_VERSION, sub: [h("span", { text: "Neu: klareres Design, Schriften ohne Google, Warnung bei alten Daten" })] }),
     row({ title: "KI-Modell", price: m.active ? "aktiv" : "aus",
       sub: m.active ? [h("span", { text: "trainiert am " + dayText(m.trained_at) }), h("span", { text: pct(m.top10_hit_rate) + " Treffer bei den stärksten Signalen (alle Karten " + pct(m.base_rate) + ")" })]
                     : [h("span", { text: "Startet nach Archiv-Import und erstem Training." })] })]));
@@ -1202,6 +1303,8 @@ document.getElementById("q").addEventListener("input", function (ev) {
   searchTimer = setTimeout(function () { state.query = ev.target.value; renderSearch(); }, 150);
 });
 document.getElementById("refresh").addEventListener("click", load);
+window.addEventListener("online", renderNow);
+window.addEventListener("offline", renderNow);
 document.addEventListener("visibilitychange", function () { if (!document.hidden) load(); });
 load();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});

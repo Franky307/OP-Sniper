@@ -1,0 +1,53 @@
+// Smoke test of the phone app before it is published: opens the built site (_site) at phone size and fails if a
+// script error occurs or a tab stays empty. Runs in app.yml; locally: python3 -m http.server 8765 --directory _site
+// and then node scripts/smoke_app.js http://localhost:8765 (needs: npm install playwright, npx playwright install chromium).
+const { chromium, devices } = require("playwright");
+
+const base = (process.argv[2] || "http://localhost:8765").replace(/\/$/, "");
+
+(async () => {
+  const browser = await chromium.launch();
+  const problems = [];
+  for (const colorScheme of ["light", "dark"]) {
+    const ctx = await browser.newContext({ ...devices["iPhone 13"], colorScheme });
+    await ctx.route(/api\.github\.com/, (r) => r.fulfill({ status: 404, body: "{}" }));  // never write from a test
+    const page = await ctx.newPage();
+    page.on("pageerror", (e) => problems.push(`${colorScheme}: Skriptfehler: ${e.message}`));
+    await page.goto(base + "/index.html", { waitUntil: "load" });
+    await page.waitForFunction(() => !document.querySelector("#v-now[aria-busy]"), null, { timeout: 20000 })
+      .catch(() => problems.push(`${colorScheme}: Startseite lädt nicht fertig`));
+    const views = { "v-now": null, "v-must": "v-must", "v-nice": "v-nice", "v-market": "v-market", "v-search": "v-search" };
+    for (const [view, tab] of Object.entries(views)) {
+      if (tab) await page.click(`nav button[data-view="${tab}"]`, { timeout: 5000 }).catch(() => {});
+      await page.waitForTimeout(300);
+      const filled = await page.evaluate((id) => {
+        const v = document.getElementById(id);
+        return !!v && v.classList.contains("on") && v.innerText.trim().length > 20;
+      }, view);
+      if (!filled) problems.push(`${colorScheme}: Bereich ${view} ist leer`);
+    }
+    const step = async (name, fn) => {
+      try { await fn(); } catch (e) { problems.push(`${colorScheme}: ${name} geht nicht (${e.message.split("\n")[0]})`); }
+    };
+    for (const label of ["Releases", "Display-Markt", "Käufe", "Tipps", "Überblick"]) {
+      await step(`Markt › ${label}`, async () => {
+        await page.click('nav button[data-view="v-market"]', { timeout: 5000 });
+        await page.locator("#v-market .filters button", { hasText: label }).click({ timeout: 5000 });
+        await page.waitForTimeout(150);
+      });
+    }
+    await step("Suche", async () => {
+      await page.click('nav button[data-view="v-search"]', { timeout: 5000 });
+      await page.fill("#q", "luffy", { timeout: 5000 });
+      await page.waitForTimeout(2500);
+    });
+    await step("Einstellungen", async () => { await page.click("#gear", { timeout: 5000 }); await page.waitForTimeout(150); });
+    await ctx.close();
+  }
+  await browser.close();
+  if (problems.length) {
+    console.error("App-Test fehlgeschlagen:\n- " + problems.join("\n- "));
+    process.exit(1);
+  }
+  console.log("App-Test bestanden: alle Bereiche hell und dunkel ohne Fehler.");
+})().catch((e) => { console.error(e); process.exit(1); });

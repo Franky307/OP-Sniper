@@ -136,7 +136,7 @@ python -m opsniper search "Shanks"
 
 Die App ist eine Webseite, die du wie eine App auf den Startbildschirm legst. Sie wird nach jedem täglichen Lauf und jedem Lauf des Display-Sniper neu gebaut und zeigt:
 
-- **Jetzt:** eine einzige Reihenfolge, Nummer 1 zuerst kaufen. Oben „Jetzt kaufen“, darunter „Als Nächstes“ (Releases, Termine, weitere Gelegenheiten).
+- **Jetzt:** eine einzige Reihenfolge, Nummer 1 zuerst kaufen (die kleine Zahl vor der Kategorie). Oben „Jetzt kaufen“, darunter „Als Nächstes“ (Releases, Termine, weitere Gelegenheiten).
 - **Must-have:** nur die Pflichtkäufe, nach Priorität:
   - **Turnierkarten (aktuell):** Top 64 bis Champion, 2. und 3. Platz, Finalisten (Top 32), Sieger von Regionals, Finals und Store-Turnieren. „Aktuell“ heißt: Saison, Jahr oder Set liegen in den letzten 12 Monaten (`current_months`). Teilnehmerkarten zählen nicht.
   - **Premium und Jubiläum:** Anniversary Sets, Premium Card Collections, Gift Collections, Treasure-Sets und ähnliche Bandai-Produkte ab 40 € (`premium_words`, `premium_min_eur`).
@@ -157,7 +157,7 @@ Die App ist eine Webseite, die du wie eine App auf den Startbildschirm legst. Si
 
 **Die Marktanalyse lernt mit:** Jeden Tag speichert die App den Marktindex je Bereich, ihre Empfehlungen und die Cardmarket-Preise der Listen-Karten. Nach 30 Tagen zeigt der Empfehlungs-Check, wie sich die Preise nach jeder Empfehlung und je Potenzial entwickelt haben. „Was die Daten sagen“ misst den typischen Preisverlauf nach der ersten Notierung einer Turnierkarte und nach dem Release eines Sets. Der tägliche Lauf lädt dafür nach und nach die Tagespreise seit Februar 2024 aus dem TCGCSV-Archiv nach, neueste zuerst; mit jedem Tag werden diese Werte aussagekräftiger.
 
-**Deine Auswahl speichern:** Ohne Verbindung merkt sich die App deine Auswahl nur auf dem Handy. Unter **Mehr → Speichern** trägst du einmal einen GitHub-Token ein, dann speichert sie die Auswahl in `wishlist.json` im Repository. Der tägliche Lauf beobachtet diese Karten dann wie Watchlist-Karten (mit Telegram-Meldung), und die Auswahl ist auf allen Geräten gleich. Token anlegen: GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token; Repository access „Only select repositories“ mit OP-Sniper; Permissions → Contents „Read and write“, sonst nichts. Der Token bleibt nur im Browser deines Handys.
+**Deine Auswahl speichern:** Ohne Verbindung merkt sich die App deine Auswahl nur auf dem Handy. Unter dem **Zahnrad oben** trägst du einmal einen GitHub-Token ein, dann speichert sie die Auswahl in `wishlist.json` im Repository. Der tägliche Lauf beobachtet diese Karten dann wie Watchlist-Karten (mit Telegram-Meldung), und die Auswahl ist auf allen Geräten gleich. Token anlegen: GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token; Repository access „Only select repositories“ mit OP-Sniper; Permissions → Contents „Read and write“, sonst nichts. Der Token bleibt nur im Browser deines Handys.
 
 **Neue Produkte erscheinen automatisch:** Sobald TCGplayer ein neues Produkt (auch im Vorverkauf) oder Cardmarket ein neues Display oder Promo-Set listet, steht es nach dem nächsten Lauf unter Releases, mit Bild und Erscheinungsdatum von TCGplayer und günstigstem Cardmarket-Preis. Vorbestellstart und Shop-Preise stehen in `calendar.toml`. Änderungen daran sind nach wenigen Minuten in der App.
 
@@ -174,6 +174,12 @@ Antippen klappt Details und Links auf.
    - **Android (Chrome):** Menü (drei Punkte) → „App installieren“ oder „Zum Startbildschirm hinzufügen“.
 
 Die App lädt beim Öffnen die neuesten Daten und zeigt ohne Netz den letzten Stand. Bei einem öffentlichen Repository ist auch die App-Seite öffentlich, also auch Watchlist, Käufe und deine Auswahl.
+
+**Sicherheitsnetze:**
+- Sind die Kartenpreise älter als 30 Stunden oder die Display-Preise tagsüber älter als 3 Stunden, zeigt „Jetzt“ oben eine gelbe Warnung. Ohne Netz steht dort „Offline“. So hältst du einen alten Stand nicht für aktuell.
+- Schlägt ein Lauf auf GitHub fehl (täglicher Lauf, Display-Sniper, Training, Archiv-Import, App-Bau), kommt eine Telegram-Nachricht mit Link zum Fehler. Nur beim ersten Fehlschlag, nicht bei jedem weiteren Versuch.
+- Vor jeder Veröffentlichung klickt `app.yml` die fertige App einmal hell und dunkel durch (`scripts/smoke_app.js`). Bei einem Skriptfehler oder einem leeren Bereich wird nichts veröffentlicht, und dein Handy behält die letzte funktionierende Version.
+- Die Schriften liegen in `app/fonts/` (SIL Open Font License). Die App lädt nichts von Google und funktioniert auch offline mit der richtigen Schrift.
 
 ## Display-Sniper (Cardmarket und eBay)
 

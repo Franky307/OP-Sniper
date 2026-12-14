@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: op-sniper
@@ -60,3 +61,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/storage.sh save
+
+      - name: Fehler per Telegram melden
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/notify_failure.sh

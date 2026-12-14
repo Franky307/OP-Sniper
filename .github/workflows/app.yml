@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
@@ -24,7 +25,7 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -36,6 +37,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/build_app.sh
 
+      # Kein kaputter Stand aufs Handy: die fertige App einmal hell und dunkel durchklicken.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: App testen
+        run: |
+          npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" playwright@1
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+          python3 -m http.server 8765 --directory _site > /dev/null 2>&1 &
+          sleep 1
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node scripts/smoke_app.js http://localhost:8765
+
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3
@@ -44,3 +58,11 @@ jobs:
 
       - id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Fehler per Telegram melden
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/notify_failure.sh

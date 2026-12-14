@@ -65,8 +65,11 @@ purchases.toml ──► outcomes.py (Alert-Ergebnisse, eigene Käufe)
 - `appdata.py` – Daten für die Handy-App: `reports/app-daily.json` und `reports/app-cards.json` (täglicher Lauf) und
   `data/app-displays.json` (Display-Sniper), als Release-Assets gespeichert. Feed nach Priorität: 0 Verkaufen, 1 Turnierkarten, 2 Premium zum UVP,
   3 Watchlist/Chase, 5 Displays/Sealed; Preissprünge nur als Warnung. Jede Karte nur einmal im Feed.
-- `app/` – statische Handy-App (PWA: `index.html`, `manifest.webmanifest`, `sw.js`, Icons). `scripts/build_app.sh` und
-  `app.yml` bauen sie nach jedem täglichen Lauf und Display-Lauf und veröffentlichen sie auf GitHub Pages.
+- `app/` – statische Handy-App (PWA: `index.html`, `manifest.webmanifest`, `sw.js`, Icons, `fonts/` mit eigenen
+  Schriften statt Google Fonts). `scripts/build_app.sh` und `app.yml` bauen sie nach jedem täglichen Lauf und Display-Lauf,
+  `scripts/smoke_app.js` (Playwright) klickt sie hell und dunkel durch, erst dann geht sie auf GitHub Pages.
+  Zeilen-Aufbau in `row()`: Kategorie mit Rang, Titel und Preis, `status` (Empfehlung, Kaufpreis), `meta` (ruhige Fakten).
+  Warnung bei alten Daten (`staleNotices`). Nach Änderungen `APP_VERSION` und den Cache-Namen in `sw.js` erhöhen.
 - `match.py` – TCGplayer ↔ Cardmarket: Karten über den Code („Name (Code)“), Version nach Preisnähe mit Angabe der
   Sicherheit; Produkte über normalisierte Wortmengen.
 - `plan.py` – Franky's Must-have-Regeln (seit 0.12): aktuelle Turnierkarten (`is_current`: Saison/Jahr/Set in den
@@ -95,6 +98,8 @@ purchases.toml ──► outcomes.py (Alert-Ergebnisse, eigene Käufe)
   (`overrides`). Kaputte Datei = keine Auswahl, der Lauf darf nicht abbrechen.
 - `cardindex.py` – Suchindex aller Einzelkarten für die App (`app-cards.json`, kompakte Zeilen, Bild-URL aus der Id).
 - `outcomes.py` – zusätzlich Verkaufssignale für eigene Käufe (Spike, Verdopplung, Hinweis auf Ein-Jahres-Frist).
+- `scripts/notify_failure.sh` – Telegram-Nachricht, wenn ein Workflow fehlschlägt (nur beim Wechsel von OK auf Fehler;
+  braucht `actions: read`). Steht als letzter Schritt in jedem Workflow.
 - Speicher: Datenbank (gzip) und Modell liegen als Assets im GitHub-Release `data`; der Bericht ist die
   Release-Beschreibung (`scripts/storage.sh`). Grund: Git erlaubt keine Dateien über 100 MB.
 - Workflows: `daily.yml` (täglich), `backfill.yml` (einmalig, blockweise mit Zwischenspeichern), `train.yml` (monatlich),
@@ -156,6 +161,8 @@ python -m unittest discover -s tests
       Finalisten und Artworks; Suche über alle Karten mit Verschieben (`wishlist.json`, GitHub-Token in der App).
 - [x] Phase 16: Marktanalyse mit Empfehlung, Kaufpreis, Potenzial und Preisdiagramm je Eintrag; Marktindex,
       Empfehlungs-Check, Datenerkenntnisse, Sammler-Tipps; Must-have auf Pflichtkäufe verschlankt.
+- [x] Phase 17: Design 0.13 (klarere Zeilen, Icons, Dunkelmodus-Kontrast, Lade-Platzhalter), eigene Schriften,
+      Warnung bei alten Daten und offline, App-Test vor dem Veröffentlichen, Telegram bei fehlgeschlagenen Läufen.
 - [ ] Phase 5 (Teil 2): Modellgüte über die Zeit; Cardmarket-Verlauf (`cm_history`) in die Analyse einbeziehen,
       sobald genug Tage gesammelt sind; Empfehlungsregeln anhand von `evaluate` nachstellen.
 - [ ] Später: Kalibrierung der Wahrscheinlichkeiten prüfen; zweites Modell für Verlustrisiko (−15 % in 30 Tagen).
