@@ -1,4 +1,4 @@
-# Katalog der Turnier-Preiskarten ab Top 64 (englisch), Stand 12.12.2026.
+# Katalog der Turnier-Preiskarten ab Top 64 (englisch), Stand 14.12.2026.
 # Grundlage: Preislisten auf en.onepiece-cardgame.com und die Kartenliste im Strategie-Dokument.
 #
 # Felder:
@@ -97,6 +97,73 @@ number = "OP09-050"
 name_contains = ["Regional"]
 reissued = true
 search = "One Piece OP09-050 Nami Regional Top 64"
+
+# --- Flame-Flame Fruit Coliseum (Januar 2027, Ozeanien und Lateinamerika) ---
+# Quelle: https://en.onepiece-cardgame.com/events/flameflame_Coliseum.html
+# (Kartennummern aus den Bildern der Bandai-Seite, bestätigt durch die TCGplayer-Namen)
+[[card]]
+name = "Lucy OP15-002"
+event = "Flame-Flame Fruit Coliseum 2027"
+placement = "Top 16"
+number = "OP15-002"
+name_contains = ["Coliseum"]
+name_excludes = ["Premium Card Collection", "Playmat"]
+search = "One Piece OP15-002 Lucy Flame-Flame Fruit Coliseum"
+
+[[card]]
+name = "Rebecca OP15-039"
+event = "Flame-Flame Fruit Coliseum 2027"
+placement = "Top 32"
+number = "OP15-039"
+name_contains = ["Coliseum"]
+name_excludes = ["Premium Card Collection", "Playmat"]
+search = "One Piece OP15-039 Rebecca Flame-Flame Fruit Coliseum"
+
+[[card]]
+name = "Donquixote Doflamingo OP14-060"
+event = "Flame-Flame Fruit Coliseum 2027"
+placement = "Top 64"
+number = "OP14-060"
+name_contains = ["Coliseum"]
+name_excludes = ["Premium Card Collection", "Playmat"]
+search = "One Piece OP14-060 Doflamingo Flame-Flame Fruit Coliseum"
+
+# --- Large Scale Extra Grand Battle 2026 (seit Oktober 2026) ---
+# Quelle: https://en.onepiece-cardgame.com/events/extra-grand-battle-l-2026.html
+[[card]]
+name = "Yamato EB02-006 nummeriert"
+event = "Large Scale Extra Grand Battle 2026"
+placement = "Serial"
+number = "EB02-006"
+name_contains = ["Serial"]
+reissued = true
+note = "Auch im Matching Battle der Championship 26-27 Finals Season 2 (30 Tickets, https://en.onepiece-cardgame.com/events/Finals-2026s2-side.html)"
+search = "One Piece EB02-006 Yamato Serial"
+
+[[card]]
+name = "Perona OP14-033"
+event = "Large Scale Extra Grand Battle 2026"
+placement = "Top 8"
+number = "OP14-033"
+name_contains = ["Large Scale Extra Grand Battle"]
+note = "Nicht verwechseln mit den Versionen „Extra Grand Battle for Stores“ (Frühjahr und Herbst 2026)"
+search = "One Piece OP14-033 Perona Extra Grand Battle Top 8"
+
+[[card]]
+name = "Monkey.D.Luffy OP11-040"
+event = "Large Scale Extra Grand Battle 2026"
+placement = "Top 16"
+number = "OP11-040"
+name_contains = ["Large Scale Extra Grand Battle"]
+search = "One Piece OP11-040 Luffy Extra Grand Battle Top 16"
+
+[[card]]
+name = "Portgas.D.Ace OP13-002"
+event = "Large Scale Extra Grand Battle 2026"
+placement = "Top 64"
+number = "OP13-002"
+name_contains = ["Large Scale Extra Grand Battle"]
+search = "One Piece OP13-002 Ace Extra Grand Battle Top 64"
 
 # --- Treasure Cup Dezember 2026 (läuft bis 22.01.2027) ---
 [[card]]
