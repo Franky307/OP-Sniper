@@ -48,7 +48,7 @@ Im Repository: **Settings → Secrets and variables → Actions → New reposito
 
 ### 5. Preis-Historie nachladen (einmalig)
 
-**Actions → Archiv-Import (einmalig) → Run workflow**. Der Import lädt jeden Tag seit dem 8. Februar 2024 einmal herunter und speichert nach jedem Block. Er dauert voraussichtlich ein bis drei Stunden. Bricht er ab, einfach neu starten; er macht dort weiter.
+**Actions → Archiv-Import (einmalig) → Run workflow**. Der Import lädt jeden Tag seit dem 8. Februar 2024 einmal herunter, neueste zuerst, mit 3 Sekunden Pause dazwischen. Antwortet TCGCSV mit „Too Many Requests“, hört er sofort auf. Den Rest lädt der tägliche Lauf nach und nach nach (40 Tage pro Lauf), du musst nichts weiter tun.
 
 Bei privaten Repositories zählt diese Laufzeit gegen dein monatliches Actions-Kontingent.
 
@@ -155,7 +155,7 @@ Die App ist eine Webseite, die du wie eine App auf den Startbildschirm legst. Si
 - **Wann kaufen:** Turnierkarten nach der Ausgabe bei Turnieren, Karten und Displays neuer Sets 3 bis 8 Wochen nach Release, neue Produkte zum UVP vorbestellen. Fällt ein Preis noch, wartet die App, bis er eine Woche lang nicht weiter sinkt.
 - **Links:** Cardmarket (Kartencode), TCGplayer, eBay und Kleinanzeigen (mit deutschen Namen wie Ruffy und Zorro, die private Verkäufer oft benutzen).
 
-**Die Marktanalyse lernt mit:** Jeden Tag speichert die App den Marktindex je Bereich, ihre Empfehlungen und die Cardmarket-Preise der Listen-Karten. Nach 30 Tagen zeigt der Empfehlungs-Check, wie sich die Preise nach jeder Empfehlung und je Potenzial entwickelt haben. „Was die Daten sagen“ misst den typischen Preisverlauf nach der ersten Notierung einer Turnierkarte und nach dem Release eines Sets. Mit dem Archiv-Import (Tagespreise seit Februar 2024) sind diese Werte von Anfang an aussagekräftig.
+**Die Marktanalyse lernt mit:** Jeden Tag speichert die App den Marktindex je Bereich, ihre Empfehlungen und die Cardmarket-Preise der Listen-Karten. Nach 30 Tagen zeigt der Empfehlungs-Check, wie sich die Preise nach jeder Empfehlung und je Potenzial entwickelt haben. „Was die Daten sagen“ misst den typischen Preisverlauf nach der ersten Notierung einer Turnierkarte und nach dem Release eines Sets. Der tägliche Lauf lädt dafür nach und nach die Tagespreise seit Februar 2024 aus dem TCGCSV-Archiv nach, neueste zuerst; mit jedem Tag werden diese Werte aussagekräftiger.
 
 **Deine Auswahl speichern:** Ohne Verbindung merkt sich die App deine Auswahl nur auf dem Handy. Unter **Mehr → Speichern** trägst du einmal einen GitHub-Token ein, dann speichert sie die Auswahl in `wishlist.json` im Repository. Der tägliche Lauf beobachtet diese Karten dann wie Watchlist-Karten (mit Telegram-Meldung), und die Auswahl ist auf allen Geräten gleich. Token anlegen: GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token; Repository access „Only select repositories“ mit OP-Sniper; Permissions → Contents „Read and write“, sonst nichts. Der Token bleibt nur im Browser deines Handys.
 

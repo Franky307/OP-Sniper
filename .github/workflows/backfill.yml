@@ -57,4 +57,8 @@ jobs:
               echo "Archiv vollständig importiert."
               break
             fi
+            if grep -q "Archiv-Import pausiert" backfill.log; then
+              echo "TCGCSV bremst: Import für heute beendet. Der tägliche Lauf lädt den Rest nach und nach."
+              break
+            fi
           done

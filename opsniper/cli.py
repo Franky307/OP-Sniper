@@ -273,6 +273,8 @@ def cmd_backfill(args) -> int:
     result = archive.backfill(conn, settings, watchlist, start=start, end=end, max_days=args.max_days)
     print(f"Archiv-Import: {result.days_imported} Tage, {result.rows} Preise, {result.days_missing} ohne Archiv, "
           f"{len(result.days_failed)} Fehler, {result.remaining} Tage noch offen.")
+    if result.stopped:
+        print(f"Archiv-Import pausiert: {result.stopped}.")
     return 0
 
 

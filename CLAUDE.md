@@ -37,8 +37,9 @@ purchases.toml ──► outcomes.py (Alert-Ergebnisse, eigene Käufe)
 
 - `tcgcsv.py` – Client für tcgcsv.com, One Piece = Kategorie 68.
 - `ingest.py` – täglicher Sync. Produkte nur neu laden, wenn sich `modifiedOn` der Gruppe ändert.
-- `archive.py` – einmaliger Import der Tagesarchive ab 2024-02-08 (7z, PPMd, py7zr). Jeder Tag steht danach in
-  `archive_days` und wird nie erneut geladen.
+- `archive.py` – Import der Tagesarchive ab 2024-02-08 (7z, PPMd, py7zr). Jeder Tag steht danach in
+  `archive_days` und wird nie erneut geladen. 3 s Pause zwischen Dateien; bei HTTP 429/503 oder 3 Fehlern in Folge
+  sofort aufhören (`RateLimited`). Der tägliche Lauf lädt 40 Tage pro Lauf nach (newest first).
 - `features.py` – **eine** Funktion `compute` für Training und Vorhersage. Nie eine zweite Variante bauen.
 - `model.py` – HistGradientBoosting; Walk-forward-Test mit Sperrzeit (`horizon_days`) zwischen Training und Test;
   Übernahme nur, wenn der Herausforderer auf Daten nach dem Stichtag des Champions mindestens gleich gut ist und

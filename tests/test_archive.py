@@ -85,5 +85,26 @@ class ArchiveTests(unittest.TestCase):
         self.assertEqual(result.remaining, 1)
 
 
+    def test_stops_at_once_when_rate_limited(self):
+        def limited(day, workdir):
+            self.fetched.append(day)
+            raise archive.RateLimited("HTTP 429")
+        result = archive.backfill(self.conn, Settings(), [], start=date(2024, 2, 8), end=date(2024, 2, 10),
+                                  max_days=10, fetch=limited, log=lambda _: None)
+        self.assertEqual(self.fetched, ["2024-02-10"])  # one request, then stop
+        self.assertIn("429", result.stopped)
+        self.assertEqual(result.remaining, 3)
+
+    def test_stops_after_three_failures_in_a_row(self):
+        def broken(day, workdir):
+            self.fetched.append(day)
+            raise OSError("timeout")
+        start, end = date(2024, 2, 8), date(2024, 2, 20)
+        result = archive.backfill(self.conn, Settings(), [], start=start, end=end, max_days=20, fetch=broken,
+                                  log=lambda _: None)
+        self.assertEqual(len(self.fetched), archive.MAX_FAILURES_IN_A_ROW)
+        self.assertTrue(result.stopped)
+
+
 if __name__ == "__main__":
     unittest.main()

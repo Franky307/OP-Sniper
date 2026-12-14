@@ -46,6 +46,10 @@ jobs:
       - name: Tests
         run: python -m unittest discover -s tests -q
 
+      # Imports the price archive gently: a few days per run, newest first, stops as soon as TCGCSV slows us down.
+      - name: Archiv nach und nach nachladen
+        run: python -m opsniper backfill --max-days 40 | tail -3 || true
+
       - name: Sniper ausführen
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
