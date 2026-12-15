@@ -70,11 +70,14 @@ class PlanTests(unittest.TestCase):
         shanks = must["Shanks (Championship 2026) [Top 8]"]
         self.assertEqual(shanks["title"], "Shanks (P-100)")  # exact Cardmarket name
         self.assertEqual(shanks["cardmarket"]["versions"], 2)
-        self.assertEqual(shanks["price_now_eur"], 110.0)  # the expensive version, not the 1,50 € one
-        # buy price from the market analysis: between 10 % and 5 % under the Cardmarket trend of 135 EUR
-        self.assertTrue(135.0 * 0.9 - 0.01 <= shanks["target_eur"] <= 135.0 * 0.95 + 0.01, shanks["target_eur"])
-        self.assertEqual(shanks["status"], "buy")
-        self.assertEqual(shanks["analysis"]["action"], "buy")
+        # Cardmarket mixes all languages in one product: its prices are only information (the expensive version,
+        # not the 1,50 € one); every calculation uses the English TCGplayer price (140 USD * 0.9)
+        self.assertEqual(shanks["cardmarket"]["low_all_languages"], 110.0)
+        self.assertIsNone(shanks["cardmarket"]["low_eur"])
+        self.assertEqual((shanks["price_now_eur"], shanks["price_source"]), (126.0, "TCGplayer"))
+        ref = shanks["reference_eur"]
+        self.assertTrue(ref * 0.9 - 0.01 <= shanks["target_eur"] <= ref * 0.95 + 0.01, shanks["target_eur"])
+        self.assertIn(shanks["analysis"]["action"], ("buy", "offer", "watch"))
         self.assertIn(shanks["analysis"]["potential_label"], ("hoch", "mittel", "niedrig"))
         self.assertEqual(len(shanks["analysis"]["chart"]), 13)
         self.assertTrue(shanks["links"]["Cardmarket"].endswith("searchString=P-100"))

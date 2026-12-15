@@ -862,7 +862,7 @@ function cardItem(pl, tier) {
   if (pl.event && pl.kind !== "prize") label += ", " + pl.event;
   var facts = [["Jetzt (" + pl.price_source + ")", money(pl.price_now_eur)], ["Kaufpreis ca.", money(pl.target_eur)],
                ["Marktpreis", money(pl.reference_eur)]];
-  if (cm) facts.push(["Cardmarket-Trend", money(cm.trend_eur)], ["Versionen auf Cardmarket", cm.versions + (cm.versions > 1 ? " (" + cm.confidence + " zugeordnet)" : "")]);
+  if (cm) facts.push(["Cardmarket ab, alle Sprachen", money(cm.low_all_languages)], ["Versionen auf Cardmarket", cm.versions + (cm.versions > 1 ? " (" + cm.confidence + " zugeordnet)" : "")]);
   facts.push(["TCGplayer (USA)", money(pl.tcg_market_eur)]);
   if (pl.code) facts.push(["Code", pl.code]);
   if (pl.event && pl.kind === "prize") facts.push(["Event", pl.event]);
@@ -1105,7 +1105,7 @@ function renderList(view, listName) {
     btn.addEventListener("click", function () { state.shown[listName] += PAGE; renderList(view, listName); });
     v.appendChild(btn);
   }
-  v.appendChild(h("p", { class: "plain", text: "Kaufpreis aus der Marktanalyse: zwischen 10 % unter dem Marktpreis und der Unterstützung der letzten 90 Tage, bei steigenden Karten mit Potenzial bis 5 % unter Marktpreis. Kartennamen sind die Cardmarket-Namen, Cardmarket-Preise ohne Versand." }));
+  v.appendChild(h("p", { class: "plain", text: "Kaufpreis aus der Marktanalyse: zwischen 10 % unter dem Marktpreis und der Unterstützung der letzten 90 Tage, bei steigenden Karten mit Potenzial bis 5 % unter Marktpreis. Alle Preise und Kaufpreise von Einzelkarten sind englische Preise (TCGplayer, in Euro umgerechnet). Cardmarket mischt bei Einzelkarten alle Sprachen in einen Preis; auf Cardmarket deshalb nach Sprache Englisch filtern. Kartennamen sind die Cardmarket-Namen." }));
 }
 
 function renderLists() { renderList("v-must", "must"); renderList("v-nice", "nice"); }
@@ -1218,7 +1218,7 @@ function searchRow(c) {
   info.push(h("span", { text: [c.code, c.set, c.rarity].filter(Boolean).join(" · ") }));
   if (target) info.push(h("span", { text: "Ziel " + money(target) }));
   var facts = [["Jetzt", money(c.now)], ["Zielpreis", money(target)], ["Marktpreis", money(c.ref)], ["Tiefstwert 90 Tage", money(c.low90)]];
-  if (c.cmLow || c.cmTrend) facts.push(["Cardmarket ab", money(c.cmLow)], ["Cardmarket-Trend", money(c.cmTrend)]);
+  if (c.cmLow || c.cmTrend) facts.push(["Cardmarket ab, alle Sprachen", money(c.cmLow)], ["Cardmarket-Trend, alle Sprachen", money(c.cmTrend)]);
   if (c.release) facts.push(["Set erschienen", fullDate(c.release)]);
   var meta = { name: c.name, number: c.code };
   return row({ title: c.cmName || c.name, label: c.cmName && c.cmName !== c.name ? "TCGplayer: " + c.name : null, price: money(c.now), img: cardImage(c.id), ph: true,

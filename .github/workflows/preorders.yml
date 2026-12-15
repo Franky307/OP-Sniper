@@ -1,0 +1,64 @@
+name: Vorbestellungs-Wächter
+
+# Prüft rund um die Uhr alle 10 Minuten die Shop-Seiten aus calendar.toml ([[entry.watch]]) und die Release-Liste.
+# Sobald eine Vorbestellung öffnet, kommt sofort eine Push-Nachricht aufs Handy (und Telegram, falls eingerichtet).
+# GitHub startet geplante Läufe oft ein paar Minuten später als angegeben.
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [calendar.toml]
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: op-sniper-preorders
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Paket für Push-Nachrichten installieren
+        run: pip install -q -r requirements-push.txt
+
+      - name: Letzten Stand holen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/storage.sh restore-preorders
+
+      - name: Shops und Releases prüfen
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          WEBPUSH_PRIVATE_KEY: ${{ secrets.WEBPUSH_PRIVATE_KEY }}
+          WEBPUSH_SUBSCRIPTIONS: ${{ vars.PUSH_SUBSCRIPTIONS }}
+        run: python -m opsniper preorders
+
+      - name: Stand speichern
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/storage.sh save-preorders
+
+      - name: Fehler melden (Push und Telegram)
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          WEBPUSH_PRIVATE_KEY: ${{ secrets.WEBPUSH_PRIVATE_KEY }}
+          WEBPUSH_SUBSCRIPTIONS: ${{ vars.PUSH_SUBSCRIPTIONS }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/notify_failure.sh

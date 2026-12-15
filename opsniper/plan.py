@@ -505,7 +505,7 @@ def analyse_plans(conn: sqlite3.Connection, plans: list[dict], today: str, rate:
         price = pl["price_now_eur"]
         pl["gap_eur"] = _round(price - pl["target_eur"]) if price is not None and pl["target_eur"] else None
         hist = cm_hist.get(pl.get("product_id"))
-        if hist and pl.get("cardmarket"):  # the real European low instead of the converted US price
+        if hist and (pl.get("cardmarket") or {}).get("low_eur"):  # European low, only where it is English
             rec["low90_eur"] = hist["low90_eur"]
             rec["reasons"] = list(rec["reasons"]) + [f"Tiefster Cardmarket-Preis der letzten 90 Tage: "
                                                     f"{_money(hist['low90_eur'])} ({hist['days']} Tage eigene Daten)."]

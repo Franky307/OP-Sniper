@@ -3,8 +3,8 @@
 One compact row per card, so the app can search all of them offline:
     [product id, name, code, rarity, set code, price now (EUR), market price (EUR), lowest price 90 days (EUR),
      Cardmarket name, Cardmarket low, Cardmarket trend, set release]
-"Price now" is the cheapest Cardmarket offer of the matching version if known, otherwise the TCGplayer market price.
-"Market price" is the Cardmarket trend, otherwise the TCGplayer 30-day median. Prices are only known for cards the
+"Price now" and "market price" are English prices from TCGplayer (market price, 30-day median). The Cardmarket
+low and trend are kept for information only: Cardmarket mixes all languages of a card in one product. Prices are only known for cards the
 daily run tracks (from `min_track_usd` upwards, plus watchlist and app cards). The picture URL follows from the id.
 """
 from __future__ import annotations
@@ -54,6 +54,6 @@ def build(conn: sqlite3.Connection, day: str, rate: float, by_number: dict) -> d
         release = r["released_on"] or (r["published_on"] or "")[:10] or None
         rows.append([r["product_id"], r["name"], r["number"], r["rarity"] or "", r["abbreviation"] or "",
                      _r(now), _r(ref), _r(low90 * rate if low90 else None), cm["name"] if cm else "",
-                     _r(cm.get("low_eur")) if cm else None, _r(cm.get("trend_eur")) if cm else None, release])
+                     _r(cm.get("low_all_languages")) if cm else None, _r(cm.get("trend_all_languages")) if cm else None, release])
     return {"kind": "cards", "day": day, "usd_to_eur": rate, "fields": FIELDS, "image_url": IMAGE_URL,
             "cards": rows}

@@ -183,6 +183,8 @@ Die App ist eine Webseite, die du wie eine App auf den Startbildschirm legst. Si
 
 **Genaue Namen:** Cardmarket nennt jede Karte „Name (Code)“, z. B. „Shanks (OP01-120)“. Die App zeigt diesen Namen, und der Cardmarket-Link sucht nur nach dem Code, also nur nach den Versionen genau dieser Karte. Gibt es mehrere Versionen (normal, Alt-Art, Preiskarte), nimmt die App die mit dem passenden Preis und zeigt, wie sicher die Zuordnung ist. Mit „kopieren“ landet der Code in der Zwischenablage. Preise von Cardmarket stammen aus der Tagesliste und sind ohne Versand.
 
+**Nur englische Preise:** Cardmarket führt jede Einzelkarte als ein Produkt für alle Sprachen, und die Tagesliste hat kein Sprachfeld. Das günstigste Angebot ist deshalb oft eine japanische oder chinesische Karte (im Mittel etwa 30 % billiger als die englische, bei jeder dritten Karte mehr als 40 %). Damit Zielpreis, Preisentwicklung, Empfehlung und Priorität stimmen, rechnet die App bei Einzelkarten nur mit TCGplayer, das ausschließlich englische Karten listet (in Euro umgerechnet). Den Cardmarket-Wert zeigt sie nur noch als Info „Cardmarket ab, alle Sprachen“. Auf Cardmarket beim Kaufen nach Sprache Englisch filtern. Bei Displays und Produkten ist das kein Problem: Dort hat jede Sprache ein eigenes Produkt („English Version“, „Asia Region Legal“, „Chinese Edition“), und die App nimmt nur die englischen.
+
 Antippen klappt Details und Links auf.
 
 ### Einrichten (einmalig)
@@ -242,6 +244,30 @@ passt. Der Rest steht unter Beobachtung mit „passt nicht ins Budget“. Ohne B
 
 Einstellungen unter `[plan]` in `config.toml`: `now_max`, `now_days`, `budget_month_eur`, `dip_min`,
 `watch_nice_days`, `promo_min_eur`, `promo_must_eur`, `winner_placements`.
+
+## Vorbestellungs-Wächter (Push, sobald eine Vorbestellung öffnet)
+
+Premium-Produkte und Anniversary-Sets sind oft nach Stunden weg. Deshalb prüft der Workflow „Vorbestellungs-Wächter“
+rund um die Uhr alle 10 Minuten (GitHub startet geplante Läufe manchmal ein paar Minuten später):
+
+- **Shop-Seiten unter Beobachtung** (`[[entry.watch]]` in `calendar.toml`): Produktseiten von Shops, die ein Produkt
+  schon führen, aber noch nicht verkaufen. Die Kalender-Aufgabe trägt sie zweimal am Tag ein. Sobald eine Seite
+  bestellbar wird, kommt sofort eine Push-Nachricht mit Shop, Preis und Link. Erkannt wird das an den Produktdaten,
+  die fast alle Shops für Suchmaschinen einbauen (verfügbar, vorbestellbar, ausverkauft), bei Shopify-Shops an deren
+  eigener Produktabfrage, sonst an der Schaltfläche („In den Warenkorb“, „Vorbestellen“ gegen „Ausverkauft“).
+- **Neue Shops im Kalender**, bei denen man jetzt bestellen kann.
+- **Releases**, die auf „Vorbestellung“ wechseln (auch wenn TCGplayer oder Cardmarket ein Produkt zuerst listen).
+- **Vorbestellstart heute** (`preorder_start`): Erinnerung am Morgen.
+
+Der erste Lauf merkt sich nur den Ausgangsstand. Jede Öffnung wird einmal gemeldet; liegt der Preis über `max_eur`,
+steht eine Warnung dabei. Der Wächter liest nur normale Shop-Seiten wie ein Besucher (robots.txt, Pause zwischen den
+Seiten), nie Cardmarket, eBay oder Kleinanzeigen, und kauft nichts. Eine Seite selbst eintragen:
+
+```toml
+[[entry.watch]]
+name = "Shopname"
+url = "https://shop.example/produkt"
+```
 
 ## Turnier-Meta (Limitless)
 

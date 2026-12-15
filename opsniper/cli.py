@@ -11,7 +11,7 @@ import zlib
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from . import appdata, archive, backtest, cardindex, cardmarket, db, displays, ebay, engine, features, ingest, limitless, market, meta, notify, outcomes, plan, priority, prize, products, purchases_app, report, wishlist
+from . import appdata, archive, backtest, cardindex, cardmarket, db, displays, ebay, engine, features, ingest, limitless, market, meta, notify, outcomes, plan, preorders, priority, prize, products, purchases_app, report, wishlist
 from . import model as model_lib
 from .config import load_purchases, load_settings, load_watchlist
 from .fmt import eur, pct, usd
@@ -495,6 +495,33 @@ def cmd_test_push(args) -> int:
     return 0 if ok else 1
 
 
+def cmd_preorders(args) -> int:
+    """Pre-order watcher: shop pages from calendar.toml and the release list, push message as soon as one opens."""
+    today = args.today or datetime.now(timezone.utc).date().isoformat()
+    calendar = plan.load_calendar(args.calendar)
+    daily_path = Path(args.daily)
+    try:
+        daily = json.loads(daily_path.read_text(encoding="utf-8")) if daily_path.exists() else {}
+    except ValueError:
+        daily = {}
+    releases = plan.merge_releases(daily.get("releases_auto", []), calendar, today)
+    state = preorders.load_state(args.state)
+    report = preorders.check(calendar, releases, state, today=today)
+    results = notify.deliver(report.messages) if report.messages else []
+    Path(args.state).parent.mkdir(parents=True, exist_ok=True)
+    preorders.save_state(args.state, state)
+    pages = state["pages"]
+    open_pages = sum(1 for v in pages.values() if v.get("status") == "open")
+    if report.baseline:
+        print(f"Erster Lauf: {report.checked} Shop-Seiten und {len(releases)} Releases als Ausgangsstand gespeichert.")
+    else:
+        print(f"Vorbestellungen: {report.checked} Shop-Seiten geprüft ({open_pages} bestellbar), "
+              f"{len(report.messages)} neue Meldungen.")
+    for url, v in sorted(pages.items()):
+        print(f"  {v.get('status', '?'):8} {url}" + (f"  ({v['last_error']})" if v.get("last_error") else ""))
+    return 0 if all(results) else 1
+
+
 def cmd_notify_text(args) -> int:
     """Send any text as push message and/or Telegram message (used by scripts/notify_failure.sh)."""
     results = notify.deliver([args.text])
@@ -635,6 +662,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--out", default="_site/data/plan.json")
     p.add_argument("--today", default=None)
     p.set_defaults(func=cmd_app_plan)
+    p = sub.add_parser("preorders", help="Vorbestellungs-Wächter: Shop-Seiten und Releases, Push sobald etwas öffnet")
+    p.add_argument("--daily", default="data/app-daily.json")
+    p.add_argument("--state", default="data/preorders-state.json")
+    p.add_argument("--today")
+    p.set_defaults(func=cmd_preorders)
     p = sub.add_parser("cm-search", help="Cardmarket-Produktnamen für displays.toml finden")
     p.add_argument("text")
     p.set_defaults(func=cmd_cm_search)

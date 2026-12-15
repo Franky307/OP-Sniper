@@ -164,6 +164,16 @@ class CardmarketHistoryTests(unittest.TestCase):
         self.assertEqual(stats[7]["low90_eur"], 35.0)
         self.assertNotIn(8, stats)  # only 10 days of data
 
+    def test_single_cards_keep_no_mixed_language_history(self):
+        conn = db.connect(":memory:")
+        market.ensure_tables(conn)
+        conn.execute("INSERT INTO cm_history VALUES ('2026-12-14', 7, 20.0, 25.0, NULL, NULL)")  # from before 0.18
+        plans = [{"product_id": 7, "cardmarket": {"low_eur": None, "trend_eur": None, "low_all_languages": 20.0}},
+                 {"product_id": 9, "cardmarket": {"low_eur": 99.0, "trend_eur": 110.0}}]  # English product
+        self.assertEqual(market.record_cardmarket(conn, "2026-12-15", plans), 1)
+        rows = conn.execute("SELECT product_id FROM cm_history").fetchall()
+        self.assertEqual([r[0] for r in rows], [9])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -10,7 +10,7 @@ description: Release-Kalender (calendar.toml) aktualisieren – neue englische O
 1. `calendar.toml` lesen: Felder stehen oben. `name` mit Code in eckigen Klammern wie bei Bandai,
    `kind` (Booster | Starter Deck | Premium | Promo-Set | Event), `release` oder `date` (JJJJ-MM-TT),
    `preorder_start`, `preorder` (Text), `price`, `contents`, `where`, `link`, `strategy`, `source` (Pflicht),
-   `note`, `keep`, `[[entry.shops]]` mit `name`, `price_eur`, `url`.
+   `note`, `keep`, `max_eur`, `[[entry.shops]]` mit `name`, `price_eur`, `url`, `[[entry.watch]]` mit `name`, `url`.
 2. **Offizielle Quellen** (nur lesen): en.onepiece-cardgame.com (Products, Events, News) und Premium Bandai.
    Produktseiten liefern Termin und UVP in US-Dollar.
 3. **Shops**, die nach Deutschland liefern, und Preisvergleiche (idealo, Amazon.de). Cardmarket und
@@ -21,11 +21,20 @@ description: Release-Kalender (calendar.toml) aktualisieren – neue englische O
    Deshalb nur Shops eintragen, bei denen man jetzt bestellen kann, zum UVP oder knapp darüber
    (Frankys Regel: nie über UVP vorbestellen). Angebote weit über UVP gehören als Hinweis in `preorder`,
    mit Stand-Datum.
-6. **Tests beachten:** `tests/test_plan.py` liest die echte `calendar.toml` (EB-06-Eintrag mit „EAST BLUE“ im
+6. **Beobachten statt warten (`[[entry.watch]]`):** Für jedes angekündigte Produkt, das noch nicht zum Ladenpreis
+   bestellbar ist, die **Produktseiten** der Shops eintragen, die es schon führen („bald verfügbar“, „ausverkauft“,
+   „Preis folgt“, Vorbestellung noch nicht offen). Der Vorbestellungs-Wächter (`preorders.yml`) liest diese Seiten
+   alle 10 Minuten und schickt sofort eine Push-Nachricht, sobald man bestellen kann. Nur direkte Produktseiten
+   (keine Suchseiten, keine Kategorien), höchstens 6 je Produkt, Shops mit Versand nach Deutschland bevorzugt.
+   Nie Cardmarket, eBay oder Kleinanzeigen (die liest der Wächter ohnehin nicht). Ist ein Shop bestellbar, kommt er
+   nach `[[entry.shops]]` und bleibt zusätzlich unter `watch` stehen (falls er wieder ausverkauft und neu öffnet).
+   Nach dem Release Einträge unter `watch` entfernen. Optional `max_eur` am Produkt: Meldungen darüber tragen eine
+   Warnung.
+7. **Tests beachten:** `tests/test_plan.py` liest die echte `calendar.toml` (EB-06-Eintrag mit „EAST BLUE“ im
    Namen, günstigstes Angebot 99 € aus dem Test). Nach der Änderung
    `python -c "import tomllib; tomllib.load(open('calendar.toml','rb'))"` und
    `python -m unittest discover -s tests`.
-7. **Nur `calendar.toml` ändern.** Commit auf Deutsch, z. B. „Kalender: OP-20 Vorbestellung eingetragen“,
+8. **Nur `calendar.toml` ändern.** Commit auf Deutsch, z. B. „Kalender: OP-20 Vorbestellung eingetragen“,
    vor dem Push `git fetch` und `git rebase origin/main` (andere Sitzungen pushen auch). Gibt es nichts Neues:
    nichts committen.
 

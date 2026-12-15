@@ -62,8 +62,25 @@ case "${1:-}" in
     if [ -f data/app-displays.json ]; then files+=(data/app-displays.json); fi
     gh release upload "$TAG" "${files[@]}" --clobber
     ;;
+  restore-preorders)
+    mkdir -p data
+    if gh release view "$TAG" > /dev/null 2>&1; then
+      gh release download "$TAG" --pattern "preorders-state.json" --dir data --clobber || true
+      gh release download "$TAG" --pattern "app-daily.json" --dir data --clobber || true
+    fi
+    ;;
+  save-preorders)
+    if [ ! -f data/preorders-state.json ]; then
+      echo "Kein Stand der Vorbestellungen zum Speichern."
+      exit 0
+    fi
+    if ! gh release view "$TAG" > /dev/null 2>&1; then
+      gh release create "$TAG" --title "Sniper-Daten" --notes "Wird automatisch aktualisiert." --latest=false
+    fi
+    gh release upload "$TAG" data/preorders-state.json --clobber
+    ;;
   *)
-    echo "Aufruf: scripts/storage.sh restore|save|restore-displays|save-displays" >&2
+    echo "Aufruf: scripts/storage.sh restore|save|restore-displays|save-displays|restore-preorders|save-preorders" >&2
     exit 2
     ;;
 esac

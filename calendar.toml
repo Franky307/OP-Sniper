@@ -5,7 +5,10 @@
 # Felder: name, kind (Booster | Starter Deck | Premium | Promo-Set | Event), release oder date (JJJJ-MM-TT),
 #         preorder_start (JJJJ-MM-TT), preorder (Text), price (Text), contents, where, link, strategy,
 #         source (Quelle, Pflicht), note, image (Bild-URL), keep = true (auch ohne Datum anzeigen)
+#         max_eur (Grenze; Meldungen darüber tragen eine Warnung)
 #         [[entry.shops]] name, price_eur, url  (Vorbesteller; die App sortiert nach Preis)
+#         [[entry.watch]] name, url  (Shop-Produktseiten, die noch nicht bestellbar sind; der Vorbestellungs-Wächter
+#                                     prüft sie alle 10 Minuten und meldet per Push, sobald man bestellen kann)
 # Vergangene Termine blendet die App aus.
 
 [[entry]]
@@ -41,6 +44,10 @@ link = "https://en.onepiece-cardgame.com/news/nextplan_2026.html"
 strategy = "Premium Card Collection: nur zum UVP oder knapp darüber kaufen, nicht beim Scalper."
 source = "Bandai (Next Plan 2026); Termin und Preise: universetcg.com, onytcg.it, mikiscardshop.at, totalcards.net, allerleispielerei.de"
 note = "Termin je nach Händler 25.12.2026 (universetcg.com, onytcg.it, allerleispielerei.de) bis 08.01.2027 (man-of-games.de)."
+
+[[entry.watch]]
+name = "Total Cards (UK, „Pre-order stock will be available soon“)"
+url = "https://totalcards.net/products/one-piece-card-game-premium-card-collection-best-selection-vol-7"
 
 [[entry]]
 name = "Extra Booster -EAST BLUE- [EB-06]"

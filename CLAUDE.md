@@ -71,7 +71,11 @@ purchases.toml ──► outcomes.py (Alert-Ergebnisse, eigene Käufe)
   Zeilen-Aufbau in `row()`: Kategorie mit Rang, Titel und Preis, `status` (Empfehlung, Kaufpreis), `meta` (ruhige Fakten).
   Warnung bei alten Daten (`staleNotices`). Nach Änderungen `APP_VERSION` und den Cache-Namen in `sw.js` erhöhen.
 - `match.py` – TCGplayer ↔ Cardmarket: Karten über den Code („Name (Code)“), Version nach Preisnähe mit Angabe der
-  Sicherheit; Produkte über normalisierte Wortmengen.
+  Sicherheit; Produkte über normalisierte Wortmengen. **Seit 0.18 keine Cardmarket-Preise für Einzelkarten in
+  Rechnungen:** die Preisliste mischt alle Sprachen (gemessen: Median 0,71 × englischer Preis). `cardmarket_card`
+  liefert `low_eur`/`trend_eur` = None und nur `low_all_languages`/`trend_all_languages` als Info; Kaufpreis,
+  Empfehlung, Potenzial und Priorität rechnen mit TCGplayer (nur Englisch). Bei Produkten trennt Cardmarket die
+  Sprachen im Namen (`cardmarket.is_english`).
 - `plan.py` – Franky's Must-have-Regeln (seit 0.12): aktuelle Turnierkarten (`is_current`: Saison/Jahr/Set in den
   letzten `current_months`, `prize.event_date`) mit Platzierung aus `must_placements` (Top 64 bis Champion, 2./3. Platz,
   Finalist, Sieger, ohne Teilnehmerkarten), Premium- und Jubiläums-Produkte (`is_premium`), Displays aus `displays.toml`
@@ -120,6 +124,13 @@ purchases.toml ──► outcomes.py (Alert-Ergebnisse, eigene Käufe)
   Telegram. `push_payload` macht aus dem Alert-HTML Titel, Text und Link (Tippen öffnet das Angebot).
   Service Worker `app/sw.js` zeigt die Mitteilung. Befehle `test-push`, `notify-text`, `push-keys`, `app-config`;
   Workflow `push-test.yml`.
+- `preorders.py` – Vorbestellungs-Wächter (Workflow `preorders.yml`, alle 10 Minuten rund um die Uhr, Stand im
+  Release-Asset `preorders-state.json`): liest die Shop-Produktseiten aus `calendar.toml` (`[[entry.watch]]`, gepflegt
+  von der Kalender-Aufgabe), erkennt „bestellbar“ an schema.org `offers.availability`, bei Shopify an
+  `/products/<name>.js` (`available`), sonst an Schaltflächen-Wörtern (dann nur bei einer Änderung gegenüber dem
+  letzten Lauf). Meldet per `notify.deliver` (Push und Telegram): Seite wird bestellbar, neuer Shop unter `shops`,
+  Release wechselt auf Vorbestellung, Tag des `preorder_start`. Erster Lauf = Ausgangsstand ohne Meldungen.
+  Nie Cardmarket, eBay, Kleinanzeigen; robots.txt beachten, 2 s Pause, eigener User-Agent.
 - `scripts/notify_failure.sh` – Telegram-Nachricht, wenn ein Workflow fehlschlägt (nur beim Wechsel von OK auf Fehler;
   liest dafür den vorigen Lauf über die API). Steht als letzter Schritt in jedem Workflow. `app.yml` veröffentlicht
   bei einem GitHub-Aussetzer („No artifacts named github-pages“) nach 30 Sekunden ein zweites Mal.
@@ -127,6 +138,7 @@ purchases.toml ──► outcomes.py (Alert-Ergebnisse, eigene Käufe)
   Release-Beschreibung (`scripts/storage.sh`). Grund: Git erlaubt keine Dateien über 100 MB.
 - Workflows: `daily.yml` (täglich), `backfill.yml` (einmalig, blockweise mit Zwischenspeichern), `train.yml` (monatlich),
   `displays.yml` (alle 30 Minuten 06–22 UTC; Asset `displays.sqlite.gz`, ändert nie die Release-Beschreibung),
+  `preorders.yml` (alle 10 Minuten, rund um die Uhr, eigener Concurrency-Bereich),
   `app.yml` (nach den beiden Läufen und bei Änderungen an `app/`, `calendar.toml`, `wishlist.json`; GitHub Pages,
   Quelle „GitHub Actions“).
 

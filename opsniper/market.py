@@ -382,12 +382,15 @@ def record(conn: sqlite3.Connection, day: str, plans: list[dict]) -> int:
 def record_cardmarket(conn: sqlite3.Connection, day: str, plans: list[dict]) -> int:
     """Keep a Cardmarket price history for the list items (the public file only has today's prices)."""
     ensure_tables(conn)
-    rows = []
+    rows, mixed = [], []
     for p in plans:
         cm = p.get("cardmarket")
+        if p.get("product_id") and cm and not cm.get("low_eur") and cm.get("low_all_languages") is not None:
+            mixed.append((p["product_id"],))  # single card: Cardmarket mixes all languages, keep no history
         if p.get("product_id") and cm and (cm.get("low_eur") or cm.get("trend_eur")):
             rows.append((day, p["product_id"], cm.get("low_eur"), cm.get("trend_eur"), cm.get("avg7_eur"),
                          cm.get("avg30_eur")))
+    conn.executemany("DELETE FROM cm_history WHERE product_id = ?", mixed)  # rows from before 0.18
     conn.executemany("INSERT OR REPLACE INTO cm_history VALUES (?, ?, ?, ?, ?, ?)", rows)
     conn.commit()
     return len(rows)

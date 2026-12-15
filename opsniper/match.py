@@ -46,7 +46,13 @@ def choose_version(versions: list[dict], price_eur: float | None) -> tuple[dict 
 
 
 def cardmarket_card(number: str | None, price_eur: float | None, by_number: dict[str, list[dict]]) -> dict | None:
-    """Exact Cardmarket name, number of versions and the prices of the most likely version."""
+    """Exact Cardmarket name, number of versions and the prices of the most likely version.
+
+    Cardmarket keeps all languages of a single card (English, Japanese, Chinese, French ...) in one product, and the
+    public price file has no language. Its low and trend are therefore often far below the English price (in
+    December 2026 the cheapest offer was under 60 % of the English price for a third of the cards). So these prices
+    are only kept for information (`*_all_languages`); `low_eur`, `trend_eur`, `avg30_eur` and `avg7_eur` stay empty
+    and every calculation uses TCGplayer, which lists English cards only."""
     if not number:
         return None
     versions = by_number.get(number.upper()) or []
@@ -58,10 +64,12 @@ def cardmarket_card(number: str | None, price_eur: float | None, by_number: dict
         "code": number.upper(),
         "versions": len(versions),
         "confidence": confidence,
-        "low_eur": version.get("low") if version else None,
-        "trend_eur": version.get("trend") if version else None,
-        "avg30_eur": version.get("avg30") if version else None,
-        "avg7_eur": version.get("avg7") if version else None,
+        "low_eur": None,
+        "trend_eur": None,
+        "avg30_eur": None,
+        "avg7_eur": None,
+        "low_all_languages": version.get("low") if version else None,
+        "trend_all_languages": version.get("trend") if version else None,
         "url": cardmarket_search_url("", number.upper()),
     }
 

@@ -25,6 +25,16 @@ BOOSTER_BOX_CATEGORY = 1624
 PROMO_PRODUCT_CATEGORY = 1628
 CODE_RE = re.compile(r"\(([A-Z]{1,5}\d{0,2}-\d{3})\)")
 NOT_ENGLISH = re.compile(r"non-english|chinese|japanese|korean|asia region|\bempty\b", re.IGNORECASE)
+ENGLISH_VERSION = re.compile(r"english version|\(english\)|\benglish edition\b|- en\b", re.IGNORECASE)
+
+
+def is_english(name: str | None) -> bool:
+    """English product. "4th Japanese Anniversary Set (English Version)" is English; "(Asia Region Legal)",
+    "(Chinese Edition)" and "Non-English" are not."""
+    name = name or ""
+    if re.search(r"non-english|asia region|chinese edition|\bempty\b", name, re.IGNORECASE):
+        return False
+    return bool(ENGLISH_VERSION.search(name)) or not NOT_ENGLISH.search(name)
 USER_AGENT = "op-sniper/0.6 (private collection tracker; daily download)"
 
 NOT_EU_ENGLISH = re.compile(r"asia region|non-english|\bcase\b|sleeved|booster pack case", re.IGNORECASE)
@@ -206,7 +216,7 @@ def promo_products(conn: sqlite3.Connection, day: str | None = None) -> list[dic
         "SELECT c.id_product, c.name, c.date_added, p.low, p.trend FROM cm_products c "
         "LEFT JOIN cm_prices p ON p.id_product = c.id_product AND p.day = ? "
         "WHERE c.id_category = ? ORDER BY c.date_added DESC", (day, PROMO_PRODUCT_CATEGORY)).fetchall()
-    return [dict(r) for r in rows if not NOT_ENGLISH.search(r["name"] or "")]
+    return [dict(r) for r in rows if is_english(r["name"])]
 
 
 def new_products(conn: sqlite3.Connection, day: str | None = None) -> list[dict]:
@@ -221,7 +231,7 @@ def new_products(conn: sqlite3.Connection, day: str | None = None) -> list[dict]
     for r in rows:
         if r["id_category"] == BOOSTER_BOX_CATEGORY and not is_eu_english_box(r["name"], r["id_category"]):
             continue
-        if NOT_ENGLISH.search(r["name"] or ""):
+        if not is_english(r["name"]):
             continue
         out.append(dict(r))
     return out
