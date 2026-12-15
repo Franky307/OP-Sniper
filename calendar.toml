@@ -62,18 +62,23 @@ url = "https://www.card-knights.de/products/one-piece-card-game-premium-card-col
 name = "Extra Booster -EAST BLUE- [EB-06]"
 kind = "Booster"
 release = "2027-01-29"
-preorder = "Stand 15.12.2026 Reservierungsanfrage offen bei Allerlei Spielerei, Hannover (unverbindlich, nur Abholung, Zahlung erst dort): 132 € (Display wird bei der Abholung geöffnet), versiegelt 156 €, höchstens 2 pro Person. Sonst keine bestätigte Vorbestellung zum Ladenpreis: comicplanet.de 114,99 € und zenocards.com 129,99 € noch nicht bestellbar, cardcosmos.de Preis folgt; ausverkauft: oupi.eu 119,76 €, card-collector.net 120 €, bartostore.es 130 €, daesu-cards.de 149,99 €. cardlantis.de 139,99 €: Seite zeigt „Ausverkauft“ und „In den Warenkorb“ zugleich, Status unklar, selbst nachsehen. Über UVP: turolgames.com 150 € (Status unklar), tbhstore.eu 199,95 €, universetcg.com 288 € (Stand 14.12.2026)"
+preorder = "Stand 15.12.2026 Reservierungsanfrage offen bei Allerlei Spielerei, Hannover (unverbindlich, nur Abholung, Zahlung erst dort): 132 € (Display wird bei der Abholung geöffnet), versiegelt 156 €, höchstens 2 pro Person. Online vorbestellbar: cardlantis.de 139,99 € + Versand (laut Shop-Daten, Bewertungen nicht geprüft). Noch nicht bestellbar: comicplanet.de 114,99 € und zenocards.com 129,99 €, cardcosmos.de Preis folgt; ausverkauft: oupi.eu 119,76 €, card-collector.net 120 €, zillerstore.it 120 €, bartostore.es 130 €, daesu-cards.de 149,99 €. Über UVP: turolgames.com 150 € (Status unklar), tbhstore.eu 199,95 €, universetcg.com 288 € (Stand 14.12.2026)"
 price = "4,99 $ pro Booster (UVP USA)"
 contents = "Set mit 67+1 Kartenarten rund um das East Blue"
 where = "Händler und Spieleläden"
 link = "https://en.onepiece-cardgame.com/products/eb06.html"
 strategy = "Display beim Händler zum Ladenpreis vorbestellen; Chase-Karten erst 3 bis 4 Wochen nach Release kaufen."
-source = "Bandai (en.onepiece-cardgame.com); Shops: allerleispielerei.de, oupi.eu, bartostore.es, cardcosmos.de, comicplanet.de, zenocards.com, card-collector.net, cardlantis.de, daesu-cards.de, turolgames.com, tbhstore.eu, universetcg.com"
+source = "Bandai (en.onepiece-cardgame.com); Shops: allerleispielerei.de, oupi.eu, bartostore.es, cardcosmos.de, comicplanet.de, zenocards.com, card-collector.net, cardlantis.de, daesu-cards.de, zillerstore.it, turolgames.com, tbhstore.eu, universetcg.com"
 
 [[entry.shops]]
 name = "Allerlei Spielerei Hannover (Reservierung, nur Abholung, versiegelt +24 €)"
 price_eur = 132.00
 url = "https://allerleispielerei.de/reservierung/one-piece/extra-booster-eb-06/"
+
+[[entry.shops]]
+name = "Cardlantis (+ Versand)"
+price_eur = 139.99
+url = "https://cardlantis.de/products/one-piece-card-game-eb-06-extra-booster-display-englisch-preorder-eta-29-01-2027"
 
 [[entry.watch]]
 name = "Comicplanet (114,99 €, noch nicht bestellbar)"
@@ -92,18 +97,18 @@ name = "card-collector.net (120 €, ausverkauft)"
 url = "https://card-collector.net/products/one-piece-card-game-eb-06-extra-booster-display-24-packs-englisch-ab-29-01-2026"
 
 [[entry.watch]]
-name = "Cardlantis (139,99 €, Status unklar)"
+name = "Cardlantis (139,99 €)"
 url = "https://cardlantis.de/products/one-piece-card-game-eb-06-extra-booster-display-englisch-preorder-eta-29-01-2027"
 
 [[entry.watch]]
-name = "Oupi (Frankreich, 119,76 €, ausverkauft)"
-url = "https://oupi.eu/en/booster-box-one-piece/7908-eb-06-booster-box-english-one-piece-card-game.html"
+name = "Zillerstore (Italien, 120 €, ausverkauft)"
+url = "https://www.zillerstore.it/de/products/one-piece-card-game-box-extra-booster-eb-06-eng"
 
 [[entry]]
 name = "Booster Pack -COME IN, WORLD- [OP-19]"
 kind = "Booster"
 release = "2027-03-05"
-preorder = "Stand 15.12.2026 Reservierungsanfrage offen bei Allerlei Spielerei, Hannover (unverbindlich, nur Abholung, Zahlung erst dort): 132 € (Display wird bei der Abholung geöffnet), versiegelt 156 €, höchstens 2 pro Person. Über Ladenpreis vorbestellbar: funnypopbox.com 149,99 € (Portugal, nicht stornierbar, Versand nach Deutschland nicht angegeben), masterpacks.pt 169,90 €, universetcg.com 240 € (Stand 14.12.2026). bartostore.es 120 € + 9 € Versand nicht als Shop eingetragen: Zahlung sofort, Trustpilot 2,4 von 5 (45 Bewertungen in 12 Monaten) mit Berichten über nicht gelieferte Vorbestellungen. Noch nicht bestellbar: comicplanet.de 119,99 €, card-corner.de („Verkauf startet bald“), cardcosmos.de (Preis folgt); ausverkauft: oupi.eu 119,76 €, card-collector.net 175 €, daesu-cards.de 189,99 €. cardlantis.de 139,99 €: Seite zeigt „Ausverkauft“ und „In den Warenkorb“ zugleich, Status unklar, selbst nachsehen"
+preorder = "Stand 15.12.2026 Reservierungsanfrage offen bei Allerlei Spielerei, Hannover (unverbindlich, nur Abholung, Zahlung erst dort): 132 € (Display wird bei der Abholung geöffnet), versiegelt 156 €, höchstens 2 pro Person. Online vorbestellbar: cardlantis.de 139,99 € + Versand (laut Shop-Daten, Bewertungen nicht geprüft). Über Ladenpreis vorbestellbar: funnypopbox.com 149,99 € (Portugal, nicht stornierbar, Versand nach Deutschland nicht angegeben), masterpacks.pt 169,90 €, universetcg.com 240 € (Stand 14.12.2026). bartostore.es 120 € + 9 € Versand nicht als Shop eingetragen: Zahlung sofort, Trustpilot 2,4 von 5 (45 Bewertungen in 12 Monaten) mit Berichten über nicht gelieferte Vorbestellungen. Noch nicht bestellbar: comicplanet.de 119,99 €, card-corner.de („Verkauf startet bald“), cardcosmos.de (Preis folgt); ausverkauft: oupi.eu 119,76 €, card-collector.net 175 €, daesu-cards.de 189,99 €."
 price = "4,99 $ pro Booster (UVP USA)"
 contents = "Hauptset OP-19"
 where = "Händler und Spieleläden"
@@ -116,6 +121,11 @@ note = "Pre-Release in den Läden ab 26.02.2027 (card-corner.de, allerleispieler
 name = "Allerlei Spielerei Hannover (Reservierung, nur Abholung, versiegelt +24 €)"
 price_eur = 132.00
 url = "https://allerleispielerei.de/reservierung/one-piece/op-19/"
+
+[[entry.shops]]
+name = "Cardlantis (+ Versand)"
+price_eur = 139.99
+url = "https://cardlantis.de/products/one-piece-card-game-op19-booster-display-englisch-preorder-eta-05-03-2027"
 
 [[entry.watch]]
 name = "Comicplanet (119,99 €, noch nicht bestellbar)"
@@ -130,12 +140,8 @@ name = "cardcosmos (Preis folgt)"
 url = "https://cardcosmos.de/products/one-piece-card-game-op19-booster-display-englisch"
 
 [[entry.watch]]
-name = "Cardlantis (139,99 €, Status unklar)"
+name = "Cardlantis (139,99 €)"
 url = "https://cardlantis.de/products/one-piece-card-game-op19-booster-display-englisch-preorder-eta-05-03-2027"
-
-[[entry.watch]]
-name = "Oupi (Frankreich, 119,76 €, ausverkauft)"
-url = "https://oupi.eu/fr/display-one-piece/7898-display-op-19-boite-de-booster-anglais-one-piece-card-game.html"
 
 [[entry]]
 name = "Double Pack Set Vol. 14 [DP-14]"
@@ -176,7 +182,7 @@ url = "https://card-collector.net/products/one-piece-premium-card-collection-29t
 name = "Premium Extra Booster -THE DRAWING OF YOUR DREAMS- [PEB-01]"
 kind = "Premium"
 release = "2027-04-23"
-preorder = "Stand 15.12.2026 keine Vorbestellung zum Ladenpreis gefunden (12 Booster zum UVP sind 95,88 $). Reservierungsanfrage für 144 € (höchstens 2 pro Person, versiegelt gegen Aufpreis) bei Allerlei Spielerei, Hannover (unverbindlich, nur Abholung, Zahlung erst dort). bartostore.es 110 € + 9 € Versand nicht als Shop eingetragen: Zahlung sofort, Trustpilot 2,4 von 5 (45 Bewertungen in 12 Monaten) mit Berichten über nicht gelieferte Vorbestellungen. Noch nicht bestellbar: comicplanet.de 139 €. cardlantis.de 159,99 €: Seite zeigt „Ausverkauft“ und „In den Warenkorb“ zugleich, Status unklar. Ausverkauft oder nicht bestellbar: card-collector.net 120 € (Stand 02.12.2026), daesu-cards.de 159,99 €, team-samuringer.com 199,99 €, s-games.at 230 €; turolgames.com 150 € (Status unklar)"
+preorder = "Stand 15.12.2026 keine Vorbestellung zum Ladenpreis gefunden (12 Booster zum UVP sind 95,88 $). Reservierungsanfrage für 144 € (höchstens 2 pro Person, versiegelt gegen Aufpreis) bei Allerlei Spielerei, Hannover (unverbindlich, nur Abholung, Zahlung erst dort). bartostore.es 110 € + 9 € Versand nicht als Shop eingetragen: Zahlung sofort, Trustpilot 2,4 von 5 (45 Bewertungen in 12 Monaten) mit Berichten über nicht gelieferte Vorbestellungen. Noch nicht bestellbar: comicplanet.de 139 €. Über UVP vorbestellbar: cardlantis.de 159,99 € + Versand (laut Shop-Daten; vor dem Kauf prüfen, ob das Display gemeint ist). Ausverkauft oder nicht bestellbar: card-collector.net 120 € (Stand 02.12.2026), daesu-cards.de 159,99 €, team-samuringer.com 199,99 €, s-games.at 230 €; turolgames.com 150 € (Status unklar)"
 price = "7,99 $ pro Booster (UVP USA)"
 contents = "Erste Premium-Extra-Reihe: 16 Karten pro Booster, alle Holo, 88+30 Kartenarten; Display mit 12 Boostern (laut Händlern)"
 where = "Händler und Spieleläden"
@@ -189,7 +195,7 @@ name = "Comicplanet (139 €, noch nicht bestellbar)"
 url = "https://www.comicplanet.de/sammelkarten/one-piece/displays-op/one-piece-cg-peb-01-premium-extra-booster-display-englisch"
 
 [[entry.watch]]
-name = "Cardlantis (159,99 €, Status unklar)"
+name = "Cardlantis (159,99 €)"
 url = "https://cardlantis.de/en/products/one-piece-card-game-premium-extra-booster-peb-01-englisch-preorder-eta-23-04-2027"
 
 [[entry.watch]]
@@ -219,7 +225,7 @@ url = "https://www.comicplanet.de/sammelkarten/one-piece/starter-op/one-piece-cg
 name = "Booster Pack [OP-20]"
 kind = "Booster"
 release = "2027-06-04"
-preorder = "Stand 15.12.2026 Reservierungsanfrage offen bei Allerlei Spielerei, Hannover (unverbindlich, nur Abholung, Zahlung erst dort): 132 € (versiegelt gegen Aufpreis nach Marktlage), höchstens 2 pro Person. Über Ladenpreis: funnypopbox.com 149,99 € (Portugal, Versand nach Deutschland nicht angegeben), universetcg.com 240 € (Stand 14.12.2026). bartostore.es 110 € + 9 € Versand nicht als Shop eingetragen: Zahlung sofort, Trustpilot 2,4 von 5 (45 Bewertungen in 12 Monaten) mit Berichten über nicht gelieferte Vorbestellungen. Nicht bestellbar: comicplanet.de 119,99 € (später höchstens 1 pro Person), card-knights.de 132 € nicht vorrätig, mr-collect.de „Coming soon“, onytcg.com 149,90 €, card-collector.net 175 € und fridamstore.com 182,40 € ausverkauft; cardlantis.de 139,99 € Status unklar; Stand 14.12.2026 miniaturemarket.com öffnet erst näher am Release"
+preorder = "Stand 15.12.2026 Reservierungsanfrage offen bei Allerlei Spielerei, Hannover (unverbindlich, nur Abholung, Zahlung erst dort): 132 € (versiegelt gegen Aufpreis nach Marktlage), höchstens 2 pro Person. Online vorbestellbar: cardlantis.de 139,99 € + Versand (laut Shop-Daten; Titel nur „OP20 - Englisch“, vor dem Kauf prüfen, ob das Display gemeint ist). Über Ladenpreis: funnypopbox.com 149,99 € (Portugal, Versand nach Deutschland nicht angegeben), universetcg.com 240 € (Stand 14.12.2026). bartostore.es 110 € + 9 € Versand nicht als Shop eingetragen: Zahlung sofort, Trustpilot 2,4 von 5 (45 Bewertungen in 12 Monaten) mit Berichten über nicht gelieferte Vorbestellungen. Nicht bestellbar: comicplanet.de 119,99 € (später höchstens 1 pro Person), card-knights.de 132 € nicht vorrätig, mr-collect.de „Coming soon“, onytcg.com 149,90 €, card-collector.net 175 € und fridamstore.com 182,40 € ausverkauft; Stand 14.12.2026 miniaturemarket.com öffnet erst näher am Release"
 contents = "Hauptset OP-20, Display mit 24 Boostern"
 where = "Händler und Spieleläden"
 strategy = "Display zum Ladenpreis vorbestellen, nie über UVP; Einzelkarten mit Zielpreis nach dem Release-Dip."
@@ -244,7 +250,7 @@ name = "mr-collect („Coming soon“, Preis folgt)"
 url = "https://mr-collect.de/en/products/one-piece-op-20-booster-display-24-booster-englisch"
 
 [[entry.watch]]
-name = "Cardlantis (139,99 €, Status unklar)"
+name = "Cardlantis (139,99 €)"
 url = "https://cardlantis.de/products/one-piece-card-game-op20-englisch-preorder-eta-04-06-2027"
 
 [[entry]]
@@ -337,16 +343,12 @@ name = "Board Game Zone (211,73 €, ausverkauft)"
 url = "https://www.boardgamezone.eu/one-piece-card-game-japanese-4th-anniversary-set-en-BFR149904"
 
 [[entry.watch]]
-name = "Dracoon (Niederlande, angekündigt, Preis offen)"
-url = "https://dracoon.nl/product/one-piece-card-game-japanese-4th-anniversary-set-engels/"
-
-[[entry.watch]]
 name = "uplay.it (Italien, 270 €, ausverkauft)"
 url = "https://www.uplay.it/en/gioco-da-tavolo-one-piece-card-game---4th-anniversary-set--edizione-inglese-.html"
 
 [[entry.watch]]
-name = "PT Merch (Portugal, 199,90 €, ausverkauft)"
-url = "https://ptmerch.com/pt/one-piece-preorder/18459-one-piece-card-game-japanese-4th-anniversary-set-en-810199503820.html"
+name = "Funny Pop Box (Portugal, 259,90 €, ausverkauft)"
+url = "https://funnypopbox.com/product/pre-order-one-piece-japanese-4th-anniversary-set-english/"
 
 [[entry]]
 name = "Premium Card Collection -Ace & Sabo & Luffy-"
