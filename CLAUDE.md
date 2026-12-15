@@ -78,7 +78,8 @@ purchases.toml ──► outcomes.py (Alert-Ergebnisse, eigene Käufe)
   (`calendar`, solange `upcoming`, sonst `collection`): jedes Produkt hat genau einen Platz. Status nur als Farbe
   (`ACTION_CLS`). Displays übernehmen alle Releases ihres Sets (`releasesFor`, gleiche Regel in
   `priority.releases_for`). Logo: Steuerrad als Zielfernrohr mit Karte (`app/logo.svg`, `logo-mark.svg`, PNG-Icons),
-  bewusst ohne offizielle One-Piece-Logos, Jolly Roger oder Figuren.
+  bewusst ohne offizielle One-Piece-Logos, Jolly Roger oder Figuren. Neue Icons immer unter neuer Adresse (`?v=…` im Manifest
+  und beim `apple-touch-icon`): Chrome auf Android tauscht das Symbol nur, wenn sich das `icons`-Feld ändert.
   Warnung bei alten Daten (`staleNotices`). Nach Änderungen `APP_VERSION` und den Cache-Namen in `sw.js` erhöhen.
 - `match.py` – TCGplayer ↔ Cardmarket: Karten über den Code („Name (Code)“), Version nach Preisnähe mit Angabe der
   Sicherheit; Produkte über normalisierte Wortmengen. **Seit 0.18 keine Cardmarket-Preise für Einzelkarten in
