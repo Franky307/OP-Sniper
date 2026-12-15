@@ -274,6 +274,8 @@ rund um die Uhr alle 10 Minuten (GitHub startet geplante Läufe manchmal ein paa
   bestellbar wird, kommt sofort eine Push-Nachricht mit Shop, Preis und Link. Erkannt wird das an den Produktdaten,
   die fast alle Shops für Suchmaschinen einbauen (verfügbar, vorbestellbar, ausverkauft), bei Shopify-Shops an deren
   eigener Produktabfrage, sonst an der Schaltfläche („In den Warenkorb“, „Vorbestellen“ gegen „Ausverkauft“).
+  Steht auf der Seite „Benachrichtige mich, sobald der Artikel lieferbar ist“ oder „Verkauf startet bald“, gilt sie
+  als noch nicht bestellbar, auch wenn die Produktdaten etwas anderes sagen (Comicplanet, KTCards, Card-Corner).
 - **Neue Shops im Kalender**, bei denen man jetzt bestellen kann.
 - **Releases**, die auf „Vorbestellung“ wechseln (auch wenn TCGplayer oder Cardmarket ein Produkt zuerst listen).
 - **Vorbestellstart heute** (`preorder_start`): Erinnerung am Morgen.

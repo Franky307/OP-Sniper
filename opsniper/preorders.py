@@ -6,8 +6,9 @@ Runs every 15 minutes around the clock (workflow `preorders.yml`) and reports ch
    that exist but cannot be ordered yet): the page is read and its availability judged, first from the shop's
    structured data (schema.org `offers.availability`, which most shops embed; Shopify shops also answer with their
    product JSON), otherwise from the button text
-   ("In den Warenkorb", "Vorbestellen" against "Ausverkauft", "Benachrichtigen"). When a page turns orderable,
-   a message goes out at once with price and link.
+   ("In den Warenkorb", "Vorbestellen" against "Ausverkauft", "Benachrichtigen"). A "notify me as soon as it is
+   available" form on the page beats structured data that claims "orderable" (some shops always claim that). When a
+   page turns orderable, a message goes out at once with price and link.
 2. Shops entered as orderable (`[[entry.shops]]`): a new one is reported once.
 3. Release list (calendar plus TCGplayer and Cardmarket from the daily run): a product whose status turns to
    "pre-order" is reported once; on the day of `preorder_start` there is a reminder in the morning.
@@ -40,6 +41,13 @@ OPEN_WORDS = ("in den warenkorb", "jetzt vorbestellen", "vorbestellen", "add to 
 CLOSED_WORDS = ("ausverkauft", "sold out", "nicht verfügbar", "nicht lieferbar", "derzeit nicht", "out of stock",
                 "coming soon", "benachrichtigen", "notify me", "email when available", "bald verfügbar",
                 "demnächst verfügbar", "nicht mehr verfügbar")
+# Texts of the form "tell me when this product can be ordered". Shops show it only as long as the product cannot be
+# ordered, even if their structured data says "in stock" (Comicplanet) or contains only the offers of related products
+# (KTCards, Card-Corner). Whole phrases on purpose: a single word also appears in help texts of orderable products.
+NOTICE_WORDS = ("sobald der artikel lieferbar ist", "sobald der artikel wieder lieferbar ist",
+                "sobald der artikel verfügbar ist", "sobald der artikel wieder verfügbar ist",
+                "benachrichtigen, wenn verfügbar", "benachrichtigen wenn verfügbar", "benachrichtigung anfordern",
+                "verkauf startet bald")
 _SCRIPT_RE = re.compile(r'<script[^>]+type=["\']application/ld\+json["\'][^>]*>(.*?)</script>', re.S | re.I)
 _MICRO_RE = re.compile(r'itemprop=["\']availability["\'][^>]*(?:href|content)=["\']([^"\']+)', re.I)
 _PRICE_META_RE = re.compile(r'(?:itemprop=["\']price["\']|property=["\']product:price:amount["\'])[^>]*content=["\']([\d.,]+)', re.I)
@@ -50,12 +58,12 @@ _TAG_RE = re.compile(r"<script.*?</script>|<style.*?</style>|<[^>]+>", re.S | re
 class PageCheck:
     status: str  # "open", "closed", "unknown", "error", "skipped"
     price_eur: float | None = None
-    how: str = ""  # "structured data", "button text", reason for errors
+    how: str = ""  # "structured data", "shop data", "notice", "button text", reason for errors
     words: list[str] = field(default_factory=list)  # button and status words found on the page
     currency: str = "EUR"
 
 
-RELIABLE = ("structured data", "shop data")
+RELIABLE = ("structured data", "shop data", "notice")
 
 
 @dataclass
@@ -94,13 +102,16 @@ def _offers(node) -> list[dict]:
 
 
 def judge(page: str) -> PageCheck:
-    """Is the product on this page orderable? Structured data first, then the button text."""
+    """Is the product on this page orderable? Structured data first (unless the page itself offers a "notify me when
+    available" form), then the button text. The price is the one of the main product: shops put it before the prices
+    of related products."""
     states, prices, currency = [], [], "EUR"
     for block in _SCRIPT_RE.findall(page or ""):
         try:
             data = json.loads(html.unescape(block.strip()))
         except ValueError:
             continue
+        first_price = not prices  # later blocks may describe related products
         for offer in _offers(data):
             availability = str(offer.get("availability") or "").lower().rsplit("/", 1)[-1]
             if any(a == availability for a in OPEN_AVAILABILITY):
@@ -108,7 +119,7 @@ def judge(page: str) -> PageCheck:
             elif any(a == availability for a in CLOSED_AVAILABILITY):
                 states.append("closed")
             price = _price(offer.get("price") or offer.get("lowPrice"))
-            if price:
+            if price and first_price:
                 prices.append(price)
                 currency = str(offer.get("priceCurrency") or currency).upper()[:3]
     for value in _MICRO_RE.findall(page or ""):
@@ -116,13 +127,16 @@ def judge(page: str) -> PageCheck:
         states.append("open" if availability in OPEN_AVAILABILITY else "closed" if availability in CLOSED_AVAILABILITY
                       else "unknown")
     if not prices:
-        prices = [p for p in (_price(v) for v in _PRICE_META_RE.findall(page or "")) if p]
+        prices = [p for p in (_price(v) for v in _PRICE_META_RE.findall(page or "")) if p][:1]
     price = min(prices) if prices else None
-    if "open" in states:
+    text = re.sub(r"\s+", " ", html.unescape(_TAG_RE.sub(" ", page or ""))).lower()
+    notice = [w for w in NOTICE_WORDS if w in text]
+    if "open" in states and not notice:
         return PageCheck("open", price, "structured data", currency=currency)
     if "closed" in states:
         return PageCheck("closed", price, "structured data", currency=currency)
-    text = re.sub(r"\s+", " ", html.unescape(_TAG_RE.sub(" ", page or ""))).lower()
+    if notice:
+        return PageCheck("closed", price, "notice", notice, currency)
     words = sorted({w for w in OPEN_WORDS + CLOSED_WORDS if w in text})
     if any(w in CLOSED_WORDS for w in words):
         return PageCheck("closed", price, "button text", words, currency)

@@ -135,7 +135,9 @@ purchases.toml ──► outcomes.py (Alert-Ergebnisse, eigene Käufe)
   Release-Asset `preorders-state.json`): liest die Shop-Produktseiten aus `calendar.toml` (`[[entry.watch]]`, gepflegt
   von der Kalender-Aufgabe), erkennt „bestellbar“ an schema.org `offers.availability`, bei Shopify an
   `/products/<name>.js` (`available`), sonst an Schaltflächen-Wörtern (dann nur bei einer Änderung gegenüber dem
-  letzten Lauf). Meldet per `notify.deliver` (Push und Telegram): Seite wird bestellbar, neuer Shop unter `shops`,
+  letzten Lauf). Ein „Benachrichtige mich“-Formular (`NOTICE_WORDS`, ganze Sätze) schlägt die schema.org-Daten, weil
+  Comicplanet, KTCards und Card-Corner dort immer „bestellbar“ zeigen (teils von ähnlichen Artikeln); Preis = erster
+  Preis der Seite. Meldet per `notify.deliver` (Push und Telegram): Seite wird bestellbar, neuer Shop unter `shops`,
   Release wechselt auf Vorbestellung, Tag des `preorder_start`. Erster Lauf = Ausgangsstand ohne Meldungen.
   Nie Cardmarket, eBay, Kleinanzeigen; robots.txt beachten, 2 s Pause, eigener User-Agent.
 - `scripts/notify_failure.sh` – Telegram-Nachricht, wenn ein Workflow fehlschlägt (nur beim Wechsel von OK auf Fehler;

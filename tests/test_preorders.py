@@ -34,7 +34,61 @@ class JudgeTest(unittest.TestCase):
         self.assertEqual(preorders.judge(page).status, "open")
 
 
+class NoticeTest(unittest.TestCase):
+    """Wording and page order as seen at the shops on 2026-12-15."""
+
+    COMICPLANET = "<p>Benachrichtige mich, sobald der Artikel lieferbar ist.</p><button>Benachrichtigen</button>"
+
+    def test_notify_form_beats_structured_data(self):
+        check = preorders.judge(ld("InStock", "119.99") + self.COMICPLANET)
+        self.assertEqual((check.status, check.how, check.price_eur), ("closed", "notice", 119.99))
+
+    def test_orderable_page_stays_open(self):
+        page = ld("InStock", "169.99") + "<p>Sofort verfügbar, Lieferzeit: 1-3 Werktage</p><button>In den Warenkorb</button>"
+        self.assertEqual(preorders.judge(page).status, "open")
+        # a help text about notifications is no "notify me" form
+        faq = ld("InStock") + "<p>Du kannst dich bei ausverkauften Displays benachrichtigen lassen.</p>"
+        self.assertEqual(preorders.judge(faq).status, "open")
+
+    def test_related_products_give_neither_status_nor_price(self):
+        related = ('<div><meta itemprop="price" content="17.00"><link itemprop="availability" '
+                   'href="https://schema.org/InStock"></div>')
+        main = '<meta itemprop="price" content="249.90">'
+        form = "<p>Verfügbar ab: 02.07.2027</p><label>Benachrichtigen,\n wenn verfügbar</label><button>Benachrichtigung anfordern</button>"
+        check = preorders.judge(main + form + related)
+        self.assertEqual((check.status, check.how, check.price_eur), ("closed", "notice", 249.9))
+        check = preorders.judge(main + '<button>In den Warenkorb</button>' + related)
+        self.assertEqual((check.status, check.price_eur), ("open", 249.9))
+
+    def test_price_of_related_json_ld_is_ignored(self):
+        self.assertEqual(preorders.judge(ld("PreOrder", "119.99") + ld("InStock", "5.99")).price_eur, 119.99)
+
+    def test_sale_start_text(self):
+        self.assertEqual(preorders.judge(ld("InStock") + "<span>Verkauf startet bald</span>").status, "closed")
+
+    def test_message_when_the_form_disappears(self):
+        url = "https://a.example/op19"
+        calendar = [{"name": "Booster Pack OP-19", "watch": [{"name": "Comicplanet", "url": url}]}]
+        # state of the old version: the page was wrongly kept as "open"
+        state = {"pages": {url: {"status": "open", "how": "structured data", "words": []}}, "shops": {}, "releases": {},
+                 "reminded": {}, "started": "2026-12-15T16:30:00+00:00"}
+        pages = [ld("InStock", "119.99") + self.COMICPLANET, ld("InStock", "119.99") + "<button>In den Warenkorb</button>"]
+        corrected = preorders.check(calendar, [], state, fetch=lambda u: preorders.judge(pages[0]), today="2026-12-16")
+        self.assertEqual((corrected.messages, state["pages"][url]["status"]), ([], "closed"))
+        opened = preorders.check(calendar, [], state, fetch=lambda u: preorders.judge(pages[1]), today="2026-12-16")
+        self.assertEqual(len(opened.messages), 1)
+        self.assertIn("Vorbestellung offen: Booster Pack OP-19", opened.messages[0])
+        self.assertIn("119,99 €", opened.messages[0])
+        again = preorders.check(calendar, [], state, fetch=lambda u: preorders.judge(pages[1]), today="2026-12-16")
+        self.assertEqual(again.messages, [])
+
+
 class ShopifyTest(unittest.TestCase):
+    def test_shop_answer_beats_notice(self):
+        page = preorders.judge(ld("InStock") + "<p>Benachrichtigen, wenn verfügbar</p>")
+        self.assertEqual(page.status, "closed")
+        self.assertEqual(preorders.judge_shopify({"available": True}, page).status, "open")
+
     def test_shop_answer_wins(self):
         page = preorders.judge("<p>Coming Soon</p><button>Sold out</button>")
         self.assertEqual(page.status, "closed")
