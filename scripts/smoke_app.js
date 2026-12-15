@@ -16,7 +16,7 @@ const base = (process.argv[2] || "http://localhost:8765").replace(/\/$/, "");
     await page.goto(base + "/index.html", { waitUntil: "load" });
     await page.waitForFunction(() => !document.querySelector("#v-now[aria-busy]"), null, { timeout: 20000 })
       .catch(() => problems.push(`${colorScheme}: Startseite lädt nicht fertig`));
-    const views = { "v-now": null, "v-must": "v-must", "v-nice": "v-nice", "v-market": "v-market", "v-search": "v-search" };
+    const views = { "v-now": null, "v-coll": "v-coll", "v-cal": "v-cal", "v-market": "v-market", "v-search": "v-search" };
     for (const [view, tab] of Object.entries(views)) {
       if (tab) await page.click(`nav button[data-view="${tab}"]`, { timeout: 5000 }).catch(() => {});
       await page.waitForTimeout(300);
@@ -29,13 +29,25 @@ const base = (process.argv[2] || "http://localhost:8765").replace(/\/$/, "");
     const step = async (name, fn) => {
       try { await fn(); } catch (e) { problems.push(`${colorScheme}: ${name} geht nicht (${e.message.split("\n")[0]})`); }
     };
-    for (const label of ["Turnier-Meta", "Releases", "Display-Markt", "Käufe", "Tipps", "Überblick"]) {
+    for (const label of ["Turnier-Meta", "Display-Markt", "Tipps", "Überblick"]) {
       await step(`Markt › ${label}`, async () => {
         await page.click('nav button[data-view="v-market"]', { timeout: 5000 });
         await page.locator("#v-market .filters button", { hasText: label }).click({ timeout: 5000 });
         await page.waitForTimeout(150);
       });
     }
+    for (const label of ["Nice-to-have", "Besitz", "Must-have"]) {
+      await step(`Sammlung › ${label}`, async () => {
+        await page.click('nav button[data-view="v-coll"]', { timeout: 5000 });
+        await page.locator("#v-coll .seg.big button", { hasText: label }).click({ timeout: 5000 });
+        await page.waitForTimeout(150);
+      });
+    }
+    await step("Sammlung › Bereich auf- und zuklappen", async () => {
+      await page.locator("#v-coll button.sec").first().click({ timeout: 5000 });
+      await page.waitForTimeout(150);
+      await page.locator("#v-coll button.sec").first().click({ timeout: 5000 });
+    });
     await step("Suche", async () => {
       await page.click('nav button[data-view="v-search"]', { timeout: 5000 });
       await page.fill("#q", "luffy", { timeout: 5000 });

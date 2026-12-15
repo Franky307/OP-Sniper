@@ -69,6 +69,13 @@ purchases.toml ──► outcomes.py (Alert-Ergebnisse, eigene Käufe)
   Schriften statt Google Fonts). `scripts/build_app.sh` und `app.yml` bauen sie nach jedem täglichen Lauf und Display-Lauf,
   `scripts/smoke_app.js` (Playwright) klickt sie hell und dunkel durch, erst dann geht sie auf GitHub Pages.
   Zeilen-Aufbau in `row()`: Kategorie mit Rang, Titel und Preis, `status` (Empfehlung, Kaufpreis), `meta` (ruhige Fakten).
+  Aufbau seit 0.18: Tabs Heute (`renderPlan`, Kauffenster ≤ 14 Tage) | Sammlung (`renderCollection`: Must-have,
+  Nice-to-have, Besitz; feste Bereiche `SECTIONS`, aufklappbar, Zustand in localStorage) | Kalender (`renderCalendar`)
+  | Markt (nur Analyse) | Suche (mit Schnäppchen-Suchen). `allItems()` gibt jedem Eintrag `section` und `place`
+  (`calendar`, solange `upcoming`, sonst `collection`): jedes Produkt hat genau einen Platz. Status nur als Farbe
+  (`ACTION_CLS`). Displays übernehmen alle Releases ihres Sets (`releasesFor`, gleiche Regel in
+  `priority.releases_for`). Logo: Steuerrad als Zielfernrohr mit Karte (`app/logo.svg`, `logo-mark.svg`, PNG-Icons),
+  bewusst ohne offizielle One-Piece-Logos, Jolly Roger oder Figuren.
   Warnung bei alten Daten (`staleNotices`). Nach Änderungen `APP_VERSION` und den Cache-Namen in `sw.js` erhöhen.
 - `match.py` – TCGplayer ↔ Cardmarket: Karten über den Code („Name (Code)“), Version nach Preisnähe mit Angabe der
   Sicherheit; Produkte über normalisierte Wortmengen. **Seit 0.18 keine Cardmarket-Preise für Einzelkarten in
@@ -214,6 +221,9 @@ python -m unittest discover -s tests
 - [x] Phase 18 (0.15): Priorisierung „Jetzt kaufen“ / „Unter Beobachtung“ mit Begründung, neue Must-have-Regeln für
       Turnierkarten nach Turniergröße, besondere Promo-Karten, Knopf „Gekauft“, Monatsbudget.
 - [x] Phase 19 (0.16): Push-Nachrichten direkt in der App (Web Push) statt Telegram, auch für fehlgeschlagene Läufe.
+- [x] Phase 20 (0.18): nur englische Preise für Einzelkarten (TCGplayer), Vorbestellungs-Wächter mit Push
+      (`preorders.py`, `preorders.yml`, `[[entry.watch]]`), App-Aufbau Heute | Sammlung | Kalender | Markt | Suche,
+      neues Logo.
 - [x] Phase 5 (Teil 2, 0.17): `market.rules_check` macht aus `evaluate` Vorschläge mit Einstellung und Beleg (ab 20
       Fällen je Gruppe, nichts ändert sich von selbst; App: Markt › Überblick); eigener Cardmarket-Verlauf
       (`cm_history`, `market.cm_stats`) liefert ab 30 Tagen den echten 90-Tage-Tiefstwert.

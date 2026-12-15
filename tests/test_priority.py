@@ -146,6 +146,20 @@ class DecisionTests(unittest.TestCase):
         self.assertEqual(dec["dEB-06 East Blue"]["buy_from"], "2027-02-19")  # 3 weeks after release
         self.assertNotIn("rExtra Booster -EAST BLUE- [EB-06]", dec)  # shown with the display
 
+    def test_display_takes_the_release_with_code_and_shops(self):
+        d = daily(display_plans=[{"name": "EB-06 East Blue", "code": "EB06", "set_name": "East Blue",
+                                  "release": "2027-01-29", "analysis": {}}])
+        releases = [{"name": "Extra Booster: East Blue Pack", "kind": "Booster", "status": "preorder", "lowest_eur": 27.9},
+                    {"name": "Extra Booster -EAST BLUE- [EB-06]", "kind": "Booster", "status": "preorder",
+                     "lowest_eur": 132.0, "shops": [{"name": "Laden", "url": "https://x", "price_eur": 132.0}]}]
+        result = run(d, {"displays": []}, releases)
+        dec = result["decisions"]
+        self.assertEqual(result["now"], ["dEB-06 East Blue"])  # real pre-order at a shop
+        self.assertEqual(dec["dEB-06 East Blue"]["price"], 132.0)
+        self.assertFalse(any(k.startswith("r") for k in dec))  # neither the pack nor the calendar entry twice
+        found = priority.releases_for("EB06", "East Blue", "EB-06 East Blue", releases)
+        self.assertEqual(found[0]["name"], "Extra Booster -EAST BLUE- [EB-06]")
+
     def test_urgency_raises_priority(self):
         early = card(1, timing={"when": "Jetzt bis 16.12.2026", "date": "2026-12-16"})
         late = card(2, timing={"when": "Jetzt bis 30.01.2027", "date": "2027-01-30"})

@@ -120,20 +120,26 @@ def _promo_items(daily: dict) -> list[dict]:
     return out
 
 
-def release_for(code: str | None, set_name: str | None, title: str, releases: list[dict]) -> dict | None:
-    """The release entry of a display (same rule as the app: code in the name, else the set name with box/display)."""
+def releases_for(code: str | None, set_name: str | None, title: str, releases: list[dict]) -> list[dict]:
+    """All release entries of a display's set (calendar, TCGplayer box and packs, Cardmarket), best first: matched by
+    code, then with shops to order from. Same rule as the app (`releasesFor`)."""
     key = _compact(code)
+    found = []
     for r in releases:
         if r.get("kind") == "Event":
             continue
         name = _compact(r.get("name"))
-        if key and key in name:
-            return r
-        if not key and name == _compact(title):
-            return r
-        if set_name and _compact(set_name) in name and re.search(r"BOX|DISPLAY|BOOSTER", name):
-            return r
-    return None
+        by_code = bool(key and key in name)
+        by_set = bool(set_name and _compact(set_name) in name and re.search(r"BOX|DISPLAY|BOOSTER|PACK", name))
+        if by_code or by_set or (not key and name == _compact(title)):
+            found.append((-(2 * by_code + bool(r.get("shops"))), len(found), r))
+    return [r for *_, r in sorted(found, key=lambda x: x[:2])]
+
+
+def release_for(code: str | None, set_name: str | None, title: str, releases: list[dict]) -> dict | None:
+    """The best release entry of a display (see `releases_for`)."""
+    found = releases_for(code, set_name, title, releases)
+    return found[0] if found else None
 
 
 def _real_preorder(r: dict | None, today: str) -> bool:
@@ -151,14 +157,15 @@ def _display_items(daily: dict, displays: dict, releases: list[dict], today: str
     out = []
     for p in plans:
         o, a = over.get(p["name"], {}), p.get("analysis") or {}
-        rel = release_for(p.get("code"), p.get("set_name"), p["name"], releases)
-        if rel:
-            used.add(rel["name"])
+        matches = releases_for(p.get("code"), p.get("set_name"), p["name"], releases)
+        rel = matches[0] if matches else None
+        used.update(r["name"] for r in matches)
         target = o.get("target_eur") or p.get("max_price_eur")
         limit = o.get("limit_eur")
         cm_total = o["cm_low_eur"] + ship if o.get("cm_low_eur") else None
         ebay = o.get("ebay_cheapest_eur")
-        offers = [x for x in (cm_total, ebay) if x]
+        shop = rel.get("lowest_eur") if rel and rel.get("status") == "preorder" else None
+        offers = [x for x in (cm_total, ebay, shop) if x]
         best = min(offers) if offers else None
         release = _iso(p.get("release"))
         if rel and rel.get("status") == "preorder" and _real_preorder(rel, today):

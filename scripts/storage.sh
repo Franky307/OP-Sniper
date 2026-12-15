@@ -9,6 +9,19 @@ set -euo pipefail
 TAG="${RELEASE_TAG:-data}"
 mkdir -p data models reports
 
+# GitHub answers uploads now and then with HTTP 500: try up to three times before the run fails.
+upload() {
+  local attempt
+  for attempt in 1 2 3; do
+    if gh release upload "$TAG" "$@" --clobber; then
+      return 0
+    fi
+    echo "Hochladen fehlgeschlagen (Versuch $attempt von 3), neuer Versuch in $((attempt * 15)) Sekunden."
+    sleep $((attempt * 15))
+  done
+  return 1
+}
+
 case "${1:-}" in
   restore)
     if gh release view "$TAG" > /dev/null 2>&1; then
@@ -38,7 +51,7 @@ case "${1:-}" in
     for f in models/model.pkl models/model.json reports/app-daily.json reports/app-cards.json; do
       if [ -f "$f" ]; then files+=("$f"); fi
     done
-    gh release upload "$TAG" "${files[@]}" --clobber
+    upload "${files[@]}"
     if [ -f reports/latest.md ]; then
       gh release edit "$TAG" --notes-file reports/latest.md
     fi
@@ -60,7 +73,7 @@ case "${1:-}" in
     fi
     files=(/tmp/displays.sqlite.gz)
     if [ -f data/app-displays.json ]; then files+=(data/app-displays.json); fi
-    gh release upload "$TAG" "${files[@]}" --clobber
+    upload "${files[@]}"
     ;;
   restore-preorders)
     mkdir -p data
@@ -77,7 +90,7 @@ case "${1:-}" in
     if ! gh release view "$TAG" > /dev/null 2>&1; then
       gh release create "$TAG" --title "Sniper-Daten" --notes "Wird automatisch aktualisiert." --latest=false
     fi
-    gh release upload "$TAG" data/preorders-state.json --clobber
+    upload data/preorders-state.json
     ;;
   *)
     echo "Aufruf: scripts/storage.sh restore|save|restore-displays|save-displays|restore-preorders|save-preorders" >&2

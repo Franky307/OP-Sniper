@@ -9,7 +9,8 @@
 <meta name="apple-mobile-web-app-title" content="OP Sniper">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="fonts/alfa-slab-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/barlow-semi-condensed-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -42,7 +43,8 @@ button, input { font: inherit; color: inherit; }
 header { position: sticky; top: 0; z-index: 5; background: var(--navy); color: var(--navy-ink);
          padding: calc(10px + env(safe-area-inset-top)) 18px 10px; border-bottom: 4px solid var(--straw); }
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 760px; margin: 0 auto; }
-.brand { font-family: var(--slab); font-size: 23px; letter-spacing: .5px; white-space: nowrap; flex: 1; }
+.brand { font-family: var(--slab); font-size: 23px; letter-spacing: .5px; white-space: nowrap; flex: 1; display: flex; align-items: center; gap: 9px; }
+.brand .mark { width: 34px; height: 34px; flex: none; }
 .fresh { font-size: 14px; opacity: .85; text-align: right; }
 .refresh { background: none; border: 1px solid rgba(255,255,255,.35); border-radius: 999px; padding: 4px 12px;
            color: var(--navy-ink); cursor: pointer; font-size: 14px; }
@@ -217,6 +219,20 @@ nav button[aria-current="page"] .pill { background: var(--straw-soft); color: va
 .buyform .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .form label { display: block; font-weight: 600; font-size: 14px; color: var(--muted); }
 
+/* Sammlung: one toggle, fixed sections that fold */
+.seg.big { display: flex; width: 100%; margin: 4px 0 10px; border-radius: 14px; }
+.seg.big button { flex: 1; padding: 9px 4px; font-size: 15.5px; display: inline-flex; justify-content: center; align-items: baseline; gap: 5px; white-space: nowrap; }
+.seg.big .n { font-size: 13px; font-weight: 700; opacity: .7; }
+.secbox { margin-bottom: 4px; }
+button.sec { width: 100%; text-align: left; background: none; border: 0; padding: 6px 2px; margin: 14px 0 8px; cursor: pointer;
+             grid-template-columns: 40px 1fr auto 18px; border-radius: 12px; }
+button.sec:active { background: var(--paper); }
+.group p.hot { color: var(--kelp-ink); font-weight: 700; }
+.chev { width: 10px; height: 10px; border-right: 2.5px solid var(--muted); border-bottom: 2.5px solid var(--muted);
+        transform: rotate(45deg); margin: 0 4px 4px; justify-self: center; }
+button.sec.open .chev { transform: rotate(225deg); margin-top: 6px; }
+@media (prefers-reduced-motion: no-preference) { .chev { transition: transform .15s ease-out; } }
+
 /* loading placeholders */
 .skel { display: grid; grid-template-columns: 52px 1fr; gap: 12px; padding: 14px; border-top: 1px solid var(--line); }
 .skel:first-child { border-top: 0; }
@@ -234,7 +250,7 @@ nav button[aria-current="page"] .pill { background: var(--straw-soft); color: va
 <body>
 <header>
   <div class="bar">
-    <div class="brand">OP Sniper</div>
+    <div class="brand"><img class="mark" src="logo-mark.svg" alt="" width="34" height="34">OP Sniper</div>
     <div class="fresh" id="fresh">Lade Daten …</div>
     <button class="gear" id="refresh" type="button" aria-label="Neu laden">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>
@@ -246,7 +262,7 @@ nav button[aria-current="page"] .pill { background: var(--straw-soft); color: va
 </header>
 
 <main>
-  <section class="view on" id="v-now" aria-label="Jetzt" aria-busy="true">
+  <section class="view on" id="v-now" aria-label="Heute" aria-busy="true">
     <div class="list" aria-hidden="true">
       <div class="skel"><i class="b"></i><div><i class="l1"></i><i class="l2"></i><i class="l3"></i></div></div>
       <div class="skel"><i class="b"></i><div><i class="l1"></i><i class="l2"></i><i class="l3"></i></div></div>
@@ -254,8 +270,8 @@ nav button[aria-current="page"] .pill { background: var(--straw-soft); color: va
       <div class="skel"><i class="b"></i><div><i class="l1"></i><i class="l2"></i><i class="l3"></i></div></div>
     </div>
   </section>
-  <section class="view" id="v-must" aria-label="Must-have"></section>
-  <section class="view" id="v-nice" aria-label="Nice-to-have"></section>
+  <section class="view" id="v-coll" aria-label="Sammlung"></section>
+  <section class="view" id="v-cal" aria-label="Kalender"></section>
   <section class="view" id="v-search" aria-label="Suche">
     <div class="searchbox">
       <input id="q" type="search" placeholder="Name oder Code, z. B. Shanks Manga oder OP05-119" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Karte suchen">
@@ -271,13 +287,13 @@ nav button[aria-current="page"] .pill { background: var(--straw-soft); color: va
   <div class="tabs">
     <button type="button" data-view="v-now" aria-current="page">
       <span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span class="badge" id="badge-now" hidden></span></span>
-      <span>Jetzt</span></button>
-    <button type="button" data-view="v-must">
-      <span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg></span>
-      <span>Must-have</span></button>
-    <button type="button" data-view="v-nice">
-      <span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span>
-      <span>Nice-to-have</span></button>
+      <span>Heute</span></button>
+    <button type="button" data-view="v-coll">
+      <span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="6" width="11" height="15" rx="2"/><path d="M8 3h10a2 2 0 0 1 2 2v13"/></svg></span>
+      <span>Sammlung</span></button>
+    <button type="button" data-view="v-cal">
+      <span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span class="badge" id="badge-cal" hidden></span></span>
+      <span>Kalender</span></button>
     <button type="button" data-view="v-market">
       <span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 20h18M5 16l4-5 4 3 6-8"/><path d="M15 6h4v4"/></svg></span>
       <span>Markt</span></button>
@@ -289,12 +305,13 @@ nav button[aria-current="page"] .pill { background: var(--straw-soft); color: va
 
 <script>
 "use strict";
-var WISH_KEY = "opsniper.wish.v1", TOKEN_KEY = "opsniper.github.token";
+var WISH_KEY = "opsniper.wish.v1", TOKEN_KEY = "opsniper.github.token", OPEN_KEY = "opsniper.open.v1";
 var PAGE = 60;
-var APP_VERSION = "0.17";
+var APP_VERSION = "0.18";
 var state = { daily: null, displays: null, releases: null, cards: null, cardsLoading: false, cardsFailed: false,
-              wishFile: null, errors: [], mustFilter: "all", niceFilter: "all", marketTab: "overview",
-              shown: { must: PAGE, nice: PAGE }, query: "", sync: { status: "local", text: "" } };
+              wishFile: null, errors: [], coll: "must", open: {}, items: null, marketTab: "overview",
+              shown: {}, query: "", sync: { status: "local", text: "" } };
+state.open = readOpen();
 var wish = loadWish();
 var euro = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 var euro2 = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR", minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -348,6 +365,10 @@ function copyButton(text) {
 
 /* Line icons (24px grid, stroke) for section heads and picture placeholders. */
 var ICONS = {
+  trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4"/>',
+  gem: '<path d="M7 4h10l4 5-9 11L3 9z"/><path d="M3 9h18M9.5 4L8 9l4 11 4-11-1.5-5"/>',
+  crown: '<path d="M4 8l4 4 4-7 4 7 4-4-2 11H6z"/><path d="M6 19h12"/>',
+  gift: '<rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M3 9h18M12 9v11M12 9c-2-4-6-4-6-1.5S10 9 12 9zM12 9c2-4 6-4 6-1.5S14 9 12 9z"/>',
   target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
   star: '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',
   heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
@@ -706,7 +727,7 @@ function sellItems() {
 }
 function itemIndex() {
   var out = {};
-  listItems("must").concat(listItems("nice"), sellItems()).forEach(function (it) { if (!out[it.key]) out[it.key] = it; });
+  allItems().concat(sellItems()).forEach(function (it) { if (!out[it.key]) out[it.key] = it; });
   return out;
 }
 function bucketOf(d, today) {
@@ -752,7 +773,8 @@ function loadCards() {
 /* ---------- building the must-have and nice-to-have lists ---------- */
 
 var CARD_LABEL = { prize: "Turnierkarte", chase: "Chase-Karte unter Marktpreis", watch: "Watchlist", own: "Deine Auswahl", art: "Besonderes Artwork", special: "Besondere Promo-Karte" };
-var ACTION_CLS = { buy: "buy", offer: "straw", preorder: "straw", wait_fall: "wait", wait_spike: "wait", check: "red", skip: "skip", watch: "", upcoming: "navy", sell: "red" };
+/* Status only as colour: green buy, yellow nearly there or pre-order, grey watch or wait, red check or sell. */
+var ACTION_CLS = { buy: "buy", offer: "straw", preorder: "straw", wait_fall: "wait", wait_spike: "wait", check: "red", skip: "red", watch: "wait", upcoming: "wait", sell: "red" };
 var GERMAN_NAMES = [[/luffy/gi, "Ruffy"], [/\bzoro\b/gi, "Zorro"], [/usopp/gi, "Lysop"], [/\bkoby\b/gi, "Corby"], [/jinbe\b/gi, "Jinbei"]];
 
 function allPlans() { var p = (state.daily && state.daily.plans) || {}; return (p.must || []).concat(p.nice || []); }
@@ -872,7 +894,7 @@ function cardItem(pl, tier) {
   var group = pl.kind === "prize" ? (pl.current ? "prize" : "oldprize") : (pl.kind === "watch" ? "own" : pl.kind);
   var links = Object.assign({}, pl.links || {});
   links["Kleinanzeigen"] = kleinanzeigenUrl(pl.tcg_name || pl.title);
-  return { key: "c" + pl.product_id, group: group, score: pl.score, label: label, title: pl.title,
+  return { key: "c" + pl.product_id, group: group, score: pl.score, label: label, code: pl.code || null, title: pl.title,
            img: pl.image || (pl.product_id ? cardImage(pl.product_id) : null), price: pl.price_now_eur, buy: pl.target_eur,
            action: a.action || pl.status, actionLabel: a.action_label || pl.status_label, analysis: a,
            when: t.when, why: t.why, stars: pl.stars, facts: analysisFacts(a, facts),
@@ -899,18 +921,19 @@ function pendingItem(id, w, tier) {
            copy: code || null, productId: Number(id), meta: { name: w.name, number: w.number }, tier: tier, kind: "own" };
 }
 
-function releaseFor(code, setName, title) {
+/* All releases of a display's set (calendar entry, TCGplayer box and packs, Cardmarket listing); the best one first:
+   matched by code, then with shops to order from. */
+function releasesFor(code, setName, title) {
   var rel = (state.releases && state.releases.releases) || [];
-  var key = compact(code);
-  for (var i = 0; i < rel.length; i++) {
-    var r = rel[i];
-    if (r.kind === "Event") continue;
-    var name = compact(r.name);
-    if (key && name.indexOf(key) >= 0) return r;
-    if (!key && name === compact(title)) return r;
-    if (setName && name.indexOf(compact(setName)) >= 0 && /BOX|DISPLAY|BOOSTER/.test(name)) return r;
-  }
-  return null;
+  var key = compact(code), out = [];
+  rel.forEach(function (r) {
+    if (r.kind === "Event") return;
+    var name = compact(r.name), byCode = key && name.indexOf(key) >= 0;
+    var bySet = setName && name.indexOf(compact(setName)) >= 0 && /BOX|DISPLAY|BOOSTER|PACK/.test(name);
+    if (byCode || bySet || (!key && name === compact(title))) out.push({ r: r, rank: (byCode ? 2 : 0) + ((r.shops || []).length ? 1 : 0) });
+  });
+  out.sort(function (a, b) { return b.rank - a.rank; });
+  return out.map(function (x) { return x.r; });
 }
 
 function displayItems(used) {
@@ -922,12 +945,12 @@ function displayItems(used) {
   var today = todayIso();
   return plans.map(function (p) {
     var o = over[p.name] || {}, a = p.analysis || {};
-    var rel = releaseFor(p.code, p.set_name, p.name);
-    if (rel) used[rel.name] = true;
+    var matches = releasesFor(p.code, p.set_name, p.name), rel = matches[0] || null;
+    matches.forEach(function (r) { used[r.name] = true; });
     var target = o.target_eur || p.max_price_eur || null;
     var limit = o.limit_eur || null;
     var cmTotal = o.cm_low_eur ? o.cm_low_eur + ship : null;
-    var offers = [cmTotal, o.ebay_cheapest_eur].filter(function (x) { return x; });
+    var offers = [cmTotal, o.ebay_cheapest_eur, rel && rel.status === "preorder" ? rel.lowest_eur : null].filter(function (x) { return x; });
     var best = offers.length ? Math.min.apply(null, offers) : null;
     var cmBuy = cmTotal && target && cmTotal <= target;
     var ebayBuy = o.ebay_cheapest_eur && limit && o.ebay_cheapest_eur <= limit;
@@ -943,6 +966,7 @@ function displayItems(used) {
     var labels = { preorder: "Vorbestellen", buy: "Jetzt kaufen", upcoming: "Erscheint " + dayText(p.release), offer: "Fast am Ziel", wait_fall: "Abwarten: fällt noch", watch: "Beobachten" };
     var t = Object.assign({}, p.timing || {});
     if (action === "wait_fall") t.when = "Abwarten";
+    if (action === "preorder") { t.when = "Jetzt vorbestellen"; t.why = (rel && rel.strategy) || "Zum Ladenpreis vorbestellen, nie über UVP."; }
     if (action === "offer") t.when = "Preisvorschlag";
     var facts = [["Günstigstes mit Versand", money(best)], ["Kaufpreis mit Versand", money(target)], ["Cardmarket ab", money(o.cm_low_eur)],
                  ["Cardmarket-Trend", money(o.cm_trend_eur)], ["eBay günstigst", money(o.ebay_cheapest_eur)], ["eBay-Kaufgrenze", money(limit)]];
@@ -956,7 +980,8 @@ function displayItems(used) {
     if (rel) Object.keys(rel.links || {}).forEach(function (k) { if (!links[k]) links[k] = rel.links[k]; });
     if (p.tcg_url) links["TCGplayer"] = p.tcg_url;
     links["Kleinanzeigen"] = kleinanzeigenUrl((p.set_name || p.name) + " display englisch");
-    return { key: "d" + p.name, group: "display", score: score, label: "Display" + (p.code ? ", " + p.code : ""), title: p.name,
+    return { key: "d" + p.name, group: "display", score: score, label: "Display", code: p.code || null, title: p.name,
+             upcoming: !!(upcoming || action === "preorder"), release: p.release || (rel && rel.release) || null,
              img: p.image || (rel && rel.image), imgKind: "product", price: best, buy: target, action: action, actionLabel: labels[action],
              analysis: a, when: t.when, why: t.why, facts: analysisFacts(a, facts),
              lines: [p.note, o.cm_name ? "Cardmarket: " + o.cm_name : "Noch nicht auf Cardmarket gelistet",
@@ -976,6 +1001,7 @@ function promoItems() {
     if (x.tcg_market_eur) facts.push(["TCGplayer (USA)", money(x.tcg_market_eur)]);
     var premium = x.tier === "must";
     return { key: "p" + x.name, group: premium ? "premium" : "promo", score: x.score, label: premium ? "Premium und Jubiläum" : "Promo und Sealed",
+             upcoming: !!x.upcoming, release: x.released || null,
              title: x.name, img: x.image, imgKind: "product", price: x.low_eur, buy: x.target_eur,
              action: a.action || x.status, actionLabel: a.action_label || x.status, analysis: a,
              when: t.when, why: t.why, facts: analysisFacts(a, facts),
@@ -1004,7 +1030,8 @@ function releaseItems(used) {
     (r.shops || []).forEach(function (sh) { links[sh.name + (sh.price_eur ? " " + money(sh.price_eur) : "")] = sh.url; });
     Object.keys(r.links || {}).forEach(function (k) { links[k] = r.links[k]; });
     var action = r.status === "preorder" ? "preorder" : (r.status === "listed" ? "watch" : "upcoming");
-    return { key: "r" + r.name, group: "new", score: r.score, label: "Neu: " + (r.kind || "Produkt"), title: r.name, img: r.image, imgKind: "product",
+    return { key: "r" + r.name, group: "new", score: r.score, label: r.kind || "Produkt", title: r.name, img: r.image, imgKind: "product",
+             upcoming: r.status !== "listed", release: dated ? r.release : null,
              price: r.lowest_eur, buy: null, buyText: r.price ? "Ziel: UVP " + r.price : "Ziel: UVP",
              action: action, actionLabel: r.status_label, when: t.when, why: t.why,
              facts: facts, lines: [r.contents, r.strategy, r.note, r.source ? "Quelle: " + r.source : ""].filter(Boolean),
@@ -1029,9 +1056,6 @@ function cardLists() {
   return out;
 }
 
-var MUST_GROUPS = [["all", "Alle"], ["prize", "Turnierkarten"], ["premium", "Premium und Jubiläum"], ["display", "Displays"], ["new", "Neu"], ["own", "Deine Auswahl"]];
-var NICE_GROUPS = [["all", "Alle"], ["oldprize", "Ältere Turnierkarten"], ["chase", "Chase unter Marktpreis"], ["art", "Artworks"], ["promo", "Promo und Sealed"], ["new", "Neu"], ["own", "Deine Auswahl"]];
-
 function itemRow(it, rank, listName, mode) {
   var a = it.analysis || {}, d = decision(it.key), owned = ownedInfo(it.key, it.productId);
   var gap = it.price && it.buy ? it.price - it.buy : null;
@@ -1039,7 +1063,8 @@ function itemRow(it, rank, listName, mode) {
   if (!it.noBuy) actions.appendChild(buyControl(it));
   var trend = trendText(a);
   var whenText = d && d.state !== "now" ? d.when : it.when;
-  var label = mode ? ((it.tier === "nice" ? "Nice-to-have" : "Must-have") + " · " + it.label) : it.label;
+  var typeLine = it.label + (it.code && String(it.label).indexOf(it.code) < 0 ? ", " + it.code : "");
+  var label = mode ? (it.tier === "nice" ? "Nice-to-have" : "Must-have") + " · " + typeLine : typeLine;
   var rec = h("div", { class: "rec" },
     h("div", { class: "rec-head" }, h("b", { text: it.actionLabel || "Beobachten" }), it.buy ? h("span", { text: " bis " + money(it.buy) }) : null),
     it.why ? h("p", null, h("b", { text: "Wann: " }), it.why) : null,
@@ -1052,63 +1077,202 @@ function itemRow(it, rank, listName, mode) {
     status: [owned ? chip("Gekauft", "kelp") : chip(it.actionLabel || "Beobachten", ACTION_CLS[it.action] || ""),
           it.stars ? h("span", { class: "stars", "aria-label": it.stars + " Sterne", text: "★".repeat(it.stars) }) : null,
           it.buy ? h("span", { class: "goal", text: "Kaufpreis " + money(it.buy) }) : (it.buyText ? h("span", { class: "target", text: it.buyText }) : null),
-          !owned && whenText && it.action !== "buy" && whenText !== "Jetzt" && whenText !== "Jetzt kaufen" ? h("span", { class: "when", "aria-label": "Wann kaufen: " + whenText, text: whenText }) : null],
+          !owned && whenText && it.action !== "buy" && !/^Jetzt( kaufen| vorbestellen)?$/.test(whenText) ? h("span", { class: "when", "aria-label": "Wann kaufen: " + whenText, text: whenText }) : null],
     meta: [gap !== null && it.action !== "check" ? h("span", { class: gap <= 0 ? "up" : "down", text: Math.abs(gap) < 0.5 ? "am Kaufpreis" : gap < 0 ? money(-gap) + " unter Kaufpreis" : money(gap) + " über Kaufpreis" }) : null,
           a.potential_label ? h("span", { class: "pot pot-" + a.potential_label, text: "Potenzial " + a.potential_label }) : null,
           trend ? h("span", { class: "trend", text: trend }) : null,
-          d ? h("span", { class: "prio-tag", text: "Priorität " + d.priority }) : null,
-          d && d.note && mode ? h("span", { class: "note-tag", text: d.note }) : null],
+          d && mode && mode !== "cal" ? h("span", { class: "prio-tag", text: "Priorität " + d.priority }) : null,
+          d && d.note && mode && mode !== "cal" ? h("span", { class: "note-tag", text: d.note }) : null],
     top: [rec, sparkline(a.chart, it.buy, it.title)], facts: it.facts, lines: it.lines, links: it.links, copy: it.copy, actions: actions });
 }
 
-function listItems(listName) {
+/* ---------- Sammlung: every item has exactly one place ---------- */
+
+/* Fixed sections, the same order in Must-have and Nice-to-have. */
+var SECTIONS = [
+  ["prize", "Turnierkarten", "trophy", "Preiskarten von Turnieren, aktuelle zuerst"],
+  ["chase", "Chase und Artworks", "gem", "Gesuchte Karten aus Sets, besondere Artworks"],
+  ["display", "Displays", "box", "Englische Booster-Displays, Preis mit Versand"],
+  ["premium", "Premium und Jubiläum", "crown", "Premium Collections und Anniversary-Sets"],
+  ["promo", "Promos", "gift", "Promo-Sets, Promo-Karten und weitere Produkte"],
+  ["own", "Deine Karten", "star", "Karten, die du selbst einsortiert hast"]
+];
+var BUYING_ACTIONS = { buy: true, preorder: true };
+
+function sectionOf(it) {
+  var g = it.group;
+  if (g === "prize" || g === "oldprize") return "prize";
+  if (g === "chase" || g === "art") return "chase";
+  if (g === "display" || g === "premium" || g === "promo" || g === "own") return g;
+  if (g === "special") return "promo";
+  var n = String(it.title || "").toLowerCase();  // releases already on sale
+  if (/booster box|display/.test(n)) return "display";
+  if (/premium|anniversary|jubil/.test(n)) return "premium";
+  return "promo";
+}
+
+/* Everything the app knows, each with its section and its place: Kalender until it is out, then Sammlung. */
+function allItems() {
+  if (state.items) return state.items;
   var cards = cardLists(), used = {};
   var displays = displayItems(used), promos = promoItems(), releases = releaseItems(used);
-  var items = cards[listName].slice();
-  if (listName === "must") items = items.concat(displays);
-  items = items.concat(promos.filter(function (p) { return p.tier === listName; }), releases.filter(function (r) { return r.tier === listName; }));
-  var rank = function (it) {
-    var d = decision(it.key);
-    return (d ? d.priority : it.score) - (ownedInfo(it.key, it.productId) ? 200 : 0);
-  };
+  var items = cards.must.concat(cards.nice, displays, promos, releases);
+  items.forEach(function (it) {
+    it.section = sectionOf(it);
+    it.place = it.upcoming ? "calendar" : "collection";
+  });
+  var rank = function (it) { var d = decision(it.key); return (d ? d.priority : it.score) - (ownedInfo(it.key, it.productId) ? 200 : 0); };
   items.sort(function (a, b) { return (rank(b) - rank(a)) || ((b.price || 0) - (a.price || 0)); });
+  state.items = items;
   return items;
 }
-
-function renderList(view, listName) {
-  var v = document.getElementById(view); v.textContent = "";
-  var items = listItems(listName);
-  var groups = listName === "must" ? MUST_GROUPS : NICE_GROUPS;
-  var filter = listName === "must" ? state.mustFilter : state.niceFilter;
-  var inGroup = function (it, g) { return g === "all" || it.group === g || (g === "own" && it.productId && !!choiceOf(it.productId)); };
-  var counts = {};
-  groups.forEach(function (g) { counts[g[0]] = items.filter(function (it) { return inGroup(it, g[0]); }).length; });
-  var shown = items.filter(function (it) { return inGroup(it, filter); });
-  var buys = shown.filter(function (it) { return it.action === "buy" || it.action === "preorder"; }).length;
-  var offers = shown.filter(function (it) { return it.action === "offer"; }).length;
-  if (listName === "must") v.appendChild(groupHead("star", "Must-have", "Pflichtkäufe: aktuelle Turnierkarten, Premium- und Jubiläums-Sets, Displays. Wichtigstes zuerst.", items.length));
-  else v.appendChild(groupHead("heart", "Nice-to-have", "Ältere Turnierkarten, Chase-Karten, Artworks und weitere Produkte", items.length));
-  v.appendChild(filterBar(groups.map(function (g) { return [g[0], g[1], counts[g[0]] || 0]; }), filter, function (pick) {
-    if (listName === "must") state.mustFilter = pick; else state.niceFilter = pick;
-    state.shown[listName] = PAGE;
-    renderList(view, listName);
-  }));
-  v.appendChild(h("p", { class: "tally" }, h("b", { text: buys + " jetzt kaufen" }), ", " + offers + " fast am Ziel, " + (shown.length - buys - offers) + " beobachten. Antippen für Empfehlung, Preisverlauf und Links."));
-  if (!shown.length) {
-    v.appendChild(empty(filter === "own" ? "Noch nichts ausgewählt. In der Suche Karten finden und hierher schieben." : "Noch nichts in dieser Gruppe."));
-    return;
-  }
-  var limit = state.shown[listName];
-  v.appendChild(list(shown.slice(0, limit).map(function (it, i) { return itemRow(it, i + 1, listName); })));
-  if (shown.length > limit) {
-    var btn = h("button", { class: "morebtn", type: "button", text: "Weitere " + Math.min(PAGE, shown.length - limit) + " von " + (shown.length - limit) + " zeigen" });
-    btn.addEventListener("click", function () { state.shown[listName] += PAGE; renderList(view, listName); });
-    v.appendChild(btn);
-  }
-  v.appendChild(h("p", { class: "plain", text: "Kaufpreis aus der Marktanalyse: zwischen 10 % unter dem Marktpreis und der Unterstützung der letzten 90 Tage, bei steigenden Karten mit Potenzial bis 5 % unter Marktpreis. Alle Preise und Kaufpreise von Einzelkarten sind englische Preise (TCGplayer, in Euro umgerechnet). Cardmarket mischt bei Einzelkarten alle Sprachen in einen Preis; auf Cardmarket deshalb nach Sprache Englisch filtern. Kartennamen sind die Cardmarket-Namen." }));
+function collectionItems(tier) {
+  return allItems().filter(function (it) { return it.place === "collection" && it.tier === tier; });
 }
 
-function renderLists() { renderList("v-must", "must"); renderList("v-nice", "nice"); }
+function readOpen() { try { return JSON.parse(localStorage.getItem(OPEN_KEY) || "{}") || {}; } catch (e) { return {}; } }
+function saveOpen() { try { localStorage.setItem(OPEN_KEY, JSON.stringify(state.open)); } catch (e) { /* private mode */ } }
+
+function summaryOf(items) {
+  var buy = items.filter(function (it) { return BUYING_ACTIONS[it.action] && !ownedInfo(it.key, it.productId); }).length;
+  var near = items.filter(function (it) { return it.action === "offer"; }).length;
+  var parts = [];
+  if (buy) parts.push(buy + " kaufen");
+  if (near) parts.push(near + " fast am Ziel");
+  return { buy: buy, text: parts.length ? parts.join(", ") + " von " + items.length : "alle " + items.length + " beobachten" };
+}
+
+function sectionHead(sec, items, open, onToggle) {
+  var sum = summaryOf(items);
+  var b = h("button", { type: "button", class: "group sec" + (open ? " open" : ""), "aria-expanded": open ? "true" : "false" },
+    h("div", { class: "ico-badge" + (sum.buy ? "" : " calm"), "aria-hidden": "true" }, icon(sec[2])),
+    h("div", null, h("h2", { text: sec[1] }), h("p", { class: sum.buy ? "hot" : "", text: sum.text })),
+    h("div", { class: "count", text: String(items.length) }),
+    h("span", { class: "chev", "aria-hidden": "true" }));
+  b.addEventListener("click", onToggle);
+  return b;
+}
+
+function segControl(options, current, onPick, label) {
+  var seg = h("div", { class: "seg big", role: "group", "aria-label": label });
+  options.forEach(function (o) {
+    var b = h("button", { type: "button", "aria-pressed": current === o[0] ? "true" : "false" },
+      o[1], o[2] !== undefined ? h("span", { class: "n", text: String(o[2]) }) : null);
+    b.addEventListener("click", function () { onPick(o[0]); });
+    seg.appendChild(b);
+  });
+  return seg;
+}
+
+function ownedList() {
+  var d = state.daily || {}, evaluated = d.purchases || [], known = {};
+  evaluated.forEach(function (p) { if (p.id) known[p.id] = true; });
+  var pending = buyRecords().filter(function (p) { return !known[p.id]; }).map(function (p) {
+    return { id: p.id, name: p.name, paid_eur: (p.price_eur || 0) * (p.quantity || 1), value_eur: null, bought_on: p.date, note: p.note, pending: true };
+  });
+  var removed = buys.ops.del || {};
+  return pending.concat(evaluated.filter(function (p) { return !removed[p.id]; }))
+    .sort(function (x, y) { return (y.sell_signal ? 1 : 0) - (x.sell_signal ? 1 : 0) || String(y.bought_on).localeCompare(String(x.bought_on)); });
+}
+
+function renderOwned(v) {
+  var mine = ownedList();
+  var paid = mine.reduce(function (t, p) { return t + (p.paid_eur || 0); }, 0);
+  var value = mine.reduce(function (t, p) { return t + (p.value_eur || p.paid_eur || 0); }, 0);
+  var sells = mine.filter(function (p) { return p.sell_signal; }).length;
+  v.appendChild(h("p", { class: "tally" }, h("b", { text: mine.length + " Käufe" }),
+    mine.length ? ", bezahlt " + money(paid) + ", heute rund " + money(value) + (sells ? ". " + sells + " zum Verkaufen prüfen." : ".") : ". Bei jedem Eintrag mit „Gekauft“ eintragen."));
+  v.appendChild(mine.length ? list(mine.map(function (p) {
+    var del = null;
+    if (p.id) {
+      del = h("div", { class: "acts" });
+      var b = h("button", { type: "button", class: "linkbtn", text: "Kauf löschen" });
+      b.addEventListener("click", function (ev) { ev.stopPropagation(); removePurchase(p.id); });
+      del.appendChild(b);
+    }
+    return row({ label: p.sell_signal ? "Verkaufen prüfen" : "Gekauft " + dayText(p.bought_on), title: p.name,
+      price: p.value_eur !== null && p.value_eur !== undefined ? money(p.value_eur) : money(p.paid_eur),
+      status: [p.pending ? chip("Bewertung ab dem nächsten Lauf", "") : null,
+               p.sell_signal ? chip("Verkaufen prüfen", "red") : (p.pending ? null : chip("Halten", "")),
+               p.change !== null && p.change !== undefined ? h("span", { class: p.change >= 0 ? "up" : "down", text: pct(p.change, true) + " seit Kauf" }) : null],
+      meta: [h("span", { text: "bezahlt " + money(p.paid_eur) }),
+             p.one_year_on ? h("span", { text: "Haltefrist endet " + fullDate(p.one_year_on) }) : null],
+      facts: p.pending ? null : [["Bezahlt", money(p.paid_eur)], ["Gekauft am", dayText(p.bought_on)], ["Gehalten", p.held_days + " Tage"]],
+      lines: [p.sell_advice, p.note].filter(Boolean), actions: del });
+  })) : empty("Noch keine Käufe. Tippe bei einer Karte oder einem Produkt auf „Gekauft“."));
+  renderBudget(v);
+}
+
+function renderCollection() {
+  var v = document.getElementById("v-coll"); v.textContent = "";
+  var must = collectionItems("must"), nice = collectionItems("nice"), owned = ownedList();
+  var tab = state.coll;
+  v.appendChild(segControl([["must", "Must-have", must.length], ["nice", "Nice-to-have", nice.length], ["own", "Besitz", owned.length]], tab,
+    function (pick) { state.coll = pick; renderCollection(); window.scrollTo(0, 0); }, "Sammlung"));
+  if (tab === "own") { renderOwned(v); return; }
+  var items = tab === "must" ? must : nice;
+  var sum = summaryOf(items);
+  v.appendChild(h("p", { class: "tally" }, h("b", { text: sum.buy + " jetzt kaufen" }),
+    ", " + items.filter(function (it) { return it.action === "offer"; }).length + " fast am Ziel, " + items.length + " insgesamt. " +
+    (tab === "must" ? "Pflichtkäufe nach deinen Regeln." : "Schöne Extras, wenn der Preis passt.") + " Kommende Produkte stehen im Kalender."));
+  var shownAny = false;
+  SECTIONS.forEach(function (sec) {
+    var inSec = items.filter(function (it) { return it.section === sec[0]; });
+    if (!inSec.length) return;
+    shownAny = true;
+    var key = tab + ":" + sec[0];
+    var open = state.open[key] !== undefined ? state.open[key] : summaryOf(inSec).buy > 0;
+    var box = h("section", { class: "secbox", "aria-label": sec[1] });
+    box.appendChild(sectionHead(sec, inSec, open, function () { state.open[key] = !open; saveOpen(); renderCollection(); }));
+    if (open) {
+      var limit = state.shown[key] || 25;
+      box.appendChild(list(inSec.slice(0, limit).map(function (it, i) { return itemRow(it, i + 1, tab); })));
+      if (inSec.length > limit) {
+        var more = h("button", { class: "morebtn", type: "button", text: "Weitere " + Math.min(25, inSec.length - limit) + " von " + (inSec.length - limit) + " zeigen" });
+        more.addEventListener("click", function () { state.shown[key] = limit + 25; renderCollection(); });
+        box.appendChild(more);
+      }
+    }
+    v.appendChild(box);
+  });
+  if (!shownAny) v.appendChild(empty(tab === "must" ? "Noch keine Must-haves. Sie entstehen mit dem nächsten täglichen Lauf." : "Noch nichts in Nice-to-have."));
+  v.appendChild(h("p", { class: "plain", text: "Farben: grün kaufen, gelb fast am Ziel oder vorbestellen, grau beobachten oder abwarten, rot prüfen oder verkaufen. Kaufpreis aus der Marktanalyse. Alle Preise von Einzelkarten sind englische Preise (TCGplayer, in Euro umgerechnet); Cardmarket mischt bei Einzelkarten alle Sprachen, dort nach Sprache Englisch filtern." }));
+}
+
+/* ---------- Kalender: everything that is not out yet ---------- */
+
+var MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+function monthOf(iso) { return /^\d{4}-\d{2}/.test(iso || "") ? MONTHS[Number(iso.slice(5, 7)) - 1] + " " + iso.slice(0, 4) : "Termin offen"; }
+
+function renderCalendar() {
+  var v = document.getElementById("v-cal"); v.textContent = "";
+  var today = todayIso();
+  var items = allItems().filter(function (it) { return it.place === "calendar"; });
+  var events = ((state.releases && state.releases.releases) || []).filter(function (r) {
+    return r.kind === "Event" && (!r.release || r.release >= today);
+  });
+  v.appendChild(groupHead("calendar", "Kalender", "Alles, was noch nicht erschienen ist. Push-Nachricht, sobald irgendwo eine Vorbestellung öffnet.", items.length + events.length));
+  if (!items.length && !events.length) { v.appendChild(empty("Noch keine Termine. Der Kalender füllt sich zweimal am Tag.")); return; }
+  var open = items.filter(function (it) { return it.action === "preorder"; });
+  if (open.length) {
+    v.appendChild(h("h3", { class: "subhead", text: "Jetzt vorbestellen" }));
+    v.appendChild(list(open.map(function (it, i) { return itemRow(it, i + 1, it.tier, "cal"); })));
+  }
+  var rest = items.filter(function (it) { return it.action !== "preorder"; }).map(function (it) { return { date: it.release || "", item: it }; })
+    .concat(events.map(function (r) { return { date: r.release || "", event: r }; }));
+  rest.sort(function (a, b) { return (a.date ? 0 : 1) - (b.date ? 0 : 1) || a.date.localeCompare(b.date); });
+  var current = null, rows = [];
+  var flush = function () { if (rows.length) { v.appendChild(list(rows)); rows = []; } };
+  rest.forEach(function (x, i) {
+    var m = monthOf(x.date);
+    if (m !== current) { flush(); current = m; v.appendChild(h("h3", { class: "subhead", text: m })); }
+    rows.push(x.item ? itemRow(x.item, null, x.item.tier, "cal") : releaseRow(x.event, i));
+  });
+  flush();
+  v.appendChild(h("p", { class: "plain", text: "Premium-Produkte nur zum UVP vorbestellen. Erscheint ein Produkt, wandert es in die Sammlung. Termine und Shops pflegt eine geplante Aufgabe zweimal am Tag; Shop-Seiten, die noch nicht bestellbar sind, prüft der Vorbestellungs-Wächter alle 10 Minuten." }));
+}
+
+function renderLists() { state.items = null; renderCollection(); renderCalendar(); }
 
 /* ---------- Jetzt ---------- */
 
@@ -1169,21 +1333,31 @@ function budgetLine() {
   var spent = monthSpent(), budget = budgetValue();
   var month = new Date().toLocaleDateString("de-DE", { month: "long" });
   var text = month + ": " + money(spent) + " ausgegeben" + (budget ? " von " + money(budget) + ", noch " + money(Math.max(0, budget - spent)) + " frei" : "");
-  return h("p", { class: "tally" }, h("b", { text: text }), budget ? "" : " · Monatsbudget unter Markt › Käufe festlegen");
+  return h("p", { class: "tally" }, h("b", { text: text }), budget ? "" : " · Monatsbudget unter Sammlung › Besitz festlegen");
 }
 
 function renderPlan(v) {
   var plan = state.plan, today = plan.today || todayIso(), byKey = itemIndex();
   var keep = function (k) { var it = byKey[k], d = plan.decisions[k]; return d && !ownedInfo(k, it && it.productId); };
-  var nowKeys = plan.now.filter(keep), watchKeys = plan.watch.filter(keep);
+  var nowKeys = plan.now.filter(keep), allWatch = plan.watch.filter(keep);
+  var horizon = new Date(today + "T12:00:00"); horizon.setDate(horizon.getDate() + 14);
+  var until = horizon.toISOString().slice(0, 10);
+  var watchKeys = allWatch.filter(function (k) { var d = plan.decisions[k]; return d.buy_from && d.buy_from <= until; });
   var badge = document.getElementById("badge-now");
   badge.hidden = nowKeys.length === 0; badge.textContent = String(nowKeys.length);
   v.appendChild(budgetLine());
   v.appendChild(groupHead("target", "Jetzt kaufen", "Die wichtigsten Käufe der nächsten " + ((plan.settings || {}).now_days || 7) + " Tage, das Wichtigste zuerst", nowKeys.length));
   v.appendChild(nowKeys.length ? list(nowKeys.map(function (k, i) { return byKey[k] ? itemRow(byKey[k], i + 1, byKey[k].tier, "now") : fallbackRow(plan.decisions[k], i + 1); }))
-                               : empty("Gerade kein Kauf fällig. Unter Beobachtung steht, was als Nächstes kommt."));
-  v.appendChild(groupHead("calendar", "Unter Beobachtung", "Nach Kaufzeitpunkt, Must-have vor Nice-to-have, dann nach Priorität", watchKeys.length, "calm"));
-  if (!watchKeys.length) { v.appendChild(empty("Nichts unter Beobachtung.")); return; }
+                               : empty("Gerade kein Kauf fällig. Darunter steht, was als Nächstes kommt."));
+  v.appendChild(groupHead("calendar", "Als Nächstes", "Kauffenster in den nächsten 14 Tagen, Must-have vor Nice-to-have", watchKeys.length, "calm"));
+  var toCollection = function () {
+    var rest = allWatch.length - watchKeys.length;
+    if (rest <= 0) return;
+    var b = h("button", { class: "morebtn", type: "button", text: rest + " weitere unter Beobachtung: in der Sammlung, nach Bereichen geordnet" });
+    b.addEventListener("click", function () { showView("v-coll"); });
+    v.appendChild(b);
+  };
+  if (!watchKeys.length) { v.appendChild(empty("In den nächsten 14 Tagen öffnet kein Kauffenster.")); toCollection(); return; }
   var limit = state.shown.watch || 40, shown = watchKeys.slice(0, limit), current = null, rows = [];
   var flush = function () { if (rows.length) { v.appendChild(list(rows)); rows = []; } };
   shown.forEach(function (k) {
@@ -1197,6 +1371,7 @@ function renderPlan(v) {
     more.addEventListener("click", function () { state.shown.watch = limit + 40; renderNow(); });
     v.appendChild(more);
   }
+  toCollection();
   v.appendChild(h("p", { class: "plain", text: "Priorität: Turnierkarten in der Kaufphase vor Premium- und Jubiläumsprodukten, dann stark gefallene Karten, dann Displays; dazu Preis gegen Kaufpreis, Sterne, Potenzial, Wert und wie bald das Kauffenster schließt. Antippen zeigt die Rechnung." }));
 }
 
@@ -1237,6 +1412,12 @@ function renderSyncLine() {
   el.appendChild(h("span", { text: text }));
 }
 
+function dealSearches(box) {
+  box.appendChild(groupHead("search", "Schnäppchen-Suchen", "Gespeicherte Suchen, die private Angebote zuerst zeigen", undefined, "calm"));
+  box.appendChild(h("div", { class: "form" }, linksEl(DEAL_SEARCHES),
+    h("p", { class: "plain", text: "Kleinanzeigen fragt die App nicht automatisch ab, das sind nur Links für deine eigene Suche." })));
+}
+
 function renderSearch() {
   renderSyncLine();
   var box = document.getElementById("results"); if (!box) return;
@@ -1245,6 +1426,7 @@ function renderSearch() {
   if (!state.cards) {
     if (state.cardsFailed) box.appendChild(empty("Der Kartenindex ist noch nicht da. Er entsteht beim nächsten täglichen Lauf."));
     else box.appendChild(empty("Lade alle Karten …"));
+    dealSearches(box);
     return;
   }
   if (!q) {
@@ -1255,6 +1437,7 @@ function renderSearch() {
       return c ? searchRow(c) : row({ title: mine[id].name, sub: [h("span", { text: mine[id].number || "" })], actions: choiceControl(id, mine[id], mine[id].list), actionsOutside: true });
     })));
     box.appendChild(h("p", { class: "plain", text: state.cards.length.toLocaleString("de-DE") + " Karten durchsuchbar, Preise vom " + dayText(state.cardsDay) }));
+    dealSearches(box);
     return;
   }
   var words = q.split(" ");
@@ -1383,7 +1566,8 @@ function moverRow(x) {
 function renderMarket() {
   var v = document.getElementById("v-market"); v.textContent = "";
   var d = state.daily || {}, s = state.displays || {}, mk = d.market || {};
-  var tabs = [["overview", "Überblick"], ["meta", "Turnier-Meta"], ["releases", "Releases"], ["displays", "Display-Markt"], ["mine", "Käufe"], ["tips", "Tipps"]];
+  var tabs = [["overview", "Überblick"], ["meta", "Turnier-Meta"], ["displays", "Display-Markt"], ["tips", "Tipps"]];
+  if (!tabs.some(function (t) { return t[0] === state.marketTab; })) state.marketTab = "overview";
   v.appendChild(filterBar(tabs, state.marketTab, function (pick) { state.marketTab = pick; renderMarket(); }));
   var tab = state.marketTab;
   if (tab === "overview") {
@@ -1432,12 +1616,15 @@ function renderMarket() {
       v.appendChild(groupHead("alert", "Vorsicht: Preissprünge", "Nicht hinterherkaufen, Spitzen fallen oft zurück", Math.min(10, spikes.length), "sell"));
       v.appendChild(list(spikes.slice(0, 10).map(function (e) { return evalRow(e, false); })));
     }
+    var stats = (d.stats || []).filter(function (x) { return x.count > 0; });
+    var names = { prize: "Preiskarten", watch: "Watchlist", scanner: "Scanner", sealed: "Sealed" };
+    v.appendChild(groupHead("check", "Erfolgskontrolle der Meldungen", "Wie sich gemeldete Karten seitdem entwickelt haben", undefined, "calm"));
+    v.appendChild(stats.length ? list(stats.map(function (x) {
+      return row({ title: (names[x.kind] || x.kind) + " nach " + x.horizon_days + " Tagen", price: pct(x.avg_return, true),
+        sub: [h("span", { text: x.count + " Alerts" }), h("span", { text: pct(x.share_up) + " gestiegen" })] });
+    })) : empty("Noch zu früh: Die Auswertung beginnt 30 Tage nach den ersten Alerts."));
   } else if (tab === "meta") {
     renderMeta(v, d.meta || {});
-  } else if (tab === "releases") {
-    var rel = (state.releases && state.releases.releases) || [];
-    v.appendChild(groupHead("calendar", "Releases und Termine", "Vorbestellungen, neue Produkte und Events", rel.length));
-    v.appendChild(rel.length ? list(rel.map(releaseRow)) : empty("Noch keine Termine."));
   } else if (tab === "displays") {
     var hits = s.hits || [];
     if (hits.length) {
@@ -1455,49 +1642,9 @@ function renderMarket() {
         sub: [b.new ? chip("Neu", "straw") : null, h("span", { text: "Trend " + money(b.trend_eur) }), b.gap !== null && b.gap !== undefined ? h("span", { class: b.gap > 0 ? "up" : "down", text: pct(-b.gap, true) + " zum Trend" }) : null, b.deal ? chip("Unter Trend", "buy") : null],
         links: { "Cardmarket": b.link }, copy: b.name });
     })) : empty("Die Cardmarket-Liste wird beim nächsten Lauf des Display-Sniper geladen."));
-  } else if (tab === "mine") {
-    renderBudget(v);
-    var evaluated = d.purchases || [], known = {};
-    evaluated.forEach(function (p) { if (p.id) known[p.id] = true; });
-    var pending = buyRecords().filter(function (p) { return !known[p.id]; }).map(function (p) {
-      return { id: p.id, name: p.name, paid_eur: (p.price_eur || 0) * (p.quantity || 1), value_eur: null, bought_on: p.date, note: p.note, pending: true };
-    });
-    var removed = buys.ops.del || {};
-    var mine = pending.concat(evaluated.filter(function (p) { return !removed[p.id]; }))
-      .sort(function (x, y) { return String(y.bought_on).localeCompare(String(x.bought_on)); });
-    var paid = mine.reduce(function (t, p) { return t + (p.paid_eur || 0); }, 0);
-    var value = mine.reduce(function (t, p) { return t + (p.value_eur || p.paid_eur || 0); }, 0);
-    v.appendChild(groupHead("euro", "Deine Käufe", mine.length ? "Bezahlt " + money(paid) + ", heute rund " + money(value) : "Bei jedem Eintrag mit „Gekauft“ eintragen", mine.length, "calm"));
-    v.appendChild(mine.length ? list(mine.map(function (p) {
-      var del = null;
-      if (p.id) {
-        del = h("div", { class: "acts" });
-        var b = h("button", { type: "button", class: "linkbtn", text: "Kauf löschen" });
-        b.addEventListener("click", function (ev) { ev.stopPropagation(); removePurchase(p.id); });
-        del.appendChild(b);
-      }
-      return row({ title: p.name, price: p.value_eur !== null && p.value_eur !== undefined ? money(p.value_eur) : money(p.paid_eur),
-        status: [p.pending ? chip("Neu, Bewertung ab dem nächsten Lauf", "") : null,
-                 p.change !== null && p.change !== undefined ? h("span", { class: p.change >= 0 ? "up" : "down", text: pct(p.change, true) }) : null,
-                 p.sell_signal ? chip("Verkaufen prüfen", "red") : null],
-        meta: [h("span", { text: "gekauft " + dayText(p.bought_on) }), h("span", { text: "bezahlt " + money(p.paid_eur) }),
-               p.one_year_on ? h("span", { text: "Haltefrist endet " + fullDate(p.one_year_on) }) : null],
-        facts: p.pending ? null : [["Bezahlt", money(p.paid_eur)], ["Gekauft am", dayText(p.bought_on)], ["Gehalten", p.held_days + " Tage"]],
-        lines: [p.sell_advice, p.note].filter(Boolean), actions: del });
-    })) : empty("Noch keine Käufe. Tippe bei einer Karte oder einem Produkt auf „Gekauft“."));
-    var stats = (d.stats || []).filter(function (x) { return x.count > 0; });
-    var names = { prize: "Preiskarten", watch: "Watchlist", scanner: "Scanner", sealed: "Sealed" };
-    v.appendChild(groupHead("check", "Erfolgskontrolle der Meldungen", "Wie sich gemeldete Karten seitdem entwickelt haben", undefined, "calm"));
-    v.appendChild(stats.length ? list(stats.map(function (x) {
-      return row({ title: (names[x.kind] || x.kind) + " nach " + x.horizon_days + " Tagen", price: pct(x.avg_return, true),
-        sub: [h("span", { text: x.count + " Alerts" }), h("span", { text: pct(x.share_up) + " gestiegen" })] });
-    })) : empty("Noch zu früh: Die Auswertung beginnt 30 Tage nach den ersten Alerts."));
   } else {
     v.appendChild(groupHead("bulb", "Sammler-Tipps", "Was erfahrene Sammler machen, um günstig zu kaufen", TIPS.length, "calm"));
     TIPS.forEach(function (t) { v.appendChild(h("div", { class: "tip" }, h("h3", { text: t[0] }), h("p", { text: t[1] }))); });
-    v.appendChild(groupHead("search", "Schnäppchen-Suchen", "Gespeicherte Suchen, die private Angebote zuerst zeigen", undefined, "calm"));
-    v.appendChild(h("div", { class: "form" }, linksEl(DEAL_SEARCHES),
-      h("p", { class: "plain", text: "Kleinanzeigen fragt die App nicht automatisch ab, das sind nur Links für deine eigene Suche." })));
   }
 }
 
@@ -1652,7 +1799,7 @@ function renderSettings() {
   v.appendChild(list([row({ title: "Datenstand", price: "",
       sub: [h("span", { text: "Kartenpreise vom " + dayText(d.day) }), h("span", { text: "Displays " + timeText(state.displays && state.displays.generated_at) }),
             h("span", { text: d.usd_to_eur ? "1 $ = " + d.usd_to_eur.toFixed(3).replace(".", ",") + " €" : "" })] }),
-    row({ title: "App-Version", price: APP_VERSION, sub: [h("span", { text: "Neu: Regel-Vorschläge im Empfehlungs-Check, Push-Nachrichten, Jetzt kaufen / Unter Beobachtung, Gekauft-Knopf, Budget" })] }),
+    row({ title: "App-Version", price: APP_VERSION, sub: [h("span", { text: "Neu: Heute, Sammlung (Must-have, Nice-to-have, Besitz) mit festen Bereichen, Kalender, nur englische Preise für Einzelkarten, Push bei offenen Vorbestellungen, neues Logo" })] }),
     row({ title: "KI-Modell", price: m.active ? "aktiv" : "aus",
       sub: m.active ? [h("span", { text: "trainiert am " + dayText(m.trained_at) }), h("span", { text: pct(m.top10_hit_rate) + " Treffer bei den stärksten Signalen (alle Karten " + pct(m.base_rate) + ")" })]
                     : [h("span", { text: "Startet nach Archiv-Import und erstem Training." })] })]));
@@ -1671,7 +1818,10 @@ function showView(id) {
 }
 
 function renderAll() {
-  renderNow(); renderLists(); renderSearch(); renderMarket(); renderSettings();
+  state.items = null;
+  renderNow(); renderCollection(); renderCalendar(); renderSearch(); renderMarket(); renderSettings();
+  var pre = allItems().filter(function (it) { return it.place === "calendar" && it.action === "preorder"; }).length;
+  var badge = document.getElementById("badge-cal"); badge.hidden = pre === 0; badge.textContent = String(pre);
   var d = state.daily, s = state.displays;
   var fresh = document.getElementById("fresh"); fresh.textContent = "";
   fresh.appendChild(h("div", { text: "Karten " + (d ? dayText(d.day) : "–") }));

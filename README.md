@@ -156,17 +156,36 @@ python -m opsniper search "Shanks"
 
 Die App ist eine Webseite, die du wie eine App auf den Startbildschirm legst. Sie wird nach jedem täglichen Lauf und jedem Lauf des Display-Sniper neu gebaut und zeigt:
 
-- **Jetzt:** eine einzige Reihenfolge, Nummer 1 zuerst kaufen (die kleine Zahl vor der Kategorie). Oben „Jetzt kaufen“, darunter „Als Nächstes“ (Releases, Termine, weitere Gelegenheiten).
-- **Must-have:** nur die Pflichtkäufe, nach Priorität:
-  - **Turnierkarten (aktuell):** Top 64 bis Champion, 2. und 3. Platz, Finalisten (Top 32), Sieger von Regionals, Finals und Store-Turnieren. „Aktuell“ heißt: Saison, Jahr oder Set liegen in den letzten 12 Monaten (`current_months`). Teilnehmerkarten zählen nicht.
-  - **Premium und Jubiläum:** Anniversary Sets, Premium Card Collections, Gift Collections, Treasure-Sets und ähnliche Bandai-Produkte ab 40 € (`premium_words`, `premium_min_eur`).
-  - **Displays** aus `displays.toml` mit aktuellem englischem Cardmarket-Preis.
-  - **Neu:** angekündigte Displays und Premium-Produkte mit Vorbestellstart und Shops.
-  - **Deine Auswahl:** Karten, die du in der Suche einsortiert hast, und Watchlist-Karten mit `tier1 = true`.
-- **Nice-to-have:** ältere Turnierkarten, Chase-Karten unter Marktpreis (`chase_tier`), 60 besondere Artworks (Manga zuerst), übrige Promo- und Sealed-Produkte, weitere Neuheiten und deine Auswahl.
-- **Markt:** Marktanalyse (Index je Bereich mit Verlauf, Aufsteiger und Absteiger, Scanner, Preissprünge), „Was die Daten sagen“, Empfehlungs-Check, Releases, Display-Markt, Käufe, Sammler-Tipps und Schnäppchen-Suchen.
-- **Suche:** alle Karten nach Name oder Code durchsuchen und mit einem Tipp in Must-have oder Nice-to-have schieben.
-- **Zahnrad oben:** Auswahl speichern (GitHub-Verbindung) und Systeminfos.
+Jedes Produkt hat genau **einen** Platz: Was noch nicht erschienen ist, steht im Kalender; ab dem Release steht es
+in der Sammlung. „Heute“ zeigt nur, was jetzt zu tun ist.
+
+- **Heute:** „Jetzt kaufen“ in einer Reihenfolge (Nummer 1 zuerst), darunter „Als Nächstes“ mit allem, dessen
+  Kauffenster in den nächsten 14 Tagen öffnet. Oben das Monatsbudget.
+- **Sammlung** mit Umschalter **Must-have | Nice-to-have | Besitz**. Must-have und Nice-to-have haben dieselben festen
+  Bereiche in derselben Reihenfolge, jeder zum Auf- und Zuklappen mit Zähler wie „3 kaufen, 5 fast am Ziel von 24“
+  (leere Bereiche fehlen, Bereiche mit Kaufchancen sind offen):
+  - **Turnierkarten:** Must-have = aktuelle Karten von Top 64 bis Champion, 2. und 3. Platz, Finalisten, Sieger
+    („aktuell“: Saison, Jahr oder Set in den letzten 12 Monaten, `current_months`; Teilnehmerkarten zählen nicht);
+    ältere Turnierkarten sind Nice-to-have.
+  - **Chase und Artworks:** Chase-Karten unter Marktpreis (`chase_tier`), besondere Artworks (Manga zuerst).
+  - **Displays** aus `displays.toml` mit englischem Cardmarket-Preis plus Versand.
+  - **Premium und Jubiläum:** Anniversary-Sets, Premium Card Collections und ähnliche Bandai-Produkte ab 40 €
+    (`premium_words`, `premium_min_eur`).
+  - **Promos:** Promo-Sets, besondere Promo-Karten und weitere Produkte.
+  - **Deine Karten:** in der Suche einsortiert oder Watchlist-Karten mit `tier1 = true`.
+  - **Besitz:** deine Käufe mit Wertentwicklung und Verkaufssignal, darunter das Monatsbudget.
+- **Kalender:** oben „Jetzt vorbestellen“, darunter alle kommenden Produkte und Events nach Monat. Der rote Zähler am
+  Symbol zeigt offene Vorbestellungen.
+- **Markt:** nur Analyse: Überblick (Index je Bereich, „Was die Daten sagen“, Empfehlungs-Check, Aufsteiger und
+  Absteiger, Scanner, Preissprünge, Erfolgskontrolle der Meldungen), Turnier-Meta, Display-Markt und am Ende die
+  Sammler-Tipps.
+- **Suche:** alle Karten nach Name oder Code durchsuchen und mit einem Tipp in Must-have oder Nice-to-have schieben;
+  darunter die Schnäppchen-Suchen (Kleinanzeigen, eBay).
+- **Zahnrad oben:** Auswahl speichern (GitHub-Verbindung), Push-Nachrichten und Systeminfos.
+
+**Jede Zeile ist gleich aufgebaut:** oben Art und Code (z. B. „Turnierkarte, Top 64, OP13-067“), darunter Name und
+Preis, darunter die Empfehlung mit Kaufpreis. Die Farbe sagt den Status: **grün** kaufen, **gelb** fast am Ziel oder
+vorbestellen, **grau** beobachten oder abwarten, **rot** prüfen oder verkaufen.
 
 **Jeder Eintrag hat eine Empfehlung aus der Marktanalyse:** „Jetzt kaufen“, „Fast am Ziel“ (Preisvorschlag machen), „Abwarten: fällt noch“, „Abwarten: Preissprung“, „Beobachten“, „Prüfen: auffällig billig“ oder „Nicht kaufen“, dazu:
 - **Kaufpreis ca.:** zwischen 10 % unter dem Marktpreis und der Unterstützung der letzten 90 Tage; bei steigenden Karten mit Potenzial bis 5 % unter Marktpreis; fällt der Preis noch, an der Unterstützung. Bei Displays Cardmarket-Trend minus 15 % mit Versand, bei Premium-Produkten UVP plus 15 %, 90 % vom Marktpreis oder Wert der Karten darin.
@@ -179,7 +198,7 @@ Die App ist eine Webseite, die du wie eine App auf den Startbildschirm legst. Si
 
 **Deine Auswahl speichern:** Ohne Verbindung merkt sich die App deine Auswahl nur auf dem Handy. Unter dem **Zahnrad oben** trägst du einmal einen GitHub-Token ein, dann speichert sie die Auswahl in `wishlist.json` im Repository. Der tägliche Lauf beobachtet diese Karten dann wie Watchlist-Karten (mit Telegram-Meldung), und die Auswahl ist auf allen Geräten gleich. Token anlegen: GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token; Repository access „Only select repositories“ mit OP-Sniper; Permissions → Contents „Read and write“, sonst nichts. Der Token bleibt nur im Browser deines Handys.
 
-**Neue Produkte erscheinen automatisch:** Sobald TCGplayer ein neues Produkt (auch im Vorverkauf) oder Cardmarket ein neues Display oder Promo-Set listet, steht es nach dem nächsten Lauf unter Releases, mit Bild und Erscheinungsdatum von TCGplayer und günstigstem Cardmarket-Preis. Vorbestellstart und Shop-Preise stehen in `calendar.toml`. Änderungen daran sind nach wenigen Minuten in der App.
+**Neue Produkte erscheinen automatisch:** Sobald TCGplayer ein neues Produkt (auch im Vorverkauf) oder Cardmarket ein neues Display oder Promo-Set listet, steht es nach dem nächsten Lauf im Kalender, mit Bild und Erscheinungsdatum von TCGplayer und günstigstem Cardmarket-Preis. Vorbestellstart und Shop-Preise stehen in `calendar.toml`. Änderungen daran sind nach wenigen Minuten in der App.
 
 **Genaue Namen:** Cardmarket nennt jede Karte „Name (Code)“, z. B. „Shanks (OP01-120)“. Die App zeigt diesen Namen, und der Cardmarket-Link sucht nur nach dem Code, also nur nach den Versionen genau dieser Karte. Gibt es mehrere Versionen (normal, Alt-Art, Preiskarte), nimmt die App die mit dem passenden Preis und zeigt, wie sicher die Zuordnung ist. Mit „kopieren“ landet der Code in der Zwischenablage. Preise von Cardmarket stammen aus der Tagesliste und sind ohne Versand.
 
@@ -198,7 +217,7 @@ Antippen klappt Details und Links auf.
 Die App lädt beim Öffnen die neuesten Daten und zeigt ohne Netz den letzten Stand. Bei einem öffentlichen Repository ist auch die App-Seite öffentlich, also auch Watchlist, Käufe und deine Auswahl.
 
 **Sicherheitsnetze:**
-- Sind die Kartenpreise älter als 30 Stunden oder die Display-Preise tagsüber älter als 3 Stunden, zeigt „Jetzt“ oben eine gelbe Warnung. Ohne Netz steht dort „Offline“. So hältst du einen alten Stand nicht für aktuell.
+- Sind die Kartenpreise älter als 30 Stunden oder die Display-Preise tagsüber älter als 3 Stunden, zeigt „Heute“ oben eine gelbe Warnung. Ohne Netz steht dort „Offline“. So hältst du einen alten Stand nicht für aktuell.
 - Schlägt ein Lauf auf GitHub fehl (täglicher Lauf, Display-Sniper, Training, Archiv-Import, App-Bau), kommt eine Telegram-Nachricht mit Link zum Fehler. Nur beim ersten Fehlschlag, nicht bei jedem weiteren Versuch.
 - Vor jeder Veröffentlichung klickt `app.yml` die fertige App einmal hell und dunkel durch (`scripts/smoke_app.js`). Bei einem Skriptfehler oder einem leeren Bereich wird nichts veröffentlicht, und dein Handy behält die letzte funktionierende Version.
 - Die Schriften liegen in `app/fonts/` (SIL Open Font License). Die App lädt nichts von Google und funktioniert auch offline mit der richtigen Schrift.
