@@ -150,13 +150,27 @@ def _real_preorder(r: dict | None, today: str) -> bool:
     return bool(r.get("shops")) or bool(start and start <= today)
 
 
+def nice_display_prices(p: dict, boxes: dict) -> dict:
+    """Cardmarket prices of a Nice-to-have display: the newest from the display run (`boxes` in displays.json),
+    else the ones from the daily run. Buy price = trend minus the discount, compared with shipping included."""
+    b = boxes.get(p.get("cm_name"))
+    low = b.get("low_eur") if b else p.get("cm_low_eur")
+    trend = b.get("trend_eur") if b else p.get("cm_trend_eur")
+    target = round(trend * (1 - (p.get("discount") or 0.15)), 2) if trend else p.get("target_eur")
+    return {"cm_low_eur": low, "cm_trend_eur": trend, "cm_name": p.get("cm_name"), "target_eur": target}
+
+
 def _display_items(daily: dict, displays: dict, releases: list[dict], today: str, used: set) -> list[dict]:
     over = {o["name"]: o for o in (displays or {}).get("displays", [])}
     plans = daily.get("display_plans") or [{"name": n, "timing": None} for n in over]
     ship = (displays or {}).get("cm_shipping_eur") or 8
+    boxes = {b["name"]: b for b in (displays or {}).get("boxes", []) if b.get("name")}
     out = []
     for p in plans:
         o, a = over.get(p["name"], {}), p.get("analysis") or {}
+        tier = p.get("tier") or "must"
+        if tier == "nice":
+            o = nice_display_prices(p, boxes)
         matches = releases_for(p.get("code"), p.get("set_name"), p["name"], releases)
         rel = matches[0] if matches else None
         used.update(r["name"] for r in matches)
@@ -180,7 +194,7 @@ def _display_items(daily: dict, displays: dict, releases: list[dict], today: str
             action = "wait_fall"
         else:
             action = "watch"
-        out.append({"key": f"d{p['name']}", "kind": "display", "tier": "must", "title": p["name"], "name": p["name"],
+        out.append({"key": f"d{p['name']}", "kind": "display", "tier": tier, "title": p["name"], "name": p["name"],
                     "price": best, "target": target, "action": action, "timing": p.get("timing") or {},
                     "potential": a.get("potential"), "change30": a.get("change30"), "release": release,
                     "preorder_start": _iso((rel or {}).get("preorder_start")), "product_id": p.get("product_id"),
@@ -261,7 +275,7 @@ def category(it: dict, settings: PrioritySettings) -> str:
             return "premium"
         return "display" if tier == "must" and BOOSTER_RE.search(name) else "other"
     if kind == "display":
-        return "display"
+        return "display" if tier == "must" else "other"  # Nice-to-have displays: every other English box
     if kind in ("chase", "art"):
         return "dip" if strong else "other"
     if kind == "special":

@@ -160,6 +160,18 @@ class DecisionTests(unittest.TestCase):
         found = priority.releases_for("EB06", "East Blue", "EB-06 East Blue", releases)
         self.assertEqual(found[0]["name"], "Extra Booster -EAST BLUE- [EB-06]")
 
+    def test_other_displays_are_nice_to_have_with_fresh_cardmarket_prices(self):
+        d = daily(display_plans=[{"name": "OP-02 Paramount War", "code": "OP02", "tier": "nice",
+                                  "cm_name": "Paramount War Booster Box", "cm_low_eur": 300.0, "cm_trend_eur": 350.0,
+                                  "target_eur": 297.5, "discount": 0.15, "release": "2023-03-10", "analysis": {}}])
+        boxes = {"cm_shipping_eur": 8, "displays": [],
+                 "boxes": [{"name": "Paramount War Booster Box", "low_eur": 280.0, "trend_eur": 350.0}]}
+        dec = run(d, boxes, [])["decisions"]["dOP-02 Paramount War"]
+        self.assertEqual(dec["tier"], "nice")
+        self.assertEqual(dec["price"], 288.0)  # 280 + 8 shipping, the newer price from the display run
+        self.assertEqual((dec["state"], dec["target"]), ("now", 297.5))  # below 350 × 0.85 = 297.50
+        self.assertEqual(dec["category"], "other")  # Must-have displays come first
+
     def test_urgency_raises_priority(self):
         early = card(1, timing={"when": "Jetzt bis 16.12.2026", "date": "2026-12-16"})
         late = card(2, timing={"when": "Jetzt bis 30.01.2027", "date": "2027-01-30"})

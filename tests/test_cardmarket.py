@@ -178,6 +178,23 @@ class FindBoxTests(unittest.TestCase):
         self.assertEqual(cardmarket.find_box(conn, "Time of Battle")["name"], "The Time of Battle Booster Box")
         self.assertIsNone(cardmarket.find_box(conn, "Come In, World"))  # not listed yet
 
+    def test_box_by_code_and_the_other_boxes(self):
+        conn = displays.connect(":memory:")
+        self.addCleanup(conn.close)
+        catalog = dict(CATALOG, products=CATALOG["products"] + [
+            {"idProduct": 800010, "name": "OP19 Booster Box", "idCategory": 1624,
+             "categoryName": "One Piece Booster Boxes", "idExpansion": 6010, "dateAdded": "2026-09-18 10:00:00"}])
+        client = FakeCardmarket()
+        client.products = lambda: catalog
+        cardmarket.sync(conn, client, now=NOW)
+        # Cardmarket lists new sets by code until the English name is out
+        self.assertEqual(cardmarket.box_for(conn, None, "Come In, World", "OP-19 Come In, World")["id_product"], 800010)
+        self.assertIsNone(cardmarket.find_box_by_code(conn, "OP-1"))  # OP-1 is not OP19
+        self.assertEqual(cardmarket.box_for(conn, None, "The Dominance of God", "OP-18 x")["id_product"], 910146)
+        others = cardmarket.other_boxes(conn, {910146, 800010})
+        self.assertEqual([b["name"] for b in others], ["The Time of Battle Booster Box"])  # no Asia box, no case
+        self.assertIn("trend", others[0])
+
     def test_find_box_keeps_volumes_apart(self):
         conn = displays.connect(":memory:")
         self.addCleanup(conn.close)

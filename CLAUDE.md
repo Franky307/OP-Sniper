@@ -58,7 +58,10 @@ purchases.toml ──► outcomes.py (Alert-Ergebnisse, eigene Käufe)
   `trend`. Radar für englische Booster Boxes (ohne „Asia Region Legal“, „Non-English“, Cases, Sleeved).
 - `displays.py` – Display-Sniper: Referenz ist Cardmarket (eBay liegt meist 50–100 € darüber). Kaufgrenze =
   min(Trend × (1 − discount), günstigstes Cardmarket-Angebot + Versand, max_price_eur); der eBay-Median ist nur
-  Notlösung für Displays ohne `cardmarket`-Eintrag. Alerts für neue Angebote unter Grenze, bald endende Auktionen und Preisvorschläge nahe der Grenze;
+  Notlösung für Displays ohne `cardmarket`-Eintrag. Cardmarket-Box eines Displays: `cardmarket.box_for` (genauer
+  Name, Set-Name, sonst Code wie „OP19 Booster Box“). Alle übrigen englischen Boxen (`cardmarket.other_boxes`) werden
+  im täglichen Lauf zu Nice-to-have-Displays (`plan.other_display_plans`: TCGplayer-Set über `_set_group`, Name
+  „OP-02 Paramount War“, `tier = "nice"`, Kaufpreis Trend × 0,85, nur Cardmarket, kein eBay). Alerts für neue Angebote unter Grenze, bald endende Auktionen und Preisvorschläge nahe der Grenze;
   Warnzeichen (Sprache, Packzahl, Verkäufer, Nicht-EU, auffällig billig). Eigene kleine Datenbank
   `data/displays.sqlite` (nur Angebotsnummer, Preis, Datum – keine Verkäuferdaten, wegen der eBay-Befreiung von
   den Kontolöschungs-Benachrichtigungen). Erster Lauf je Display ist ein Basislauf ohne Alerts.
@@ -225,7 +228,7 @@ python -m unittest discover -s tests
 - [x] Phase 19 (0.16): Push-Nachrichten direkt in der App (Web Push) statt Telegram, auch für fehlgeschlagene Läufe.
 - [x] Phase 20 (0.18): nur englische Preise für Einzelkarten (TCGplayer), Vorbestellungs-Wächter mit Push
       (`preorders.py`, `preorders.yml`, `[[entry.watch]]`), App-Aufbau Heute | Sammlung | Kalender | Markt | Suche,
-      neues Logo.
+      neues Logo. 0.19: alle übrigen englischen Displays als Nice-to-have.
 - [x] Phase 5 (Teil 2, 0.17): `market.rules_check` macht aus `evaluate` Vorschläge mit Einstellung und Beleg (ab 20
       Fällen je Gruppe, nichts ändert sich von selbst; App: Markt › Überblick); eigener Cardmarket-Verlauf
       (`cm_history`, `market.cm_stats`) liefert ab 30 Tagen den echten 90-Tage-Tiefstwert.

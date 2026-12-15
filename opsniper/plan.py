@@ -32,8 +32,9 @@ import urllib.parse
 from dataclasses import dataclass, field, fields
 from datetime import date, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 
-from . import market, match, prize
+from . import cardmarket, market, match, prize
 from .fmt import cardmarket_exact_url
 from .products import is_sealed
 
@@ -759,6 +760,66 @@ def display_plans(conn: sqlite3.Connection, searches: list, rate: float, today: 
                          "change30": _round(m.change30) if m else None, "change90": _round(m.change90) if m else None,
                          "days": m.days if m else 0, "chart": market.chart(m, rate, trend), "reasons": reasons}
     return out
+
+
+BOX_WORDS_RE = re.compile(r"\b(booster\s+(box|display)|display|box)\b", re.IGNORECASE)
+GROUP_PREFIX_RE = re.compile(r"^.*?:\s*|\b(extra|premium)\s+booster\b|\bone piece\b|-", re.IGNORECASE)
+
+
+def _set_group(groups: list, box_name: str):
+    """TCGplayer set group of a Cardmarket box name ("Paramount War Booster Box" → "OP02: Paramount War").
+    Most of the words have to match and the volume has to be the same, release event groups never count."""
+    stop = {"the", "of", "a", "booster", "box", "display", "pre", "errata", "into", "in"}
+    words = cardmarket._name_words(re.sub(r"\(.*?\)", "", box_name)) - stop
+    volume = cardmarket._volume(words)
+    words -= volume
+    best, best_score = None, 0.0
+    for g in groups:
+        name = g["name"] or ""
+        if re.search(r"release event|pre-release|cards$", name, re.IGNORECASE):
+            continue
+        g_words = cardmarket._name_words(GROUP_PREFIX_RE.sub(" ", name)) - stop
+        g_volume = cardmarket._volume(g_words)
+        g_words -= g_volume
+        if not words or g_volume != volume:
+            continue
+        score = len(words & g_words) / max(len(words), len(g_words))
+        if score > best_score:
+            best, best_score = g, score
+    return best if best_score >= 0.75 else None
+
+
+def other_display_plans(conn: sqlite3.Connection, boxes: list[dict], rate: float, today: str,
+                        calendar: list[dict] | None = None, index: dict | None = None, spike: float = 0.30,
+                        discount: float = 0.15, must_codes: set[str] | None = None) -> list[dict]:
+    """Every other English booster box on Cardmarket as Nice-to-have: same analysis as the displays in
+    `displays.toml` (picture, release, TCGplayer curve, buying time), buy price = Cardmarket trend minus `discount`
+    with shipping. No eBay search for these (only the displays in `displays.toml`)."""
+    groups = conn.execute("SELECT group_id, name, abbreviation, published_on FROM groups").fetchall()
+    searches, info, seen = [], {}, set()
+    for b in boxes:
+        clean = re.sub(r"\s+", " ", BOX_WORDS_RE.sub("", b["name"].replace("\u2019", "'"))).strip(" -")
+        g = _set_group(groups, b["name"])
+        m = DISPLAY_CODE_RE.match(g["abbreviation"] or "") if g is not None else DISPLAY_CODE_RE.match(clean)
+        code = f"{m.group(1).upper()}-{int(m.group(2)):02d}" if m else None
+        if code and code.replace("-", "") in (must_codes or set()):
+            continue
+        rest = DISPLAY_CODE_RE.sub("", clean).strip(" -")
+        name = f"{code} {rest}".strip() if code else clean
+        if name in seen:
+            continue
+        seen.add(name)
+        searches.append(SimpleNamespace(name=name, set_name=None, max_price_eur=None, note=None,
+                                        alert_existing=False))
+        info[name] = b
+    plans = display_plans(conn, searches, rate, today, calendar, index=index, spike=spike,
+                          cm_boxes={n: b["trend"] for n, b in info.items() if b.get("trend")})
+    for d in plans:
+        b = info[d["name"]]
+        d.update({"tier": "nice", "cm_name": b["name"], "cm_low_eur": b.get("low"), "cm_trend_eur": b.get("trend"),
+                  "target_eur": _round(b["trend"] * (1 - discount)) if b.get("trend") else None,
+                  "discount": discount})
+    return plans
 
 
 def preorder_links(name: str) -> dict[str, str]:

@@ -168,7 +168,10 @@ in der Sammlung. „Heute“ zeigt nur, was jetzt zu tun ist.
     („aktuell“: Saison, Jahr oder Set in den letzten 12 Monaten, `current_months`; Teilnehmerkarten zählen nicht);
     ältere Turnierkarten sind Nice-to-have.
   - **Chase und Artworks:** Chase-Karten unter Marktpreis (`chase_tier`), besondere Artworks (Manga zuerst).
-  - **Displays** aus `displays.toml` mit englischem Cardmarket-Preis plus Versand.
+  - **Displays:** Must-have = die Displays aus `displays.toml` (Cardmarket und eBay, Preis mit Versand);
+    Nice-to-have = alle übrigen englischen Booster-Displays auf Cardmarket, mit Bild, Release, Preisverlauf und
+    Kaufpreis (Trend minus 15 % mit Versand). Für sie sucht die App nicht auf eBay; wer eins sicher will, trägt es
+    in `displays.toml` ein, dann wandert es nach Must-have.
   - **Premium und Jubiläum:** Anniversary-Sets, Premium Card Collections und ähnliche Bandai-Produkte ab 40 €
     (`premium_words`, `premium_min_eur`).
   - **Promos:** Promo-Sets, besondere Promo-Karten und weitere Produkte.

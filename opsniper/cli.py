@@ -60,30 +60,27 @@ def _cardmarket_data(displays_db: str, searches: list | None = None) -> tuple[di
     the display database (read only)."""
     path = Path(displays_db)
     if not path.exists():
-        return {}, [], [], {}
+        return {}, [], [], {}, []
     conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
     conn.row_factory = sqlite3.Row
     try:
         tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
         if "cm_singles" not in tables:
-            return {}, [], [], {}
-        boxes = {}
+            return {}, [], [], {}, []
+        boxes, own_ids = {}, set()
         for s in searches or []:
-            row = None
-            if getattr(s, "cardmarket", None):
-                row = conn.execute("SELECT * FROM cm_products WHERE id_product = ?", (s.cardmarket,)).fetchone()
-            elif getattr(s, "set_name", None):
-                row = cardmarket.find_box(conn, s.set_name)
+            row = cardmarket.box_for(conn, getattr(s, "cardmarket", None), getattr(s, "set_name", None), s.name)
             if row is not None:
+                own_ids.add(row["id_product"])
                 price = conn.execute("SELECT trend FROM cm_prices WHERE id_product = ? ORDER BY day DESC LIMIT 1",
                                      (row["id_product"],)).fetchone()
                 if price and price["trend"]:
                     boxes[s.name] = price["trend"]
         return (cardmarket.singles_by_number(conn), cardmarket.promo_products(conn), cardmarket.new_products(conn),
-                boxes)
+                boxes, cardmarket.other_boxes(conn, own_ids))
     except sqlite3.Error as error:
         print(f"Cardmarket-Daten nicht lesbar: {error}")
-        return {}, [], [], {}
+        return {}, [], [], {}, []
     finally:
         conn.close()
 
@@ -110,7 +107,7 @@ def _analyse_and_report(args, conn, settings, watchlist, purchases, refresh_rate
     print(f"Bericht: {path} ({len(prize_cards)} Preiskarten, {sum(c.buy_signal for c in prize_cards)} Kaufsignale, "
           f"{len(collections)} Produkte, {len(sealed)} Sealed)")
     searches = _display_searches(args.displays)
-    by_number, cm_promos, cm_new, cm_boxes = _cardmarket_data(args.displays_db, searches)
+    by_number, cm_promos, cm_new, cm_boxes, other_boxes = _cardmarket_data(args.displays_db, searches)
     plan_settings = plan.load_plan_settings(args.config)
     markers = [m.lower() for m in plan_settings.chase_markers]
     all_prices = market.series(conn, day)
@@ -131,8 +128,13 @@ def _analyse_and_report(args, conn, settings, watchlist, purchases, refresh_rate
                               exclude=plan_settings.promo_exclude, settings=plan_settings, index=index,
                               spike=settings.spike_7d, top_characters=prize_settings.top_characters)
     releases = plan.auto_releases(conn, cm_new, rate, day, plan_settings)
-    display_plans = plan.display_plans(conn, searches, rate, day, plan.load_calendar(args.calendar), index=index,
+    calendar = plan.load_calendar(args.calendar)
+    display_plans = plan.display_plans(conn, searches, rate, day, calendar, index=index,
                                        spike=settings.spike_7d, cm_boxes=cm_boxes)
+    must_codes = {m.group(1).upper() + f"{int(m.group(2)):02d}" for m in
+                  (plan.DISPLAY_CODE_RE.match(s.name) for s in searches) if m}
+    display_plans += plan.other_display_plans(conn, other_boxes, rate, day, calendar, index=index,
+                                              spike=settings.spike_7d, must_codes=must_codes)
     items = plans["must"] + plans["nice"]
     market.record(conn, day, items + plan.promo_records(promos, rate))
     market.record_cardmarket(conn, day, items)
@@ -356,9 +358,7 @@ def _cardmarket_refs(conn, settings, searches, today: str) -> dict:
     for search in searches:
         if not (search.cardmarket or search.set_name):
             continue
-        product = cardmarket.find(conn, search.cardmarket) if search.cardmarket else None
-        if product is None and search.set_name:
-            product = cardmarket.find_box(conn, search.set_name)
+        product = cardmarket.box_for(conn, search.cardmarket, search.set_name, search.name)
         if product is None:
             wanted = search.cardmarket or f"{search.set_name} Booster Box"
             hint = ", ".join(f'"{name}"' for name in cardmarket.suggestions(conn, wanted)) or "keine"

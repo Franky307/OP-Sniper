@@ -37,6 +37,44 @@ class MatchTests(unittest.TestCase):
         self.assertIsNotNone(match.best_match("1st Anniversary Set (English Version)", [(1, "1st Anniversary Set")]))
 
 
+class OtherDisplayTests(unittest.TestCase):
+    GROUPS = [{"name": "OP02: Paramount War Release Event Cards", "abbreviation": "OP02 PRE"},
+              {"name": "OP02: Paramount War", "abbreviation": "OP02"},
+              {"name": "OP07: 500 Years in the Future", "abbreviation": "OP07"},
+              {"name": "EB03: Extra Booster One Piece Heroines Edition", "abbreviation": "EB03"},
+              {"name": "EB05: Extra Booster One Piece Heroines Edition Vol. 2", "abbreviation": "EB05"},
+              {"name": "PRB02: Premium Booster -The Best- Vol. 2", "abbreviation": "PRB02"},
+              {"name": "OP15-EB04: Adventure on Kami's Island", "abbreviation": "OP15-EB04"}]
+
+    def test_cardmarket_box_finds_its_set(self):
+        def abbr(name):
+            g = plan._set_group(self.GROUPS, name)
+            return g["abbreviation"] if g else None
+        self.assertEqual(abbr("Paramount War Booster Box"), "OP02")  # never the release event group
+        self.assertEqual(abbr("500 Years into the Future Booster Box"), "OP07")
+        self.assertEqual(abbr("Heroines Edition Booster Box"), "EB03")
+        self.assertEqual(abbr("Heroines Edition Vol.2 Booster Box"), "EB05")
+        self.assertEqual(abbr("The Best Vol.2 Booster Box"), "PRB02")
+        self.assertEqual(abbr("Adventure on Kami\u2019s Island Booster Box"), "OP15-EB04")
+        self.assertIsNone(abbr("Special Card Set Vol.1 Booster Display"))
+
+    def test_other_boxes_become_nice_to_have_displays(self):
+        conn = db.connect(":memory:")
+        self.addCleanup(conn.close)
+        conn.execute("INSERT INTO groups (group_id, name, abbreviation, published_on) "
+                     "VALUES (17698, 'OP02: Paramount War', 'OP02', '2023-03-10T00:00:00')")
+        boxes = [{"name": "Paramount War Booster Box", "low": 280.0, "trend": 350.0},
+                 {"name": "Special Card Set Vol.1 Booster Display", "low": 2499.0, "trend": None},
+                 {"name": "OP19 Booster Box", "low": 159.0, "trend": 178.0}]
+        out = plan.other_display_plans(conn, boxes, 0.9, "2026-12-15", must_codes={"OP19"})
+        by_name = {d["name"]: d for d in out}
+        self.assertEqual(sorted(by_name), ["OP-02 Paramount War", "Special Card Set Vol.1"])
+        war = by_name["OP-02 Paramount War"]
+        self.assertEqual((war["tier"], war["code"], war["cm_name"]), ("nice", "OP02", "Paramount War Booster Box"))
+        self.assertEqual(war["target_eur"], 297.5)  # Cardmarket trend minus 15 %
+        self.assertIsNone(by_name["Special Card Set Vol.1"]["target_eur"])
+
+
 class PlanTests(unittest.TestCase):
     def setUp(self):
         os.environ.pop("TELEGRAM_BOT_TOKEN", None)

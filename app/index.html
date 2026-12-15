@@ -307,7 +307,7 @@ button.sec.open .chev { transform: rotate(225deg); margin-top: 6px; }
 "use strict";
 var WISH_KEY = "opsniper.wish.v1", TOKEN_KEY = "opsniper.github.token", OPEN_KEY = "opsniper.open.v1";
 var PAGE = 60;
-var APP_VERSION = "0.18";
+var APP_VERSION = "0.19";
 var state = { daily: null, displays: null, releases: null, cards: null, cardsLoading: false, cardsFailed: false,
               wishFile: null, errors: [], coll: "must", open: {}, items: null, marketTab: "overview",
               shown: {}, query: "", sync: { status: "local", text: "" } };
@@ -942,9 +942,18 @@ function displayItems(used) {
   ((state.displays && state.displays.displays) || []).forEach(function (o) { over[o.name] = o; });
   if (!plans.length) plans = Object.keys(over).map(function (name) { return { name: name, timing: null }; });
   var ship = (state.displays && state.displays.cm_shipping_eur) || 8;
+  var boxes = {};
+  ((state.displays && state.displays.boxes) || []).forEach(function (b) { boxes[b.name] = b; });
   var today = todayIso();
   return plans.map(function (p) {
     var o = over[p.name] || {}, a = p.analysis || {};
+    var tier = p.tier || "must";
+    if (tier === "nice") {  // every other English box: Cardmarket only, newest prices from the display run
+      var b = boxes[p.cm_name];
+      var trend = b ? b.trend_eur : p.cm_trend_eur;
+      o = { cm_low_eur: b ? b.low_eur : p.cm_low_eur, cm_trend_eur: trend, cm_name: p.cm_name,
+            target_eur: trend ? Math.round(trend * (1 - (p.discount || 0.15)) * 100) / 100 : p.target_eur };
+    }
     var matches = releasesFor(p.code, p.set_name, p.name), rel = matches[0] || null;
     matches.forEach(function (r) { used[r.name] = true; });
     var target = o.target_eur || p.max_price_eur || null;
@@ -986,8 +995,9 @@ function displayItems(used) {
              analysis: a, when: t.when, why: t.why, facts: analysisFacts(a, facts),
              lines: [p.note, o.cm_name ? "Cardmarket: " + o.cm_name : "Noch nicht auf Cardmarket gelistet",
                      "Kaufpreis mit Versand: Cardmarket-Trend minus 15 %" + (p.max_price_eur ? ", höchstens " + money(p.max_price_eur) : "") + ". Cardmarket-Angebote rechnet die App mit " + money(ship) + " Versand.",
-                     "eBay meldet die App nur, wenn es auch günstiger ist als das günstigste Cardmarket-Angebot mit Versand."].concat(a.reasons || []).filter(Boolean),
-             links: links, copy: o.cm_name || null, tier: "must" };
+                     tier === "nice" ? "Nice-to-have: nur Cardmarket. eBay-Angebote und Auktionen sucht die App für die Displays in displays.toml; dort eintragen, wenn du dieses Display sicher willst."
+                       : "eBay meldet die App nur, wenn es auch günstiger ist als das günstigste Cardmarket-Angebot mit Versand."].concat(a.reasons || []).filter(Boolean),
+             links: links, copy: o.cm_name || null, tier: tier };
   });
 }
 
@@ -1063,7 +1073,7 @@ function itemRow(it, rank, listName, mode) {
   if (!it.noBuy) actions.appendChild(buyControl(it));
   var trend = trendText(a);
   var whenText = d && d.state !== "now" ? d.when : it.when;
-  var typeLine = it.label + (it.code && String(it.label).indexOf(it.code) < 0 ? ", " + it.code : "");
+  var typeLine = it.label + (it.code && String(it.label).indexOf(it.code) < 0 && compact(it.title).indexOf(compact(it.code)) < 0 ? ", " + it.code : "");
   var label = mode ? (it.tier === "nice" ? "Nice-to-have" : "Must-have") + " · " + typeLine : typeLine;
   var rec = h("div", { class: "rec" },
     h("div", { class: "rec-head" }, h("b", { text: it.actionLabel || "Beobachten" }), it.buy ? h("span", { text: " bis " + money(it.buy) }) : null),
@@ -1092,7 +1102,7 @@ function itemRow(it, rank, listName, mode) {
 var SECTIONS = [
   ["prize", "Turnierkarten", "trophy", "Preiskarten von Turnieren, aktuelle zuerst"],
   ["chase", "Chase und Artworks", "gem", "Gesuchte Karten aus Sets, besondere Artworks"],
-  ["display", "Displays", "box", "Englische Booster-Displays, Preis mit Versand"],
+  ["display", "Displays", "box", "Englische Booster-Displays, Preis mit Versand; Nice-to-have: alle übrigen Sets"],
   ["premium", "Premium und Jubiläum", "crown", "Premium Collections und Anniversary-Sets"],
   ["promo", "Promos", "gift", "Promo-Sets, Promo-Karten und weitere Produkte"],
   ["own", "Deine Karten", "star", "Karten, die du selbst einsortiert hast"]
@@ -1799,7 +1809,7 @@ function renderSettings() {
   v.appendChild(list([row({ title: "Datenstand", price: "",
       sub: [h("span", { text: "Kartenpreise vom " + dayText(d.day) }), h("span", { text: "Displays " + timeText(state.displays && state.displays.generated_at) }),
             h("span", { text: d.usd_to_eur ? "1 $ = " + d.usd_to_eur.toFixed(3).replace(".", ",") + " €" : "" })] }),
-    row({ title: "App-Version", price: APP_VERSION, sub: [h("span", { text: "Neu: Heute, Sammlung (Must-have, Nice-to-have, Besitz) mit festen Bereichen, Kalender, nur englische Preise für Einzelkarten, Push bei offenen Vorbestellungen, neues Logo" })] }),
+    row({ title: "App-Version", price: APP_VERSION, sub: [h("span", { text: "Neu: alle übrigen englischen Displays unter Nice-to-have; Heute, Sammlung mit festen Bereichen, Kalender, nur englische Preise für Einzelkarten, Push bei offenen Vorbestellungen, neues Logo" })] }),
     row({ title: "KI-Modell", price: m.active ? "aktiv" : "aus",
       sub: m.active ? [h("span", { text: "trainiert am " + dayText(m.trained_at) }), h("span", { text: pct(m.top10_hit_rate) + " Treffer bei den stärksten Signalen (alle Karten " + pct(m.base_rate) + ")" })]
                     : [h("span", { text: "Startet nach Archiv-Import und erstem Training." })] })]));

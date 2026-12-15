@@ -243,7 +243,7 @@ def is_eu_english_box(name: str, id_category: int | None) -> bool:
 
 def _name_words(text: str) -> set[str]:
     """Lower-case words; "Vol. 2" becomes "vol2" so volumes can be compared."""
-    text = re.sub(r"\bvol(?:ume)?\.?\s*(\d+)", r"vol\1", (text or "").lower())
+    text = re.sub(r"\bvol(?:ume)?\.?\s*(\d+)", r"vol\1", (text or "").lower().replace("\u2019", "'"))
     return set(re.findall(r"[a-z0-9']+", text))
 
 
@@ -267,6 +267,45 @@ def find_box(conn: sqlite3.Connection, set_name: str) -> sqlite3.Row | None:
                 and _volume(name_words) == volume):
             return row
     return None
+
+
+SET_CODE_RE = re.compile(r"^\s*(OP|EB|PRB|PEB|ST)\s*-?\s*(\d{1,2})\b", re.IGNORECASE)
+
+
+def find_box_by_code(conn: sqlite3.Connection, code: str | None) -> sqlite3.Row | None:
+    """English booster box whose name carries the set code ("OP19 Booster Box" for OP-19), newest first.
+    Cardmarket names new sets like this until Bandai publishes the English set name."""
+    m = SET_CODE_RE.match(code or "")
+    if not m:
+        return None
+    pattern = re.compile(rf"(?<![A-Z]){m.group(1)}\s*-?\s*0*{int(m.group(2))}(?!\d)", re.IGNORECASE)
+    for row in conn.execute("SELECT * FROM cm_products WHERE id_category = ? ORDER BY date_added DESC",
+                            (BOOSTER_BOX_CATEGORY,)):
+        if is_eu_english_box(row["name"], row["id_category"]) and pattern.search(row["name"] or ""):
+            return row
+    return None
+
+
+def box_for(conn: sqlite3.Connection, cardmarket_name: str | None, set_name: str | None,
+            display_name: str | None = None) -> sqlite3.Row | None:
+    """The Cardmarket booster box of a display from `displays.toml`: exact Cardmarket name, else the set name,
+    else the set code at the start of the display name ("OP-19 Come In, World" → "OP19 Booster Box")."""
+    row = find(conn, cardmarket_name) if cardmarket_name else None
+    if row is None and set_name:
+        row = find_box(conn, set_name)
+    if row is None and display_name:
+        row = find_box_by_code(conn, display_name)
+    return row
+
+
+def other_boxes(conn: sqlite3.Connection, own_ids: set[int], day: str | None = None) -> list[dict]:
+    """All English booster boxes that are not in `displays.toml`, with the latest prices (for Nice-to-have)."""
+    day = day or latest_day(conn)
+    rows = conn.execute(
+        "SELECT c.id_product, c.name, c.id_category, c.date_added, p.low, p.trend FROM cm_products c "
+        "LEFT JOIN cm_prices p ON p.id_product = c.id_product AND p.day = ? WHERE c.id_category = ? "
+        "ORDER BY c.date_added DESC", (day, BOOSTER_BOX_CATEGORY)).fetchall()
+    return [dict(r) for r in rows if r["id_product"] not in own_ids and is_eu_english_box(r["name"], r["id_category"])]
 
 
 def find(conn: sqlite3.Connection, name: str) -> sqlite3.Row | None:
