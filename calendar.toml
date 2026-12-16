@@ -37,13 +37,13 @@ source = "Bandai (en.onepiece-cardgame.com)"
 name = "Premium Card Collection -Best Selection vol.7-"
 kind = "Premium"
 release = "2026-12-25"
-preorder = "Premium Bandai USA und Händler; Stand 15.12.2026 Reservierungsanfrage für 45 € (über UVP, höchstens 2 pro Person) bei Allerlei Spielerei, Hannover (unverbindlich, nur Abholung, Zahlung erst dort); online vorbestellbar, aber über UVP: lootcave.de 39,90 € + Versand (Termin dort 26.12.2026, https://lootcave.de/shop/one-piece-best-selection-vol-7-card-collection/), daesu-cards.de 59,99 €; ausverkauft: mikiscardshop.at (36,99 € und 39,99 €), card-knights.de (39 €), onytcg.com (44,90 €), Stand 14.12.2026 auch universetcg.com (45 €); fantasysphere.net (39,90 €) nicht im Verkauf; Stand 16.12.2026 zenocards.com 34,99 € „Verkauf noch nicht gestartet“, s-games.at 45 € nicht bestellbar, thecardvault.co.uk 19,95 £ (UK) ausverkauft"
+preorder = "Premium Bandai USA und Händler; Stand 15.12.2026 Reservierungsanfrage für 45 € (über UVP, höchstens 2 pro Person) bei Allerlei Spielerei, Hannover (unverbindlich, nur Abholung, Zahlung erst dort); online vorbestellbar, aber über UVP: lootcave.de 39,90 € + Versand (Termin dort 26.12.2026, https://lootcave.de/shop/one-piece-best-selection-vol-7-card-collection/), daesu-cards.de 59,99 €; ausverkauft: mikiscardshop.at (36,99 € und 39,99 €), card-knights.de (39 €), onytcg.com (44,90 €), Stand 14.12.2026 auch universetcg.com (45 €); fantasysphere.net (39,90 €) nicht im Verkauf; Stand 16.12.2026 zenocards.com 34,99 € „Verkauf noch nicht gestartet“, s-games.at 45 € nicht bestellbar, thecardvault.co.uk 19,95 £ (UK) ausverkauft, ktcards.de 44,99 € ab 25.12.2026 zuerst nur im Laden in Kaltenkirchen, keine Vorbestellung"
 price = "24,99 £ (UVP UK)"
 where = "Premium Bandai (USA) und Händler"
 link = "https://en.onepiece-cardgame.com/news/nextplan_2026.html"
 strategy = "Premium Card Collection: nur zum UVP oder knapp darüber kaufen, nicht beim Scalper."
-source = "Bandai (Next Plan 2026); Termin und Preise: universetcg.com, onytcg.it, mikiscardshop.at, totalcards.net, allerleispielerei.de, lootcave.de, card-knights.de, daesu-cards.de, fantasysphere.net, zenocards.com, s-games.at, thecardvault.co.uk"
-note = "Termin je nach Händler 25.12.2026 (universetcg.com, onytcg.it, allerleispielerei.de) bis 08.01.2027 (man-of-games.de)."
+source = "Bandai (Next Plan 2026); Termin und Preise: universetcg.com, onytcg.it, mikiscardshop.at, totalcards.net, allerleispielerei.de, lootcave.de, card-knights.de, daesu-cards.de, fantasysphere.net, zenocards.com, s-games.at, thecardvault.co.uk, ktcards.de"
+note = "Termin je nach Händler 25.12.2026 (universetcg.com, onytcg.it, allerleispielerei.de, ktcards.de) bis 08.01.2027 (man-of-games.de)."
 max_eur = 33
 
 [[entry.watch]]
@@ -66,13 +66,13 @@ url = "https://zenocards.com/products/one-piece-premium-card-collection-best-sel
 name = "Extra Booster -EAST BLUE- [EB-06]"
 kind = "Booster"
 release = "2027-01-29"
-preorder = "Stand 15.12.2026 Reservierungsanfrage offen bei Allerlei Spielerei, Hannover (unverbindlich, nur Abholung, Zahlung erst dort): 132 € (Display wird bei der Abholung geöffnet), versiegelt 156 €, höchstens 2 pro Person. Online vorbestellbar: cardlantis.de 139,99 € + Versand (laut Shop-Daten, Bewertungen nicht geprüft). Noch nicht bestellbar: comicplanet.de 114,99 € und zenocards.com 129,99 €, cardcosmos.de Preis folgt; ausverkauft: oupi.eu 119,76 €, card-collector.net 120 €, zillerstore.it 120 €, bartostore.es 130 €, daesu-cards.de 149,99 €. Über UVP: turolgames.com 150 € (Status unklar), tbhstore.eu 199,95 €, universetcg.com 288 € (Stand 14.12.2026)"
+preorder = "Stand 15.12.2026 Reservierungsanfrage offen bei Allerlei Spielerei, Hannover (unverbindlich, nur Abholung, Zahlung erst dort): 132 € (Display wird bei der Abholung geöffnet), versiegelt 156 €, höchstens 2 pro Person. Online vorbestellbar: cardlantis.de 139,99 € + Versand (laut Shop-Daten, Bewertungen nicht geprüft). Noch nicht bestellbar: comicplanet.de 114,99 € und zenocards.com 129,99 €, cardcosmos.de Preis folgt; ausverkauft: oupi.eu 119,76 €, card-collector.net 120 €, zillerstore.it 120 €, bartostore.es 130 €, daesu-cards.de 149,99 €. Über UVP: turolgames.com 150 € (Status unklar), tbhstore.eu 199,95 €, universetcg.com 288 € (Stand 14.12.2026). Neu Stand 16.12.2026: card-knights.de 130 € ausverkauft (Versand ab 150 € kostenlos), totalcards.net 119,75 £ (UK) „Coming Soon“"
 price = "4,99 $ pro Booster (UVP USA)"
 contents = "Set mit 67+1 Kartenarten rund um das East Blue"
 where = "Händler und Spieleläden"
 link = "https://en.onepiece-cardgame.com/products/eb06.html"
 strategy = "Display beim Händler zum Ladenpreis vorbestellen; Chase-Karten erst 3 bis 4 Wochen nach Release kaufen."
-source = "Bandai (en.onepiece-cardgame.com); Shops: allerleispielerei.de, oupi.eu, bartostore.es, cardcosmos.de, comicplanet.de, zenocards.com, card-collector.net, cardlantis.de, daesu-cards.de, zillerstore.it, turolgames.com, tbhstore.eu, universetcg.com"
+source = "Bandai (en.onepiece-cardgame.com); Shops: allerleispielerei.de, oupi.eu, bartostore.es, cardcosmos.de, comicplanet.de, zenocards.com, card-collector.net, cardlantis.de, daesu-cards.de, zillerstore.it, turolgames.com, tbhstore.eu, universetcg.com, card-knights.de, totalcards.net"
 
 [[entry.shops]]
 name = "Allerlei Spielerei Hannover (Reservierung, nur Abholung, versiegelt +24 €)"
@@ -105,8 +105,8 @@ name = "Cardlantis (139,99 €)"
 url = "https://cardlantis.de/products/one-piece-card-game-eb-06-extra-booster-display-englisch-preorder-eta-29-01-2027"
 
 [[entry.watch]]
-name = "Zillerstore (Italien, 120 €, ausverkauft)"
-url = "https://www.zillerstore.it/de/products/one-piece-card-game-box-extra-booster-eb-06-eng"
+name = "Card Knights (130 €, ausverkauft)"
+url = "https://www.card-knights.de/products/one-piece-eb06-extra-booster-display-24-booster-en"
 
 [[entry]]
 name = "Booster Pack -COME IN, WORLD- [OP-19]"
@@ -161,6 +161,18 @@ where = "Händler und Spieleläden"
 strategy = "Nur zum Ladenpreis mitnehmen; interessant ist vor allem die DON!!-Karte."
 source = "@OPMerchandise (X) und TCGplayer; Händler: mikiscardshop.at, comicplanet.de, masterpacks.pt, onytcg.com, renexx.nl, zenocards.com"
 note = "Auf den geprüften Bandai-Seiten noch nicht gefunden, UVP offen."
+
+[[entry.watch]]
+name = "Comicplanet (16,99 €, noch nicht bestellbar)"
+url = "https://www.comicplanet.de/sammelkarten/one-piece/booster-op/one-piece-cg-double-pack-dp14-englisch"
+
+[[entry.watch]]
+name = "Zenocards (19,99 €, Verkauf noch nicht gestartet)"
+url = "https://zenocards.com/products/one-piece-card-game-dp-14-double-pack-set-vol-14"
+
+[[entry.watch]]
+name = "Miki's Cardshop (Österreich, 19,99 €, ausverkauft)"
+url = "https://www.mikiscardshop.at/collections/vorbestellung/products/one-piece-card-game-double-pack-set-dp-14-englisch"
 
 [[entry]]
 name = "Premium Card Collection -29th Anniversary Edition-"
@@ -276,6 +288,10 @@ strategy = "Nur zum Ladenpreis mitnehmen; interessant ist vor allem die DON!!-Ka
 source = "Händler: onytcg.com, comicplanet.de, allerleispielerei.de"
 note = "Von Bandai auf Englisch noch nicht angekündigt, UVP offen; Termin laut onytcg.com, comicplanet.de und allerleispielerei.de, vorbehaltlich."
 
+[[entry.watch]]
+name = "Comicplanet (19,99 €, noch nicht bestellbar)"
+url = "https://www.comicplanet.de/sammelkarten/one-piece/booster-op/one-piece-cg-double-pack-dp15-englisch"
+
 [[entry]]
 name = "Illustration Box [IB-11/IB-12]"
 kind = "Promo-Set"
@@ -317,7 +333,7 @@ url = "https://www.comicplanet.de/sammelkarten/one-piece/specials-op/one-piece-c
 name = "Chinese 3rd Anniversary Set (Englisch)"
 kind = "Premium"
 release = "2027-07-02"
-preorder = "Premium Bandai USA vom 04.08. bis 20.08.2026 (vorbei). Händler führen es als „Chinese version 3rd Anniversary Set - EN“. Stand 16.12.2026 in Europa bei keinem geprüften Shop bestellbar: uplay.it 125,95 € (Italien, Versand 5,90 €) nicht verfügbar, industria61.com (Spanien) nicht reservierbar, zenocards.com Preis und Verkaufsstart offen (Sprache dort widersprüchlich angegeben), totalcards.net (UK) „Pre-order stock will be available soon“. Über UVP: gameware.at 199,99 € (Österreich, „Bestelle jetzt vor“, aber ohne Bestell-Schaltfläche, Sprache nicht angegeben), metagames.ch 299,95 CHF und senpaimangashop.com 699,99 € ausverkauft"
+preorder = "Premium Bandai USA vom 04.08. bis 20.08.2026 (vorbei). Händler führen es als „Chinese version 3rd Anniversary Set - EN“. Stand 16.12.2026 in Europa bei keinem geprüften Shop bestellbar: uplay.it 125,95 € (Italien, Versand 5,90 €) nicht verfügbar, industria61.com (Spanien, kein Versand ins Ausland) nicht reservierbar, zenocards.com Preis und Verkaufsstart offen (Sprache dort widersprüchlich angegeben), totalcards.net (UK) „Pre-order stock will be available soon“. Über UVP: gameware.at 199,99 € (Österreich, „Bestelle jetzt vor“, aber ohne Bestell-Schaltfläche, Sprache nicht angegeben), metagames.ch 299,95 CHF und senpaimangashop.com 699,99 € ausverkauft"
 price = "100 $ (UVP USA); 99,99 £ (UVP UK)"
 contents = "11 Promo-Karten, 10 DON!!-Karten, Playmat, Storage Box, 70 Sleeves"
 where = "Premium Bandai (USA); EU-Händler; EAN 810199508016"
@@ -331,16 +347,20 @@ max_eur = 132
 name = "uplay.it (Italien, 125,95 €, nicht verfügbar)"
 url = "https://www.uplay.it/en/gioco-da-tavolo-one-piece-card-game-chinese-version-3rd-anniversary-set.html"
 
+[[entry.watch]]
+name = "Zenocards (Deutschland, Preis folgt; vor dem Kauf prüfen, ob es die englische Fassung ist)"
+url = "https://zenocards.com/products/one-piece-chinese-3rd-anniversary-set"
+
 [[entry]]
 name = "4th Anniversary Set (Englisch)"
 kind = "Premium"
 release = "2027-07-02"
-preorder = "Stand 16.12.2026 Reservierungsanfrage offen bei Allerlei Spielerei, Hannover (https://allerleispielerei.de/reservierung/one-piece/japanese-4th-anniversary-set/): höchstens 1 pro Person, unverbindlich, keine Anzahlung, nur Abholung, Preis noch offen (richtet sich nach dem Marktpreis in der Release-Woche). Offizielle Vorbestellung vorbei; Händler führen es als „Japanese 4th Anniversary Set - EN“. Sonst bei keinem geprüften Shop bestellbar (Stand 15.12.2026): ptmerch.com (199,90 €), boardgamezone.eu (211,73 €), card-knights.de (222,22 €), funnypopbox.com (259,90 €), uplay.it (270 €), cartemagic.com (399,95 €) und totalcards.net (599,95 £) ausverkauft; ktcards.de 249,90 € ab 02.07.2027 zuerst nur im Laden in Kaltenkirchen, keine Reservierung; dracoon.nl angekündigt (Preis und Verkaufsstart offen, Versand in Europa ab 3,99 €); Stand 14.12.2026 industria61.com nicht reservierbar, fantasysphere.net (239,90 €) nicht im Verkauf; neu Stand 16.12.2026: zenocards.com kündigt es an (Preis und Verkaufsstart offen, Versand aus Deutschland, ab 150 € kostenlos)"
+preorder = "Stand 16.12.2026 Reservierungsanfrage offen bei Allerlei Spielerei, Hannover (https://allerleispielerei.de/reservierung/one-piece/japanese-4th-anniversary-set/): höchstens 1 pro Person, unverbindlich, keine Anzahlung, nur Abholung, Preis noch offen (richtet sich nach dem Marktpreis in der Release-Woche). Offizielle Vorbestellung vorbei; Händler führen es als „Japanese 4th Anniversary Set - EN“. Sonst bei keinem geprüften Shop zu höchstens 300 € bestellbar: boardgamezone.eu (211,73 €), card-knights.de (222,22 €), funnypopbox.com (259,90 €) und uplay.it (270 €) ausverkauft (Stand 16.12.2026), ebenso ptmerch.com (199,90 €), cartemagic.com (399,95 €) und totalcards.net (599,95 £) (Stand 15.12.2026); ktcards.de 249,90 € ab 02.07.2027 zuerst nur im Laden in Kaltenkirchen, keine Reservierung; dracoon.nl angekündigt (Preis und Verkaufsstart offen, Versand in Europa ab 3,99 €); Stand 16.12.2026 industria61.com nicht reservierbar (kein Versand ins Ausland), fantasysphere.net (239,90 €) nicht im Verkauf; jap-one.com führt es, die Seite ließ sich aber nicht auslesen (Preis und Verfügbarkeit selbst prüfen: https://jap-one.com/fr/japanese-4th-anniversary-set-en-one-piece-card-game-810199503820.html); zenocards.com kündigt es an (Preis und Verkaufsstart offen, Versand aus Deutschland, ab 150 € kostenlos)"
 price = "Händler-UVP rund 218 €; 169,99 £ (UVP UK)"
 contents = "9 Promo-Karten, 70 Sleeves, Playmat, Deck Case, Storage Box (Design GOO CHOKI PAR)"
 where = "EU-Händler über Blackfire; Bandai-Nr. 2873815, EAN 810199503820"
 strategy = "Ziel höchstens 300 € inkl. Versand. Reservierungsanfrage in Hannover kostet nichts: jetzt stellen und bei der Abholung nur bis 300 € nehmen. Der Display-Sniper meldet eBay-Angebote bis 300 €."
-source = "Händlerseiten (allerleispielerei.de, boardgamezone.eu, blackfire.eu, asmodee.co.uk, zenocards.com); Termin: ktcards.de, tcgfactory.com, man-of-games.de"
+source = "Händlerseiten (allerleispielerei.de, boardgamezone.eu, blackfire.eu, asmodee.co.uk, zenocards.com, industria61.com, fantasysphere.net, jap-one.com); Termin: ktcards.de, tcgfactory.com, man-of-games.de"
 keep = true
 max_eur = 300
 
@@ -393,6 +413,28 @@ url = "https://ktcards.de/one-piece-premium-card-collection-best-selection-ace-s
 [[entry.watch]]
 name = "Zenocards (Preis folgt, Verkauf noch nicht gestartet)"
 url = "https://zenocards.com/products/products-one-piece-premium-card-collection-ace-sabo-luffy"
+
+[[entry]]
+name = "ST-37 & ST-38 Release Event"
+kind = "Event"
+date = "2026-12-18"
+preorder = "Turniere vom 18.12.2026 bis 10.01.2027 im Spieleladen, nur mit den Starter Decks ST-37 oder ST-38; Anmeldung über Bandai TCG+ seit 04.12.2026"
+contents = "Preise laut Bandai: Participation Pack mit OP14-083 Ms. Wednesday und EB03-006 Nami, Winner Pack mit eigener Version von OP14-083 Ms. Wednesday"
+where = "Spieleläden (Suche in Bandai TCG+)"
+link = "https://en.onepiece-cardgame.com/events/store-tournament-st37-38.html"
+strategy = "Interessant ist vor allem die Sieger-Version der Ms. Wednesday: nicht in den Ausgabestart kaufen, Preise bis nach dem 10.01.2027 beobachten."
+source = "Bandai (en.onepiece-cardgame.com)"
+
+[[entry]]
+name = "Pirates Party 2027 Vol. 1"
+kind = "Event"
+date = "2027-01-01"
+preorder = "Turniere vom 01.01. bis 28.02.2027 im Spieleladen; teilnehmende Läden über Bandai TCG+"
+contents = "Teilnahmepreis laut Bandai: Promo P-162 Mr.Prince"
+where = "Spieleläden (Suche in Bandai TCG+)"
+link = "https://en.onepiece-cardgame.com/events/pirates-party-vol1-2027.html"
+strategy = "Teilnahme-Promo: beim Turnier mitnehmen, nicht in den Ausgabestart kaufen; Preise bis nach Februar beobachten."
+source = "Bandai (en.onepiece-cardgame.com)"
 
 [[entry]]
 name = "Store Tournament 2027 Vol. 1"
