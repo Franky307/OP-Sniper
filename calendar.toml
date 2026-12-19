@@ -108,6 +108,28 @@ name = "Zatu (UK, 24,99 £, ausverkauft, liefert nach Deutschland)"
 url = "https://zatu.com/products/one-piece-card-game-premium-card-collection-best-selection-vol-7"
 
 [[entry]]
+name = "Official Playmat Limited Edition vol.6 (mit Yamato-Leader)"
+kind = "Premium"
+release = "2026-12-25"
+preorder = "Premium Bandai USA, Australien, Neuseeland; in Europa nur über Händler. Stand 19.12.2026 keine offene Online-Vorbestellung mit sichtbarem Preis gefunden: ktcards.de 45 € ab 25.12.2026 zuerst nur im Laden in Kaltenkirchen, Restbestand danach online, keine Reservierung; ausverkauft: card-collector.net 44 €, card-knights.de 46 €, yugi-oase.de 69,90 €, tcg.otakuya.es 67,99 € (Spanien), zatu.com 24,99 £ (UK, unter UVP, in der Shop-Übersicht „Sold out“, Versand nach Deutschland laut Shop-FAQ, Kosten erst an der Kasse); noch nicht bestellbar: universetcg.com 59,90 €, amazingtoys.ch 39,90 CHF (Schweiz). tcgcave.com zeigt „Vorbestellen“, den Preis aber erst nach Anmeldung (selbst prüfen: https://tcgcave.com/One-Piece-Official-Playmat-Limited-Edition-Vol-6). Achtung: jumpichiban.com (88 $) verkauft die japanische Ausgabe"
+price = "30 $ (UVP USA); 29,99 £ (UVP UK)"
+contents = "1 Spielmatte mit eigener Illustration und 1 Karte mit Sonder-Design (laut card-knights.de und TCGplayer Leader OP16-079 Yamato)"
+where = "Premium Bandai (USA, Australien, Neuseeland) und Händler; Bandai-Nr. 2863373, EAN 810199502267"
+link = "https://en.onepiece-cardgame.com/products/playmat_limited006.html"
+strategy = "Nur zum UVP oder knapp darüber kaufen. Der Wert steckt in der Leader-Karte: Aus den Vorgängern kosten die Karten allein bei TCGplayer rund 396 € (Vol.5 Luffy), 334 € (Vol.4 Zoro) und 77 € (Vol.3 Usopp), Stand 19.12.2026. Für Yamato gibt es noch keinen Marktpreis."
+source = "Bandai (en.onepiece-cardgame.com); UVP UK, Nummer und EAN: asmodee.co.uk; Händler: ktcards.de, card-collector.net, card-knights.de, yugi-oase.de, tcg.otakuya.es, zatu.com, universetcg.com, amazingtoys.ch, tcgcave.com, jumpichiban.com; Kartenpreise: TCGplayer"
+note = "Termin laut ktcards.de, card-knights.de, card-collector.net, universetcg.com und zatu.com; asmodee.co.uk nennt den 08.01.2027. Bandai nennt auf der Produktseite keinen Termin."
+max_eur = 40
+
+[[entry.watch]]
+name = "KTCards (45 €, zuerst im Laden, Rest online)"
+url = "https://ktcards.de/One-Piece-Official-Playmat-Limited-Edition-Vol-6-EN"
+
+[[entry.watch]]
+name = "Zatu (UK, 24,99 £, ausverkauft, liefert nach Deutschland)"
+url = "https://zatu.com/products/one-piece-card-game-official-playmat-limited-edition-vol-6"
+
+[[entry]]
 name = "Premium Card Collection -Ace & Sabo & Luffy-"
 kind = "Premium"
 release = "2027-04-02"
@@ -344,11 +366,11 @@ url = "https://cardlantis.de/products/one-piece-card-game-op20-englisch-preorder
 name = "Booster Pack [OP-21]"
 kind = "Booster"
 release = "2027-08-20"
-preorder = "Stand 18.12.2026 keine offene Vorbestellung zum Ladenpreis gefunden. Zum Ladenpreis gelistet, aber ausverkauft: oupi.eu 119,76 € (Frankreich, englisches Display; https://oupi.eu/en/booster-box-one-piece/8500-op-21-sealed-booster-box-english-one-piece-card-game.html; der Wächter kann die Seite nicht lesen, ab und zu selbst nachsehen). Weit über Ladenpreis: brickznmore.myshopify.com 250 € (Seite widersprüchlich: „Ausverkauft“ und zugleich „auf Lager“; laut Shop noch keine Zusage vom Lieferanten, Stornierung möglich), bananagames.ca 499,95 CAD (Kanada, Versand nur Kanada und USA)"
+preorder = "Stand 18.12.2026 keine offene Vorbestellung zum Ladenpreis gefunden. Zum Ladenpreis gelistet, aber ausverkauft: oupi.eu 119,76 € (Frankreich, englisches Display; https://oupi.eu/en/booster-box-one-piece/8500-op-21-sealed-booster-box-english-one-piece-card-game.html; der Wächter kann die Seite nicht lesen, ab und zu selbst nachsehen). Weit über Ladenpreis: brickznmore.myshopify.com 250 € (Seite widersprüchlich: „Ausverkauft“ und zugleich „auf Lager“; laut Shop noch keine Zusage vom Lieferanten, Stornierung möglich), bananagames.ca 499,95 CAD (Kanada, Versand nur Kanada und USA), neu Stand 19.12.2026 bagsofswank.co.uk ab 218,42 £ (UK, Vorbestellung offen, Versand in die EU nicht angegeben)"
 contents = "Hauptset OP-21; Inhalt des Displays von Bandai noch nicht bestätigt"
 where = "Händler und Spieleläden"
 strategy = "Noch nicht vorbestellen: 250 € sind rund das Doppelte dessen, was Displays von OP-19 und OP-20 zum Ladenpreis kosten (120 bis 140 €). Auf Bandais Ankündigung und deutsche Händler warten."
-source = "Händler: bananagames.ca (Termin), oupi.eu (Monat und Ladenpreis), brickznmore.myshopify.com"
+source = "Händler: bananagames.ca (Termin), oupi.eu (Monat und Ladenpreis), brickznmore.myshopify.com, bagsofswank.co.uk"
 note = "Von Bandai auf Englisch noch nicht angekündigt, Name und UVP offen. Genauer Termin nur laut bananagames.ca („expected“), vorbehaltlich; bei OP-20 nannte dieser Händler einen früheren Termin als die europäischen Shops. oupi.eu nennt August 2027 ohne Tag."
 
 [[entry]]
