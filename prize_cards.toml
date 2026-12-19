@@ -1,4 +1,4 @@
-# Katalog der Turnier-Preiskarten ab Top 64 (englisch), Stand 14.12.2026.
+# Katalog der Turnier-Preiskarten ab Top 64 (englisch), Stand 19.12.2026.
 # Grundlage: Preislisten auf en.onepiece-cardgame.com und die Kartenliste im Strategie-Dokument.
 #
 # Felder:
@@ -16,7 +16,7 @@
 # Findet die App eine Karte nicht, steht sie im Bericht unter "nicht gefunden": dann name_contains anpassen.
 # Preiskarten, die hier fehlen, erkennt die App zusätzlich automatisch am Namen ("Top 16", "Serial" ...).
 
-# --- Regionals 26-27 Season 2 (läuft seit August 2026) ---
+# --- Regionals 26-27 Season 2 (August 2026 bis 20.12.2026, letzter Termin Flemington, Australien) ---
 [[card]]
 name = "Monkey.D.Luffy OP15-119"
 event = "Regionals 26-27 Season 2"
@@ -128,7 +128,7 @@ name_contains = ["Coliseum"]
 name_excludes = ["Premium Card Collection", "Playmat"]
 search = "One Piece OP14-060 Doflamingo Flame-Flame Fruit Coliseum"
 
-# --- Large Scale Extra Grand Battle 2026 (seit Oktober 2026) ---
+# --- Large Scale Extra Grand Battle 2026 (Oktober 2026 bis 29.11.2026, letzter Termin Elche, Spanien) ---
 # Quelle: https://en.onepiece-cardgame.com/events/extra-grand-battle-l-2026.html
 [[card]]
 name = "Yamato EB02-006 nummeriert"

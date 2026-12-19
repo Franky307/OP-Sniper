@@ -32,7 +32,17 @@ realert_days = 7        # dieselbe Karte frühestens nach 7 Tagen erneut melden 
 # Namensteile, die eine knappe Version (Stufe 1) kennzeichnen.
 tier1_keywords = ["Manga", "Treasure Cup", "Championship", "Serial", "Winner", "Finalist", "Top 4", "Top 8", "Top 16", "Trophy", "Gold"]
 # Kartennummern mit angekündigtem Reprint: Kaufstopp.
-reprint_numbers = []
+reprint_numbers = [
+    # Alabasta Promo Pack (Teilnahmepreis Championship 26-27 Finals Season 2 und Last Chance Qualifier, Januar 2027):
+    # enthält dieselben Nummern wie die Premium Card Collections -Live Action Edition vol.2- (November 2026).
+    # Ob das Bild gleich ist, sagt Bandai nicht. Stand 19.12.2026.
+    # https://en.onepiece-cardgame.com/events/26-27_Finals_Season_2.html
+    "P-136", "P-137", "P-138", "P-139", "P-140", "P-141", "P-142",  # Straw Hat Crew (collection-drama002.html)
+    "P-143", "P-144", "P-145", "P-146", "P-147", "P-148", "P-149",  # Baroque Works (collection-drama003.html)
+    # Promo Tony Tony.Chopper: nach der Mall Tour 2026 wieder bei der Mall Tour 2027 (ab 15.01.2027).
+    # https://en.onepiece-cardgame.com/events/malltour2027.html
+    "OP09-029",
+]
 
 # Medien-Starts: +5 Punkte für passende Charaktere 30 bis 90 Tage vorher.
 # Beispiele, Daten und Charaktere bitte pflegen.
