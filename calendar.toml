@@ -77,13 +77,13 @@ url = "https://funnypopbox.com/product/pre-order-one-piece-japanese-4th-annivers
 name = "Premium Card Collection -Best Selection vol.7-"
 kind = "Premium"
 release = "2026-12-25"
-preorder = "Premium Bandai USA und Händler; die Reservierung bei Allerlei Spielerei, Hannover (45 €) ist beendet, die Seite gibt es nicht mehr (Stand 19.12.2026); online vorbestellbar, aber über UVP: lootcave.de 39,90 € + Versand (Termin dort 26.12.2026, Stand 19.12.2026 widersprüchlich: Seite „Auf Lager 2-3 Tage“, Shop-Daten „nicht vorrätig“, https://lootcave.de/shop/one-piece-best-selection-vol-7-card-collection/), daesu-cards.de 59,99 €; ausverkauft: mikiscardshop.at (36,99 € und 39,99 €), card-knights.de (39 €), onytcg.com (44,90 €), Stand 14.12.2026 auch universetcg.com (45 €); fantasysphere.net (39,90 €) nicht im Verkauf; Stand 16.12.2026 zenocards.com 34,99 € „Verkauf noch nicht gestartet“, s-games.at 45 € nicht bestellbar, thecardvault.co.uk 19,95 £ (UK) ausverkauft, ktcards.de 44,99 € ab 25.12.2026 zuerst nur im Laden in Kaltenkirchen, keine Vorbestellung; Stand 17.12.2026 zatu.com 24,99 £ (UK, zum UVP, Versand nach Deutschland laut Shop-FAQ, Kosten erst an der Kasse) und battle-bear-sb.de 70 € (weit über UVP) ausverkauft; Stand 19.12.2026 boosterhunters.be 49,95 € vorbestellbar (Belgien, rund das Doppelte des UVP), masterofgames.es 44,96 € ausverkauft, Stand 20.12.2026 auch joyboycomics.it 45 € (Italien, Sprache nicht angegeben), Stand 21.12.2026 auch eternacards.co.uk 24,95 £ (UK, Versand in die EU nicht angegeben)"
+preorder = "Premium Bandai USA und Händler; die Reservierung bei Allerlei Spielerei, Hannover (45 €) ist beendet, die Seite gibt es nicht mehr (Stand 19.12.2026); online vorbestellbar, aber über UVP: lootcave.de 39,90 € + Versand (Termin dort 26.12.2026, Stand 19.12.2026 widersprüchlich: Seite „Auf Lager 2-3 Tage“, Shop-Daten „nicht vorrätig“, https://lootcave.de/shop/one-piece-best-selection-vol-7-card-collection/), daesu-cards.de 59,99 €; ausverkauft: mikiscardshop.at (36,99 € und 39,99 €), card-knights.de (39 €), onytcg.com (44,90 €), Stand 14.12.2026 auch universetcg.com (45 €); fantasysphere.net (39,90 €) nicht im Verkauf; Stand 16.12.2026 zenocards.com 34,99 € „Verkauf noch nicht gestartet“, s-games.at 45 € nicht bestellbar, thecardvault.co.uk 19,95 £ (UK) ausverkauft, ktcards.de 44,99 € ab 25.12.2026 zuerst nur im Laden in Kaltenkirchen, keine Vorbestellung; Stand 17.12.2026 zatu.com 24,99 £ (UK, zum UVP, Versand nach Deutschland laut Shop-FAQ, Kosten erst an der Kasse) und battle-bear-sb.de 70 € (weit über UVP) ausverkauft; Stand 19.12.2026 boosterhunters.be 49,95 € vorbestellbar (Belgien, rund das Doppelte des UVP), masterofgames.es 44,96 € ausverkauft, Stand 20.12.2026 auch joyboycomics.it 45 € (Italien, Sprache nicht angegeben), Stand 21.12.2026 auch eternacards.co.uk 24,95 £ (UK, Versand in die EU nicht angegeben), Stand 22.12.2026 auch vaultofdelights.com 150 € (Kroatien, rund das Sechsfache des UVP)"
 price = "25 $ (UVP USA); 24,99 £ (UVP UK)"
 contents = "12 Karten und ein Kartenheft"
 where = "Premium Bandai (USA, Australien, Neuseeland) und Händler"
 link = "https://en.onepiece-cardgame.com/products/card_collection_007.html"
 strategy = "Premium Card Collection: nur zum UVP oder knapp darüber kaufen, nicht beim Scalper."
-source = "Bandai (en.onepiece-cardgame.com, Produktseite und Next Plan 2026); Termin und Preise: universetcg.com, onytcg.it, mikiscardshop.at, totalcards.net, allerleispielerei.de, lootcave.de, card-knights.de, daesu-cards.de, fantasysphere.net, zenocards.com, s-games.at, thecardvault.co.uk, ktcards.de, zatu.com, battle-bear-sb.de, boosterhunters.be, masterofgames.es, joyboycomics.it, eternacards.co.uk"
+source = "Bandai (en.onepiece-cardgame.com, Produktseite und Next Plan 2026); Termin und Preise: universetcg.com, onytcg.it, mikiscardshop.at, totalcards.net, allerleispielerei.de, lootcave.de, card-knights.de, daesu-cards.de, fantasysphere.net, zenocards.com, s-games.at, thecardvault.co.uk, ktcards.de, zatu.com, battle-bear-sb.de, boosterhunters.be, masterofgames.es, joyboycomics.it, eternacards.co.uk, vaultofdelights.com"
 note = "Termin je nach Händler 25.12.2026 (universetcg.com, onytcg.it, allerleispielerei.de, ktcards.de) bis 08.01.2027 (man-of-games.de)."
 max_eur = 33
 
@@ -593,6 +593,17 @@ where = "Spieleläden (Suche in Bandai TCG+: „[ENG] ONE PIECE Store Tournament
 link = "https://en.onepiece-cardgame.com/events/02_573.html"
 strategy = "Kollaborations-DON!!-Karten gibt es nur bei diesem Turnier: nicht in den Ausgabestart kaufen, Preise bis nach April beobachten."
 source = "Bandai (en.onepiece-cardgame.com)"
+
+[[entry]]
+name = "Red Bull Double DON!! 2027"
+kind = "Event"
+preorder = "Laut Bandai Qualifier in Spieleläden von Februar bis März 2027, Regional Finals von März bis Mai 2027, World Final im Juni 2027 in Chicago; sechs Regionen, darunter Europa (laut anime2you.de auch Deutschland, Österreich und die Schweiz). Anmeldung über Bandai TCG+, laut anime2you.de kostenlos ab Januar 2027 und erst ab 18 Jahren; genaue Termine laut Bandai noch offen („Coming Soon“)"
+contents = "Eigenes Format: Zu den 9 normalen DON!!-Karten kommt 1 exklusive „Double DON!!“-Karte mit doppelter Stärke, die es laut anime2you.de nur beim Event gibt (nicht im Handel). Preise für Qualifier, Regional Finals und World Final laut Bandai noch nicht genannt"
+where = "Teilnehmende Spieleläden und Events (Suche in Bandai TCG+); World Final in Chicago (USA)"
+link = "https://en.onepiece-cardgame.com/events/2027_red-bull-double-don.html"
+strategy = "Die Double-DON!!-Karte gibt es nur bei diesem Turnier: nicht in den Ausgabestart kaufen. Sobald Bandai die Preise nennt, Preiskarten vormerken und nach den Qualifiern Preise beobachten."
+source = "Bandai (en.onepiece-cardgame.com); Deutschland, Anmeldung und Altersgrenze: anime2you.de (21.12.2026)"
+keep = true
 
 [[entry]]
 name = "Championship 26-27 World Finals"
