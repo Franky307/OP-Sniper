@@ -73,7 +73,7 @@ url = "https://www.uplay.it/en/gioco-da-tavolo-one-piece-card-game---4th-anniver
 name = "Premium Card Collection -Best Selection vol.7-"
 kind = "Premium"
 release = "2026-12-25"
-preorder = "Premium Bandai USA und Händler; die Reservierung bei Allerlei Spielerei, Hannover (45 €) ist beendet, die Seite gibt es nicht mehr (Stand 19.12.2026); online vorbestellbar, aber über UVP: lootcave.de 39,90 € + Versand (Termin dort 26.12.2026, Stand 19.12.2026 widersprüchlich: Seite „Auf Lager 2-3 Tage“, Shop-Daten „nicht vorrätig“, https://lootcave.de/shop/one-piece-best-selection-vol-7-card-collection/), daesu-cards.de 59,99 €; ausverkauft: mikiscardshop.at (36,99 € und 39,99 €), card-knights.de (39 €), onytcg.com (44,90 €), Stand 14.12.2026 auch universetcg.com (45 €); fantasysphere.net (39,90 €) nicht im Verkauf; Stand 16.12.2026 zenocards.com 34,99 € „Verkauf noch nicht gestartet“, s-games.at 45 € nicht bestellbar, thecardvault.co.uk 19,95 £ (UK) ausverkauft, ktcards.de 44,99 € ab 25.12.2026 zuerst nur im Laden in Kaltenkirchen, keine Vorbestellung; Stand 17.12.2026 zatu.com 24,99 £ (UK, zum UVP, Versand nach Deutschland laut Shop-FAQ, Kosten erst an der Kasse) und battle-bear-sb.de 70 € (weit über UVP) ausverkauft; Stand 19.12.2026 boosterhunters.be 49,95 € vorbestellbar (Belgien, rund das Doppelte des UVP), masterofgames.es 44,96 € ausverkauft, Stand 20.12.2026 auch joyboycomics.it 45 € (Italien, Sprache nicht angegeben), Stand 21.12.2026 auch eternacards.co.uk 24,95 £ (UK, Versand in die EU nicht angegeben), Stand 22.12.2026 auch vaultofdelights.com 150 € (Kroatien, rund das Sechsfache des UVP); Stand 25.12.2026 dracoon.nl 79,99 € vorbestellbar (Niederlande, rund das Dreifache des UVP, Sprache nicht angegeben). Am Erscheinungstag 25.12.2026 weiter nicht zum UVP bestellbar: ktcards.de (44,99 €) nur im Laden, mikiscardshop.at (36,99 €) ausverkauft (Lieferung dort 29. bis 31.12.2026), lootcave.de (39,90 €) widersprüchlich"
+preorder = "Premium Bandai USA und Händler; die Reservierung bei Allerlei Spielerei, Hannover (45 €) ist beendet, die Seite gibt es nicht mehr (Stand 19.12.2026); online vorbestellbar, aber über UVP: lootcave.de 39,90 € + Versand (Termin dort 26.12.2026, Stand 19.12.2026 widersprüchlich: Seite „Auf Lager 2-3 Tage“, Shop-Daten „nicht vorrätig“, https://lootcave.de/shop/one-piece-best-selection-vol-7-card-collection/), daesu-cards.de 59,99 €; ausverkauft: mikiscardshop.at (36,99 € und 39,99 €), card-knights.de (39 €), onytcg.com (44,90 €), Stand 14.12.2026 auch universetcg.com (45 €); fantasysphere.net (39,90 €) nicht im Verkauf; Stand 16.12.2026 zenocards.com 34,99 € „Verkauf noch nicht gestartet“, s-games.at 45 € nicht bestellbar, thecardvault.co.uk 19,95 £ (UK) ausverkauft, ktcards.de 44,99 € ab 25.12.2026 zuerst nur im Laden in Kaltenkirchen, keine Vorbestellung; Stand 17.12.2026 zatu.com 24,99 £ (UK, zum UVP, Versand nach Deutschland laut Shop-FAQ, Kosten erst an der Kasse) und battle-bear-sb.de 70 € (weit über UVP) ausverkauft; Stand 19.12.2026 boosterhunters.be 49,95 € vorbestellbar (Belgien, rund das Doppelte des UVP), masterofgames.es 44,96 € ausverkauft, Stand 20.12.2026 auch joyboycomics.it 45 € (Italien, Sprache nicht angegeben), Stand 21.12.2026 auch eternacards.co.uk 24,95 £ (UK, Versand in die EU nicht angegeben), Stand 22.12.2026 auch vaultofdelights.com 150 € (Kroatien, rund das Sechsfache des UVP); Stand 25.12.2026 dracoon.nl 79,99 € vorbestellbar (Niederlande, rund das Dreifache des UVP, Sprache nicht angegeben). Am Erscheinungstag 25.12.2026 weiter nicht zum UVP bestellbar: ktcards.de (44,99 €) nur im Laden, mikiscardshop.at (36,99 €) ausverkauft (Lieferung dort 29. bis 31.12.2026), lootcave.de (39,90 €) widersprüchlich. Stand 26.12.2026 nach dem Erscheinungstag aus der Beobachtung genommen; zuletzt bei keinem beobachteten Shop bestellbar (totalcards.net, mikiscardshop.at, card-knights.de, zenocards.com, zatu.com)"
 price = "25 $ (UVP USA); 24,99 £ (UVP UK)"
 contents = "12 Karten und ein Kartenheft"
 where = "Premium Bandai (USA, Australien, Neuseeland) und Händler"
@@ -83,31 +83,11 @@ source = "Bandai (en.onepiece-cardgame.com, Produktseite und Next Plan 2026); Te
 note = "Termin je nach Händler 25.12.2026 (universetcg.com, onytcg.it, allerleispielerei.de, ktcards.de) bis 08.01.2027 (man-of-games.de)."
 max_eur = 33
 
-[[entry.watch]]
-name = "Total Cards (UK, „Pre-order stock will be available soon“)"
-url = "https://totalcards.net/products/one-piece-card-game-premium-card-collection-best-selection-vol-7"
-
-[[entry.watch]]
-name = "Miki's Cardshop (Österreich, 36,99 €, ausverkauft)"
-url = "https://www.mikiscardshop.at/collections/vorbestellung/products/one-piece-card-game-premium-card-collection-best-selection-vol-7-englisch"
-
-[[entry.watch]]
-name = "Card Knights (39 €, ausverkauft)"
-url = "https://www.card-knights.de/products/one-piece-card-game-premium-card-collection-best-selection-vol-7-en"
-
-[[entry.watch]]
-name = "Zenocards (34,99 €, Verkauf noch nicht gestartet)"
-url = "https://zenocards.com/products/one-piece-premium-card-collection-best-selection-vol-7"
-
-[[entry.watch]]
-name = "Zatu (UK, 24,99 £, ausverkauft, liefert nach Deutschland)"
-url = "https://zatu.com/products/one-piece-card-game-premium-card-collection-best-selection-vol-7"
-
 [[entry]]
 name = "Official Playmat Limited Edition vol.6 (mit Yamato-Leader)"
 kind = "Premium"
 release = "2026-12-25"
-preorder = "Premium Bandai USA, Australien, Neuseeland; in Europa nur über Händler. Stand 19.12.2026 keine offene Online-Vorbestellung mit sichtbarem Preis gefunden: ktcards.de 45 € ab 25.12.2026 zuerst nur im Laden in Kaltenkirchen, Restbestand danach online, keine Reservierung; ausverkauft: card-collector.net 44 €, card-knights.de 46 €, yugi-oase.de 69,90 €, tcg.otakuya.es 67,99 € (Spanien), zatu.com 24,99 £ (UK, unter UVP, in der Shop-Übersicht „Sold out“, Versand nach Deutschland laut Shop-FAQ, Kosten erst an der Kasse); noch nicht bestellbar: universetcg.com 59,90 €, amazingtoys.ch 39,90 CHF (Schweiz), neu Stand 20.12.2026 zenocards.com 37,99 € (Versand aus Deutschland, Verkauf noch nicht gestartet, laut Shop verfügbar ab 25.12.2026). tcgcave.com zeigt „Vorbestellen“, den Preis aber erst nach Anmeldung (selbst prüfen: https://tcgcave.com/One-Piece-Official-Playmat-Limited-Edition-Vol-6). Stand 21.12.2026 ausverkauft auch ajtoys.co.uk 39,99 £ (UK, über UVP, höchstens 2 pro Person) und totalcards.net 27,95 £ (UK); back2childhood.de führt die englische Ausgabe, die Seite ließ sich aber nicht auslesen (Preis und Verfügbarkeit selbst prüfen: https://back2childhood.de/en/products/one-piece-card-game-playmat-limited-edition-vol-6-yamato-leader-card-english). Achtung: jumpichiban.com (88 $) verkauft die japanische Ausgabe"
+preorder = "Premium Bandai USA, Australien, Neuseeland; in Europa nur über Händler. Stand 19.12.2026 keine offene Online-Vorbestellung mit sichtbarem Preis gefunden: ktcards.de 45 € ab 25.12.2026 zuerst nur im Laden in Kaltenkirchen, Restbestand danach online, keine Reservierung; ausverkauft: card-collector.net 44 €, card-knights.de 46 €, yugi-oase.de 69,90 €, tcg.otakuya.es 67,99 € (Spanien), zatu.com 24,99 £ (UK, unter UVP, in der Shop-Übersicht „Sold out“, Versand nach Deutschland laut Shop-FAQ, Kosten erst an der Kasse); noch nicht bestellbar: universetcg.com 59,90 €, amazingtoys.ch 39,90 CHF (Schweiz), neu Stand 20.12.2026 zenocards.com 37,99 € (Versand aus Deutschland, Verkauf noch nicht gestartet, laut Shop verfügbar ab 25.12.2026). tcgcave.com zeigt „Vorbestellen“, den Preis aber erst nach Anmeldung (selbst prüfen: https://tcgcave.com/One-Piece-Official-Playmat-Limited-Edition-Vol-6). Stand 21.12.2026 ausverkauft auch ajtoys.co.uk 39,99 £ (UK, über UVP, höchstens 2 pro Person) und totalcards.net 27,95 £ (UK); back2childhood.de führt die englische Ausgabe, die Seite ließ sich aber nicht auslesen (Preis und Verfügbarkeit selbst prüfen: https://back2childhood.de/en/products/one-piece-card-game-playmat-limited-edition-vol-6-yamato-leader-card-english). Achtung: jumpichiban.com (88 $) verkauft die japanische Ausgabe. Stand 26.12.2026 nach dem Erscheinungstag aus der Beobachtung genommen; zuletzt bei keinem beobachteten Shop bestellbar (ktcards.de, zenocards.com, zatu.com)"
 price = "30 $ (UVP USA); 29,99 £ (UVP UK)"
 contents = "1 Spielmatte mit eigener Illustration und 1 Karte mit Sonder-Design (laut card-knights.de und TCGplayer Leader OP16-079 Yamato)"
 where = "Premium Bandai (USA, Australien, Neuseeland) und Händler; Bandai-Nr. 2863373, EAN 810199502267"
@@ -116,18 +96,6 @@ strategy = "Nur zum UVP oder knapp darüber kaufen. Der Wert steckt in der Leade
 source = "Bandai (en.onepiece-cardgame.com); UVP UK, Nummer und EAN: asmodee.co.uk; Händler: ktcards.de, card-collector.net, card-knights.de, yugi-oase.de, tcg.otakuya.es, zatu.com, universetcg.com, amazingtoys.ch, zenocards.com, tcgcave.com, jumpichiban.com, ajtoys.co.uk, totalcards.net, back2childhood.de; Kartenpreise: TCGplayer"
 note = "Termin laut ktcards.de, card-knights.de, card-collector.net, universetcg.com und zatu.com; asmodee.co.uk nennt den 08.01.2027. Bandai nennt auf der Produktseite keinen Termin."
 max_eur = 40
-
-[[entry.watch]]
-name = "KTCards (45 €, zuerst im Laden, Rest online)"
-url = "https://ktcards.de/One-Piece-Official-Playmat-Limited-Edition-Vol-6-EN"
-
-[[entry.watch]]
-name = "Zenocards (37,99 €, Verkauf noch nicht gestartet)"
-url = "https://zenocards.com/products/one-piece-official-playmat-limited-edition-vol-6-yamato"
-
-[[entry.watch]]
-name = "Zatu (UK, 24,99 £, ausverkauft, liefert nach Deutschland)"
-url = "https://zatu.com/products/one-piece-card-game-official-playmat-limited-edition-vol-6"
 
 [[entry]]
 name = "Premium Card Collection -Ace & Sabo & Luffy-"
@@ -279,7 +247,7 @@ url = "https://zatu.com/products/one-piece-card-game-heroines-precious-set"
 name = "Extra Booster -EAST BLUE- [EB-06]"
 kind = "Booster"
 release = "2027-01-29"
-preorder = "Stand 15.12.2026 Reservierungsanfrage offen bei Allerlei Spielerei, Hannover (unverbindlich, nur Abholung, Zahlung erst dort): 132 € (Display wird bei der Abholung geöffnet), versiegelt 156 €, höchstens 2 pro Person. Online vorbestellbar, aber über Ladenpreis: cardlantis.de 179,99 € + Versand (Stand 23.12.2026 laut Shop-Übersicht, am 17.12. noch 139,99 €, am 18.12. 149,99 €; Bewertungen nicht geprüft; https://cardlantis.de/products/one-piece-card-game-eb-06-extra-booster-display-englisch-preorder-eta-29-01-2027). Noch nicht bestellbar: comicplanet.de 114,99 € und zenocards.com 129,99 €, cardcosmos.de Preis folgt; ausverkauft: oupi.eu 119,76 €, card-collector.net 120 €, zillerstore.it 120 €, bartostore.es 130 €, daesu-cards.de 149,99 €. Über UVP: turolgames.com 150 € (Status unklar), tbhstore.eu 199,95 €, universetcg.com 288 € (Stand 14.12.2026). Neu Stand 16.12.2026: card-knights.de 130 € ausverkauft (Versand ab 150 € kostenlos), totalcards.net 119,75 £ (UK) „Coming Soon“. Stand 17.12.2026 zatu.com 119,76 £ (UK, Versand nach Deutschland laut Shop-FAQ, Kosten erst an der Kasse) ausverkauft, card-corner.de „Verkauf startet bald“ (Preis offen, https://www.card-corner.de/One-Piece-EB06-Display-EN), heroesinn.de 149 € nicht verfügbar (Stand 16.12.2026). Stand 21.12.2026 vaultofdelights.com 185 € (Kroatien) und kartenheinz.de 159,99 € ausverkauft, theonepiecevault.com 267 $ vorbestellbar, aber weit über Ladenpreis (Versand aus der EU)"
+preorder = "Stand 15.12.2026 Reservierungsanfrage offen bei Allerlei Spielerei, Hannover (unverbindlich, nur Abholung, Zahlung erst dort): 132 € (Display wird bei der Abholung geöffnet), versiegelt 156 €, höchstens 2 pro Person. Online vorbestellbar, aber über Ladenpreis: cardlantis.de 199,99 € + Versand (Stand 26.12.2026 laut Shop-Daten der Produktseite, gelesen vom Vorbestellungs-Wächter; am 17.12. noch 139,99 €, am 18.12. 149,99 €, am 23.12. 179,99 €; Bewertungen nicht geprüft; https://cardlantis.de/products/one-piece-card-game-eb-06-extra-booster-display-englisch-preorder-eta-29-01-2027). Noch nicht bestellbar: comicplanet.de 114,99 € und zenocards.com 129,99 €, cardcosmos.de Preis folgt; ausverkauft: oupi.eu 119,76 €, card-collector.net 120 €, zillerstore.it 120 €, bartostore.es 130 €, daesu-cards.de 149,99 €. Über UVP: turolgames.com 150 € (Status unklar), tbhstore.eu 199,95 €, universetcg.com 288 € (Stand 14.12.2026). Neu Stand 16.12.2026: card-knights.de 130 € ausverkauft (Versand ab 150 € kostenlos), totalcards.net 119,75 £ (UK) „Coming Soon“. Stand 17.12.2026 zatu.com 119,76 £ (UK, Versand nach Deutschland laut Shop-FAQ, Kosten erst an der Kasse) ausverkauft, card-corner.de „Verkauf startet bald“ (Preis offen, https://www.card-corner.de/One-Piece-EB06-Display-EN), heroesinn.de 149 € nicht verfügbar (Stand 16.12.2026). Stand 21.12.2026 vaultofdelights.com 185 € (Kroatien) und kartenheinz.de 159,99 € ausverkauft, theonepiecevault.com 267 $ vorbestellbar, aber weit über Ladenpreis (Versand aus der EU)"
 price = "4,99 $ pro Booster (UVP USA)"
 contents = "Set mit 67+1 Kartenarten rund um das East Blue"
 where = "Händler und Spieleläden"
@@ -309,7 +277,7 @@ name = "card-collector.net (120 €, ausverkauft)"
 url = "https://card-collector.net/products/one-piece-card-game-eb-06-extra-booster-display-24-packs-englisch-ab-29-01-2026"
 
 [[entry.watch]]
-name = "Cardlantis (179,99 €, über Ladenpreis)"
+name = "Cardlantis (199,99 €, über Ladenpreis)"
 url = "https://cardlantis.de/products/one-piece-card-game-eb-06-extra-booster-display-englisch-preorder-eta-29-01-2027"
 
 [[entry.watch]]
