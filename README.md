@@ -221,6 +221,8 @@ Welche Flagge ein Angebot hat und was im Kommentar steht, gibt Cardmarket nicht 
 
 Der geprüfte Preis gilt 7 Tage und ersetzt überall den US-Preis: Empfehlung, Kaufpreis-Abstand, „Jetzt kaufen“ und Priorität. Gespeichert werden nur Preis, Anzahl und Noten (`cm-check.json`), keine Verkäufernamen und keine Kommentare. Ohne GitHub-Token bleibt der Check nur auf dem Handy.
 
+**E-Mail-Alarm von Cardmarket:** Für Karten, auf die du wartest, kann Cardmarket selbst melden: Karte in eine Wants-Liste legen, Sprache Englisch, Mindestzustand Near Mint, Kaufpreis aus der App und „Email Alarm“ anhaken ([Hilfe von Cardmarket](https://help.cardmarket.com/en/add-cards-to-wants)). Die E-Mail kommt nur beim ersten passenden Angebot, danach neu anhaken. Die Schritte stehen auch im Englisch-Check.
+
 **Erst prüfen:** Produkte und Displays, deren günstigstes Angebot unter 75 % vom üblichen Preis liegt, stehen nicht mehr unter „Jetzt kaufen“, sondern unter „Erst prüfen“. So billig ist meist nur, was unvollständig, geöffnet oder in einer anderen Sprache ist (üblich sind rund 11 % unter dem Trend). Nach dem Englisch-Check rückt es auf, wenn der Preis stimmt.
 
 ### Gegradete Karten

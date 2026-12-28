@@ -252,6 +252,7 @@ button.sec.open .chev { transform: rotate(225deg); margin-top: 6px; }
 .check .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .fold { margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 9px; }
 .fold summary { font-weight: 600; cursor: pointer; }
+.fold ol { margin: 6px 0 0; padding-left: 20px; }
 .found { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--sea); }
 .found ul { margin: 6px 0 0; padding-left: 18px; color: var(--muted); }
 .checked { color: var(--kelp-ink); font-weight: 600; }
@@ -974,6 +975,11 @@ function checkForm(it, box) {
         toast(OfferText.gradeName(level) + " für " + money(v) + " steht jetzt unter Sammlung › Gegradet.");
       }))));
   }
+  if (c.kind === "card") parts.push(fold("E-Mail-Alarm von Cardmarket einrichten",
+    h("p", { text: "Cardmarket kann dir selbst schreiben, sobald ein englisches Angebot in gutem Zustand eingestellt wird:" }),
+    h("ol", null, h("li", { text: "Englische Angebote öffnen und die Karte über „Wants“ in eine Wants-Liste legen." }),
+      h("li", { text: "Sprache Englisch, Mindestzustand Near Mint" + (it.buy ? ", Kaufpreis " + money(it.buy) : "") + "." }),
+      h("li", { text: "„Email Alarm“ anhaken. Die E-Mail kommt nur beim ersten passenden Angebot, danach neu anhaken." }))));
   parts.push(h("p", { class: "plain", text: "Gilt " + CHECK_DAYS + " Tage. Gespeichert werden nur Preis, Anzahl und Noten, keine Namen und keine Kommentare." }));
   box.replaceChildren.apply(box, parts);
 }
@@ -1895,7 +1901,7 @@ function renderSearch() {
 
 var TIPS = [
   ["Nach Turnier-Wochenenden kaufen", "Neue Turnierkarten kommen meist Sonntagabend und Montag auf den Markt. In den ersten Wochen nach der Ausgabe fällt der Preis meist, wie stark, misst die App unter „Was die Daten sagen“."],
-  ["Wants-Liste auf Cardmarket", "Leg deine Must-haves als Wants-Liste an. Der Shopping Wizard sucht die günstigste Kombination aus Verkäufern, so sparst du Versand."],
+  ["Wants-Liste mit E-Mail-Alarm", "Leg deine wichtigsten Must-haves auf Cardmarket als Wants-Liste an: Sprache Englisch, Near Mint, dein Kaufpreis und „Email Alarm“. Cardmarket schreibt dir dann, sobald ein passendes Angebot eingestellt wird (nur beim ersten Treffer, danach neu anhaken). Der Shopping Wizard sucht aus der Liste die günstigste Kombination aus Verkäufern, so sparst du Versand."],
   ["Gegradet kaufen", "Eine 10 lohnt sich, wenn sie kaum mehr kostet als die ungegradete Karte plus Grading. BGS Black Label ist die seltenste Note und viel teurer als PSA 10. Immer die Zertifikatsnummer auf der Seite des Anbieters prüfen."],
   ["Bei einem Verkäufer bündeln", "Versand zahlst du pro Verkäufer. Mehrere Karten beim selben Verkäufer sind oft günstiger als jedes billigste Einzelangebot."],
   ["Preisvorschlag und Last-Minute-Gebot", "Bei eBay-Angeboten mit Preisvorschlag werden 10 bis 15 % unter Preis oft angenommen. Bei Auktionen erst in den letzten Sekunden bieten, Höchstgebot = Kaufpreis der App. Auktionen, die nachts oder unter der Woche enden, gehen oft billiger weg."],
