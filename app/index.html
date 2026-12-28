@@ -1450,7 +1450,7 @@ function gradedItem(x) {
            reasons: [Number(g.grade) === 10 ? "Kaufpreis: Marktpreis der ungegradeten Karte plus 10 %" + (g.median_eur ? " oder 15 % unter dem mittleren Angebot." : ".")
                      : Number(g.grade) >= 9 ? "Kaufpreis: 10 % unter dem Marktpreis der ungegradeten Karte" + (g.median_eur ? " oder 15 % unter dem mittleren Angebot." : ".")
                      : "Unter Note 9 gibt es nur mit mehreren Angeboten einen Kaufpreis."],
-           lines: ["Vor dem Kauf die Zertifikatsnummer auf der Seite des Anbieters eingeben und mit den Fotos vergleichen."] };
+           lines: [g.title ? "Angebot: " + g.title : ""].filter(Boolean).concat(["Vor dem Kauf die Zertifikatsnummer auf der Seite des Anbieters eingeben und mit den Fotos vergleichen."]) };
 }
 function gradedRow(it, rank) {
   var el = itemRow(it, rank, it.tier, "graded");

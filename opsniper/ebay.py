@@ -88,11 +88,13 @@ class EbayClient:
         params = urllib.parse.urlencode({"q": query, "filter": ",".join(filters), "sort": sort, "limit": limit, **extra})
         return self._get(f"{SEARCH_URL}?{params}", f"eBay-Suche für '{query}'").get("itemSummaries") or []
 
-    def search(self, query: str, buying: str, max_price_eur: float | None, sort: str, limit: int = 100) -> list[dict]:
-        """New products (displays, boxes, collections)."""
+    def search(self, query: str, buying: str, max_price_eur: float | None, sort: str, limit: int = 100,
+               min_price_eur: float = 0) -> list[dict]:
+        """New products (displays, boxes, collections) in all categories. One `buying` option only: eBay takes several
+        of them (with BEST_OFFER) only together with a single category."""
         filters = [f"buyingOptions:{{{buying}}}", "conditions:{NEW}"]
         if max_price_eur:
-            filters += [f"price:[0..{max_price_eur:.2f}]", "priceCurrency:EUR"]
+            filters += [f"price:[{min_price_eur:.2f}..{max_price_eur:.2f}]", "priceCurrency:EUR"]
         return self._search(query, filters, sort, limit)
 
     def search_cards(self, query: str, graded: bool = False, low_eur: float | None = None,

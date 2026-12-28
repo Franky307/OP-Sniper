@@ -259,8 +259,8 @@ class Checker:
         if t.kind == "card":
             found = self.client.search_cards(f"one piece {t.code}", False, low, high)
         else:
-            found = self.client.search(f"one piece {re.sub(r'[^A-Za-z0-9 ]+', ' ', t.name)}", "FIXED_PRICE|BEST_OFFER", high,
-                                       "price")
+            found = self.client.search(f"one piece {re.sub(r'[^A-Za-z0-9 ]+', ' ', t.name)}", "FIXED_PRICE", high, "price",
+                                       min_price_eur=low)
         offers = []
         for item in found:
             listing = parse(item)

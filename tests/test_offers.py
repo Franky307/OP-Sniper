@@ -56,9 +56,9 @@ class FakeEbay:
             return self.slabs
         return [i for i in self.raw if low_eur <= float(i["price"]["value"]) <= high_eur]
 
-    def search(self, query, buying, max_price, sort, limit=100):
+    def search(self, query, buying, max_price, sort, limit=100, min_price_eur=0):
         self.calls += 1
-        return self.products
+        return [i for i in self.products if min_price_eur <= float(i["price"]["value"]) <= max_price]
 
     def item(self, item_id):
         self.calls += 1
@@ -232,7 +232,7 @@ class ClientTests(unittest.TestCase):
         self.assertIn("price:[10.00..50.00],priceCurrency:EUR", first["filter"][0])
         self.assertIn("conditionIds:{4000}", second["filter"][0])
         self.assertNotIn("price:", second["filter"][0])
-        self.assertEqual(third["filter"], ["buyingOptions:{AUCTION},conditions:{NEW},price:[0..100.00],priceCurrency:EUR"])
+        self.assertEqual(third["filter"], ["buyingOptions:{AUCTION},conditions:{NEW},price:[0.00..100.00],priceCurrency:EUR"])
         client.item = ebay.EbayClient.item.__get__(client)
         client.item("v1|123|0")
         self.assertTrue(urls[-1].endswith("/item/v1%7C123%7C0"))
