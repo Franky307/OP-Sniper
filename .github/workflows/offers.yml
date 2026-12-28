@@ -1,0 +1,62 @@
+name: Angebots-Check
+
+# Liest über die eBay-Schnittstelle zu jeder Karte der Listen die günstigsten Angebote ganz (Sprache, Beschreibung,
+# Grading) und merkt sich das günstigste englische, vollständige Angebot. Dreimal am Tag: 07:47, 13:47 und 19:47 Uhr
+# (Winterzeit). Ohne EBAY_CLIENT_ID und EBAY_CLIENT_SECRET endet der Lauf nach ein paar Sekunden.
+
+on:
+  schedule:
+    - cron: "47 6,12,18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: op-sniper-offers
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Paket für Push-Nachrichten installieren
+        run: pip install -q -r requirements-push.txt
+
+      - name: Daten holen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/storage.sh restore-offers
+
+      - name: Angebote prüfen
+        env:
+          EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}
+          EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          WEBPUSH_PRIVATE_KEY: ${{ secrets.WEBPUSH_PRIVATE_KEY }}
+          WEBPUSH_SUBSCRIPTIONS: ${{ vars.PUSH_SUBSCRIPTIONS }}
+        run: python -m opsniper offers
+
+      - name: Ergebnis speichern
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/storage.sh save-offers
+
+      - name: Fehler melden (Push und Telegram)
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          WEBPUSH_PRIVATE_KEY: ${{ secrets.WEBPUSH_PRIVATE_KEY }}
+          WEBPUSH_SUBSCRIPTIONS: ${{ vars.PUSH_SUBSCRIPTIONS }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/notify_failure.sh

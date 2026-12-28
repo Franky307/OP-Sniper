@@ -11,7 +11,7 @@ import zlib
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from . import appdata, archive, backtest, cardindex, cardmarket, db, displays, ebay, engine, features, ingest, limitless, market, meta, notify, outcomes, plan, preorders, priority, prize, products, purchases_app, report, wishlist
+from . import appdata, archive, backtest, cardindex, cardmarket, checks, db, displays, ebay, engine, features, ingest, limitless, market, match, meta, notify, offers, outcomes, plan, preorders, priority, prize, products, purchases_app, report, wishlist
 from . import model as model_lib
 from .config import load_purchases, load_settings, load_watchlist
 from .fmt import eur, pct, usd
@@ -160,6 +160,8 @@ def _analyse_and_report(args, conn, settings, watchlist, purchases, refresh_rate
         "collections": collections if product_settings.alerts else [],
         "sealed": sealed if product_settings.alerts else [],
         "summary": summary,
+        "plans": {p["product_id"]: p for p in items if p.get("product_id")},
+        "english": checks.English(checks.load(args.checks), None, analysis.day),
     }
     return analysis, analysis.extra["prize_cards"]
 
@@ -191,12 +193,25 @@ def _other_alerts(conn, analysis, settings) -> list[tuple[str, int, str, float, 
     return out
 
 
-def _prize_alerts(conn, cards, day: str, settings) -> list:
+def _dearer_in_europe(analysis, product_id: int) -> bool:
+    """The US price looks like a buy, but the card costs more in Europe: no Cardmarket offer in any language is that
+    cheap, or the English price checked in the app is above the buy price. No alert then."""
+    pl = (analysis.extra.get("plans") or {}).get(product_id)
+    if not pl or not pl.get("target_eur"):
+        return False
+    english = analysis.extra.get("english")
+    checked = english.price(f"c{product_id}") if english else None
+    if checked:
+        return checked["none"] or checked["price"] > pl["target_eur"]
+    return pl.get("price_source") == match.FLOOR_SOURCE and pl["price_now_eur"] > pl["target_eur"]
+
+
+def _prize_alerts(conn, cards, analysis, settings) -> list:
     """Prize cards with a buy signal that were not reported in the last days (unless 5 % cheaper now)."""
-    today = date.fromisoformat(day)
+    today = date.fromisoformat(analysis.day)
     chosen = []
     for card in cards:
-        if not card.buy_signal:
+        if not card.buy_signal or _dearer_in_europe(analysis, card.product_id):
             continue
         previous = db.last_alert(conn, card.product_id, card.sub_type, "prize")
         if previous is not None:
@@ -223,12 +238,13 @@ def cmd_scan(args) -> int:
     analysis, prize_cards = _analyse_and_report(args, conn, settings, watchlist, purchases, refresh_rate=False)
     if analysis is None:
         return 1
-    for card in _prize_alerts(conn, prize_cards, analysis.day, settings):
+    for card in _prize_alerts(conn, prize_cards, analysis, settings):
         print(notify.prize_alert_text(card, analysis.usd_to_eur))
         print()
     for kind, ev in engine.select_alerts(conn, analysis, settings):
-        print(notify.alert_text(kind, ev, analysis.usd_to_eur))
-        print()
+        if not _dearer_in_europe(analysis, ev.card.product_id):
+            print(notify.alert_text(kind, ev, analysis.usd_to_eur))
+            print()
     for *_, text in _other_alerts(conn, analysis, settings):
         print(text)
         print()
@@ -259,10 +275,11 @@ def cmd_run(args) -> int:
     analysis, prize_cards = _analyse_and_report(args, conn, settings, watchlist, purchases, refresh_rate=True)
     if analysis is None:
         return 1
-    prize_alerts = _prize_alerts(conn, prize_cards, analysis.day, settings)
+    prize_alerts = _prize_alerts(conn, prize_cards, analysis, settings)
     prize_ids = {(c.product_id, c.sub_type) for c in prize_alerts}
     alerts = [(kind, ev) for kind, ev in engine.select_alerts(conn, analysis, settings)
-              if (ev.card.product_id, ev.card.sub_type) not in prize_ids]
+              if (ev.card.product_id, ev.card.sub_type) not in prize_ids
+              and not _dearer_in_europe(analysis, ev.card.product_id)]
     alerts = alerts[: max(0, settings.max_alerts_per_run - len(prize_alerts))]
 
     prize_results = notify.deliver([notify.prize_alert_text(c, analysis.usd_to_eur) for c in prize_alerts])
@@ -407,7 +424,7 @@ def cmd_displays(args) -> int:
         def fetch(query, buying, max_price, sort):
             return client.search(query, buying, max_price, sort)
         try:
-            hits, stats = displays.run(conn, settings, searches, fetch, refs=refs)
+            hits, stats = displays.run(conn, settings, searches, fetch, refs=refs, read=client.item)
         except ebay.EbayError as error:
             print(error)
         calls = client.calls
@@ -475,11 +492,53 @@ def cmd_app_plan(args) -> int:
     if budget is not None:
         settings.budget_month_eur = budget
     app_purchases = purchases_app.load(args.purchases_app)
+    checked = checks.load(args.checks)
+    english = checks.English(checked, read(args.offers_json), today)
     payload = priority.build(read(args.daily), read(args.displays_json), read(args.releases), app_purchases, today,
-                             settings)
+                             settings, english)
     appdata.write(args.out, payload)
     print(f"Plan: {len(payload['now'])} jetzt kaufen, {len(payload['watch'])} unter Beobachtung, "
-          f"{len(payload['decisions'])} Einträge bewertet")
+          f"{len(payload['decisions'])} Einträge bewertet, {len(checked)} Englisch-Checks aus der App, "
+          f"{sum(1 for r in english.raw.values() if r.get('price_eur'))} geprüfte eBay-Angebote")
+    return 0
+
+
+def _read_json(path: str) -> dict:
+    p = Path(path)
+    try:
+        return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    except ValueError:
+        return {}
+
+
+def cmd_offers(args) -> int:
+    """Offer check on eBay: cheapest English, complete offer and graded cards for the lists (`app-offers.json`)."""
+    settings = offers.load_settings(args.config)
+    client = ebay.EbayClient.from_env() if settings.enabled else None
+    if client is None:
+        print("EBAY_CLIENT_ID und EBAY_CLIENT_SECRET fehlen: kein automatischer Angebots-Check. Anleitung in der README.")
+        return 0
+    daily, index = _read_json(args.daily), _read_json(args.cards)
+    if not daily.get("plans"):
+        print("Noch keine Kartendaten: erst den täglichen Lauf starten.")
+        return 0
+    try:
+        client.login()
+    except ebay.EbayError as error:
+        print(error)
+        return 1
+    state = offers.load_state(args.state)
+    payload = offers.run(client, daily, index, state, settings)
+    texts = offers.messages(payload, daily, state, settings)
+    results = notify.deliver(texts) if texts else []
+    offers.save_state(args.state, state)
+    appdata.write(args.out, payload)
+    stats = payload["stats"]
+    print(f"Angebots-Check: {stats['checked']} Karten und Produkte geprüft, {stats['found']} mit gutem englischen Angebot, "
+          f"{len(payload['graded'])} gegradete Angebote, {len(texts)} neue Meldungen ({sum(results)} zugestellt), "
+          f"{stats['calls']} eBay-Abfragen." + (" eBay-Limit erreicht, der Rest folgt beim nächsten Lauf." if stats["limit"] else ""))
+    for text in stats["errors"]:
+        print(f"  {text}")
     return 0
 
 
@@ -553,11 +612,13 @@ def cmd_push_keys(args) -> int:
 
 
 def cmd_app_config(args) -> int:
-    """Small settings file for the app (public push key)."""
+    """Small settings file for the app: public push key and which optional parts are set up."""
     data = tomllib.loads(Path(args.config).read_text(encoding="utf-8")) if Path(args.config).exists() else {}
     push = data.get("push", {})
     key = os.environ.get("WEBPUSH_PUBLIC_KEY", "").strip() or push.get("public_key") or None  # variable wins
-    appdata.write(args.out, {"push_public_key": key})
+    ready = {name: os.environ.get(var, "").strip().lower() == "true" for name, var in
+             (("ebay", "EBAY_READY"), ("push", "PUSH_READY"))}  # only whether the secrets exist, never their content
+    appdata.write(args.out, {"push_public_key": key, "setup": {**ready, "push": ready["push"] and bool(key)}})
     print(f"App-Einstellungen: {args.out}")
     return 0
 
@@ -623,6 +684,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--purchases", default="purchases.toml")
     parser.add_argument("--purchases-app", dest="purchases_app", default="purchases-app.json",
                         help="Käufe aus der App (Knopf „Gekauft“)")
+    parser.add_argument("--checks", default="cm-check.json", help="Geprüfte englische Preise aus der App (Englisch-Check)")
     parser.add_argument("--prize-cards", dest="prize_cards", default="prize_cards.toml")
     parser.add_argument("--displays", default="displays.toml")
     parser.add_argument("--calendar", default="calendar.toml")
@@ -659,9 +721,16 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--daily", default="_site/data/daily.json")
     p.add_argument("--displays-json", dest="displays_json", default="_site/data/displays.json")
     p.add_argument("--releases", default="_site/data/releases.json")
+    p.add_argument("--offers-json", dest="offers_json", default="_site/data/offers.json")
     p.add_argument("--out", default="_site/data/plan.json")
     p.add_argument("--today", default=None)
     p.set_defaults(func=cmd_app_plan)
+    p = sub.add_parser("offers", help="Angebots-Check: englische, vollständige und gegradete Angebote auf eBay")
+    p.add_argument("--daily", default="data/app-daily.json")
+    p.add_argument("--cards", default="data/app-cards.json")
+    p.add_argument("--state", default="data/offers-state.json")
+    p.add_argument("--out", default="data/app-offers.json")
+    p.set_defaults(func=cmd_offers)
     p = sub.add_parser("preorders", help="Vorbestellungs-Wächter: Shop-Seiten und Releases, Push sobald etwas öffnet")
     p.add_argument("--daily", default="data/app-daily.json")
     p.add_argument("--state", default="data/preorders-state.json")

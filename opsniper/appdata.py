@@ -185,7 +185,7 @@ def displays_payload(conn: sqlite3.Connection, settings, stats, refs: dict, now:
         new_since = (now - timedelta(days=120)).date().isoformat()
         for ref in cardmarket.boxes(conn, guide_day):
             gap = 1 - ref.low / ref.trend if ref.low and ref.trend else None
-            boxes.append({"name": ref.name, "low_eur": ref.low, "trend_eur": ref.trend, "gap": _r(gap),
+            boxes.append({"name": ref.name, "id": ref.id_product, "low_eur": ref.low, "trend_eur": ref.trend, "gap": _r(gap),
                           "added": added.get(ref.id_product), "new": added.get(ref.id_product, "") >= new_since,
                           "deal": bool(gap is not None and gap >= settings.cardmarket_discount
                                        and (ref.trend or 0) >= settings.cardmarket_min_trend),
@@ -203,6 +203,7 @@ def displays_payload(conn: sqlite3.Connection, settings, stats, refs: dict, now:
         overview.append({"name": item.search.name, "ebay_listings": item.listings, "ebay_median_eur": item.median,
                          "ebay_cheapest_eur": item.cheapest, "cm_trend_eur": ref.trend if ref else None,
                          "cm_low_eur": ref.low if ref else None, "cm_name": ref.name if ref else None,
+                         "cm_id": ref.id_product if ref else None,
                          "limit_eur": _r(item.line, 2), "target_eur": target(item.search, ref), "basis": item.basis,
                          "max_price_eur": item.search.max_price_eur,
                          "note": item.search.note, "offers": item.offers})
@@ -213,6 +214,7 @@ def displays_payload(conn: sqlite3.Connection, settings, stats, refs: dict, now:
             overview.append({"name": search.name, "ebay_listings": None, "ebay_median_eur": None,
                              "ebay_cheapest_eur": None, "cm_trend_eur": ref.trend if ref else None,
                              "cm_low_eur": ref.low if ref else None, "cm_name": ref.name if ref else None,
+                             "cm_id": ref.id_product if ref else None,
                              "limit_eur": _r(line, 2), "target_eur": target(search, ref), "basis": basis,
                              "max_price_eur": search.max_price_eur,
                              "note": search.note, "offers": []})

@@ -32,6 +32,9 @@ STATUS_OF = {"buy": "buy", "offer": "watch", "wait_fall": "watch", "wait_spike":
 KIND_NAMES = {"prize": "Turnierkarten", "chase": "Chase-Karten", "art": "Artworks", "special": "Besondere Promos",
               "watch": "Watchlist", "own": "Deine Auswahl", "premium": "Premium-Produkte", "promo": "Promo- und Sealed-Produkte"}
 SUSPICIOUS = 0.4  # an offer below 40 % of the market price is usually another language, damaged or incomplete
+# Sealed products: the cheapest Cardmarket offer is usually 11 % below the trend (median of 103 products, December 2026).
+# Below 75 % something is often missing, opened or in another language: read the comments first ("Englisch-Check").
+CHECK_SEALED = 0.75
 MIN_INDEX_USD = 3.0
 
 

@@ -52,7 +52,8 @@ def cardmarket_card(number: str | None, price_eur: float | None, by_number: dict
     public price file has no language. Its low and trend are therefore often far below the English price (in
     December 2026 the cheapest offer was under 60 % of the English price for a third of the cards). So these prices
     are only kept for information (`*_all_languages`); `low_eur`, `trend_eur`, `avg30_eur` and `avg7_eur` stay empty
-    and every calculation uses TCGplayer, which lists English cards only."""
+    and every calculation uses TCGplayer, which lists English cards only. `floor_eur` is the one thing the mixed price
+    does tell: the cheapest English offer can never be below the cheapest offer of all languages (`english_now`)."""
     if not number:
         return None
     versions = by_number.get(number.upper()) or []
@@ -68,10 +69,27 @@ def cardmarket_card(number: str | None, price_eur: float | None, by_number: dict
         "trend_eur": None,
         "avg30_eur": None,
         "avg7_eur": None,
+        "id_product": version.get("id_product") if version else None,
+        "floor_eur": version.get("low") if version and confidence == "sicher" else None,
         "low_all_languages": version.get("low") if version else None,
         "trend_all_languages": version.get("trend") if version else None,
         "url": cardmarket_search_url("", number.upper()),
     }
+
+
+FLOOR_SOURCE = "Cardmarket, mindestens"
+
+
+def english_now(market_eur: float | None, cm: dict | None) -> tuple[float | None, str]:
+    """What the English card costs in Europe right now, as (price, source).
+
+    TCGplayer lists English cards only, but in the US. On Cardmarket the cheapest offer counts all languages, so no
+    English card is cheaper than that. If this lower bound is above the US price, the US price does not exist in
+    Europe (December 2026: 9 of 24 "buy" signals were like that), and the lower bound is the better price."""
+    floor = (cm or {}).get("floor_eur")
+    if floor and (market_eur is None or floor > market_eur):
+        return floor, FLOOR_SOURCE
+    return market_eur, "TCGplayer"
 
 
 def tokens(name: str) -> set[str]:

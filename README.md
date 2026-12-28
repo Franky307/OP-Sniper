@@ -159,9 +159,10 @@ Die App ist eine Webseite, die du wie eine App auf den Startbildschirm legst. Si
 Jedes Produkt hat genau **einen** Platz: Was noch nicht erschienen ist, steht im Kalender; ab dem Release steht es
 in der Sammlung. „Heute“ zeigt nur, was jetzt zu tun ist.
 
-- **Heute:** „Jetzt kaufen“ in einer Reihenfolge (Nummer 1 zuerst), darunter „Als Nächstes“ mit allem, dessen
-  Kauffenster in den nächsten 14 Tagen öffnet. Oben das Monatsbudget.
-- **Sammlung** mit Umschalter **Must-have | Nice-to-have | Besitz**. Must-have und Nice-to-have haben dieselben festen
+- **Heute:** „Jetzt kaufen“ in einer Reihenfolge (Nummer 1 zuerst), darunter „Erst prüfen“ (viel billiger als
+  üblich, Kommentare lesen) und „Als Nächstes“ mit allem, dessen Kauffenster in den nächsten 14 Tagen öffnet. Oben
+  das Monatsbudget.
+- **Sammlung** mit Umschalter **Must-have | Nice-to-have | Gegradet | Besitz**. Must-have und Nice-to-have haben dieselben festen
   Bereiche in derselben Reihenfolge, jeder zum Auf- und Zuklappen mit Zähler wie „3 kaufen, 5 fast am Ziel von 24“
   (leere Bereiche fehlen, Bereiche mit Kaufchancen sind offen):
   - **Turnierkarten:** Must-have = aktuelle Karten von Top 64 bis Champion, 2. und 3. Platz, Finalisten, Sieger
@@ -176,6 +177,8 @@ in der Sammlung. „Heute“ zeigt nur, was jetzt zu tun ist.
     (`premium_words`, `premium_min_eur`).
   - **Promos:** Promo-Sets, besondere Promo-Karten und weitere Produkte.
   - **Deine Karten:** in der Suche einsortiert oder Watchlist-Karten mit `tier1 = true`.
+  - **Gegradet:** gegradete Karten nach Anbieter (PSA, BGS Black Label, BGS, CGC, SGC, TAG, ACE, weitere) und Note,
+    siehe „Gegradete Karten“.
   - **Besitz:** deine Käufe mit Wertentwicklung und Verkaufssignal, darunter das Monatsbudget.
 - **Kalender:** oben „Jetzt vorbestellen“, darunter alle kommenden Produkte und Events nach Monat. Der rote Zähler am
   Symbol zeigt offene Vorbestellungen.
@@ -184,7 +187,8 @@ in der Sammlung. „Heute“ zeigt nur, was jetzt zu tun ist.
   Sammler-Tipps.
 - **Suche:** alle Karten nach Name oder Code durchsuchen und mit einem Tipp in Must-have oder Nice-to-have schieben;
   darunter die Schnäppchen-Suchen (Kleinanzeigen, eBay).
-- **Zahnrad oben:** Auswahl speichern (GitHub-Verbindung), Push-Nachrichten und Systeminfos.
+- **Zahnrad oben:** Einrichtung (was noch fehlt: GitHub-Verbindung, eBay-Zugang, Push), Auswahl speichern,
+  Push-Nachrichten und Systeminfos.
 
 **Jede Zeile ist gleich aufgebaut:** oben Art und Code (z. B. „Turnierkarte, Top 64, OP13-067“), darunter Name und
 Preis, darunter die Empfehlung mit Kaufpreis. Die Farbe sagt den Status: **grün** kaufen, **gelb** fast am Ziel oder
@@ -205,7 +209,25 @@ vorbestellen, **grau** beobachten oder abwarten, **rot** prüfen oder verkaufen.
 
 **Genaue Namen:** Cardmarket nennt jede Karte „Name (Code)“, z. B. „Shanks (OP01-120)“. Die App zeigt diesen Namen, und der Cardmarket-Link sucht nur nach dem Code, also nur nach den Versionen genau dieser Karte. Gibt es mehrere Versionen (normal, Alt-Art, Preiskarte), nimmt die App die mit dem passenden Preis und zeigt, wie sicher die Zuordnung ist. Mit „kopieren“ landet der Code in der Zwischenablage. Preise von Cardmarket stammen aus der Tagesliste und sind ohne Versand.
 
-**Nur englische Preise:** Cardmarket führt jede Einzelkarte als ein Produkt für alle Sprachen, und die Tagesliste hat kein Sprachfeld. Das günstigste Angebot ist deshalb oft eine japanische oder chinesische Karte (im Mittel etwa 30 % billiger als die englische, bei jeder dritten Karte mehr als 40 %). Damit Zielpreis, Preisentwicklung, Empfehlung und Priorität stimmen, rechnet die App bei Einzelkarten nur mit TCGplayer, das ausschließlich englische Karten listet (in Euro umgerechnet). Den Cardmarket-Wert zeigt sie nur noch als Info „Cardmarket ab, alle Sprachen“. Auf Cardmarket beim Kaufen nach Sprache Englisch filtern. Bei Displays und Produkten ist das kein Problem: Dort hat jede Sprache ein eigenes Produkt („English Version“, „Asia Region Legal“, „Chinese Edition“), und die App nimmt nur die englischen.
+**Nur englische Preise:** Cardmarket führt jede Einzelkarte als ein Produkt für alle Sprachen, und die Tagesliste hat kein Sprachfeld. Das günstigste Angebot ist deshalb oft eine japanische oder chinesische Karte (im Mittel etwa 30 % billiger als die englische, bei jeder dritten Karte mehr als 40 %). Damit Zielpreis, Preisentwicklung, Empfehlung und Priorität stimmen, rechnet die App bei Einzelkarten nur mit TCGplayer, das ausschließlich englische Karten listet (in Euro umgerechnet). Eines verrät die gemischte Liste aber doch: Unter dem günstigsten Angebot aller Sprachen gibt es auch keine englische Karte. Liegt diese Untergrenze über dem US-Preis (und ist die Version sicher zugeordnet), nimmt die App sie als Preis („Cardmarket, mindestens“). So steht nichts mehr unter „Jetzt kaufen“, das es in Europa zu diesem Preis gar nicht gibt. Bei Displays und Produkten hat jede Sprache ein eigenes Produkt („English Version“, „Asia Region Legal“, „Chinese Edition“), und die App nimmt nur die englischen.
+
+### Englisch-Check: Sprache und Kommentare auf Cardmarket
+
+Welche Flagge ein Angebot hat und was im Kommentar steht, gibt Cardmarket nicht an Programme heraus: Der offizielle Zugang nimmt keine neuen Anträge an, und die öffentliche Preisliste enthält beides nicht. Deshalb machst du diesen Schritt selbst, und die App nimmt dir die Auswertung ab. Bei jeder Karte und jedem Produkt gibt es den **Englisch-Check**:
+
+1. **Englische Angebote öffnen:** Cardmarket öffnet sich beim richtigen Produkt, gefiltert auf Sprache Englisch und bei Karten ab Near Mint.
+2. **Preis eintragen:** das günstigste Angebot, dessen Kommentar passt. Oder „Kein Angebot auf Englisch“.
+3. **Angebotsliste einfügen (statt Schritt 2):** die Angebote auf der Seite markieren, kopieren und in der App einfügen. Sie liest alle Kommentare und sortiert aus: andere Sprache, leer oder nur Verpackung, Promo oder Teile fehlen, geöffnet, neu verschweißt, Proxy, beschädigt, signiert, schlechter als Near Mint. Übrig bleibt das günstigste passende Angebot. Gegradete Karten aus der Liste landen nach Anbieter und Note unter „Gegradet“. Kopiert der Browser die Flaggen mit, liest die App auch sie.
+
+Der geprüfte Preis gilt 7 Tage und ersetzt überall den US-Preis: Empfehlung, Kaufpreis-Abstand, „Jetzt kaufen“ und Priorität. Gespeichert werden nur Preis, Anzahl und Noten (`cm-check.json`), keine Verkäufernamen und keine Kommentare. Ohne GitHub-Token bleibt der Check nur auf dem Handy.
+
+**Erst prüfen:** Produkte und Displays, deren günstigstes Angebot unter 75 % vom üblichen Preis liegt, stehen nicht mehr unter „Jetzt kaufen“, sondern unter „Erst prüfen“. So billig ist meist nur, was unvollständig, geöffnet oder in einer anderen Sprache ist (üblich sind rund 11 % unter dem Trend). Nach dem Englisch-Check rückt es auf, wenn der Preis stimmt.
+
+### Gegradete Karten
+
+Unter Sammlung › Gegradet steht je Karte und Note das günstigste englische Angebot, geordnet nach Anbieter: PSA, BGS Black Label, BGS (Beckett), CGC, SGC, TAG, ACE und weitere. Die Angebote kommen aus dem Angebots-Check auf eBay (automatisch, braucht den eBay-Zugang) und aus deinem Englisch-Check (eingefügte Liste oder „Gegradete Karte eintragen“).
+
+**Kaufpreis:** Note 10 bis 10 % über dem Marktpreis der ungegradeten Karte, Note 9 und 9,5 bis 10 % darunter. Gibt es mindestens vier Angebote in derselben Note, zählt auch 15 % unter dem mittleren Angebot. Vor dem Kauf immer die Zertifikatsnummer auf der Seite des Anbieters prüfen (Links stehen beim Angebot). Darunter unter „Selbst suchen“: deine wichtigsten Must-haves mit fertigen eBay-Suchen für PSA 10, BGS Black Label, BGS 9,5 und CGC 10.
 
 Antippen klappt Details und Links auf.
 
@@ -228,7 +250,7 @@ Die App lädt beim Öffnen die neuesten Daten und zeigt ohne Netz den letzten St
 ## Priorität: Jetzt kaufen und Unter Beobachtung
 
 Beim Bau der App bewertet `priority.py` jede Karte und jedes Produkt neu: nach jedem täglichen Lauf, jedem Lauf des
-Display-Sniper, jeder Kalenderänderung und jedem Kauf. Unter **Jetzt** stehen zwei Listen:
+Display-Sniper, jeder Kalenderänderung und jedem Kauf. Daraus entstehen zwei Listen:
 
 - **Jetzt kaufen:** was in den nächsten 7 Tagen gekauft werden sollte, höchstens 10 Einträge, das Wichtigste zuerst.
   Dafür muss der Preis am oder unter dem Kaufpreis liegen oder eine echte Vorbestellung offen sein (ein Shop aus
@@ -245,6 +267,7 @@ Display-Sniper, jeder Kalenderänderung und jedem Kauf. Unter **Jetzt** stehen z
 | Premium Card Collections, Premium-Bandai-Sets, Special Goods, Gift Collections | 68 (Anniversary +8) |
 | Deine eigenen Must-haves | 64 |
 | Stark gefallen: Chase-Karten, ältere Champion- bis Top-64-Karten, besondere Promos (ab 20 % unter Normalpreis) | 56 |
+| Gegradete Karten | 50 |
 | Displays | 44 |
 | Übrige Nice-to-haves | 30 |
 
@@ -258,10 +281,10 @@ Must-have, ab 25 € Nice-to-have.
 
 **Gekauft:** Bei jedem Eintrag gibt es den Knopf „Gekauft“ (Preis inklusive Versand, Anzahl, Datum, Notiz). Mit
 GitHub-Token landet der Kauf in `purchases-app.json`. Danach verschwindet der Eintrag aus beiden Listen, zählt fürs
-Monatsbudget, steht unter Markt › Käufe und wird vom täglichen Lauf bewertet (Wert, Verkaufssignale). Ohne Token
+Monatsbudget, steht unter Sammlung › Besitz und wird vom täglichen Lauf bewertet (Wert, Verkaufssignale). Ohne Token
 bleibt er nur auf dem Handy. `purchases.toml` funktioniert weiter.
 
-**Monatsbudget** (Markt › Käufe): Mit Budget rückt in „Jetzt kaufen“ nur nach, was nach Priorität noch in den Monat
+**Monatsbudget** (Sammlung › Besitz): Mit Budget rückt in „Jetzt kaufen“ nur nach, was nach Priorität noch in den Monat
 passt. Der Rest steht unter Beobachtung mit „passt nicht ins Budget“. Ohne Budget zeigt die Liste die besten 10.
 
 Einstellungen unter `[plan]` in `config.toml`: `now_max`, `now_days`, `budget_month_eur`, `dip_min`,
@@ -336,15 +359,29 @@ Jeder eBay-Alert prüft Warnzeichen: Sprache nicht im Titel, falsche Packzahl (e
 
 Nach jedem Lauf steht unter Actions → „Display-Sniper“ eine Übersicht: eBay-Median, Cardmarket-Trend, Abstand zwischen beiden, günstigstes Cardmarket-Angebot und deine Kaufgrenze je Display.
 
+**Beschreibung lesen:** Bevor ein Angebot gemeldet oder als günstigstes gezeigt wird, liest die App es einmal ganz (Beschreibung und Artikelmerkmale). Leere, geöffnete oder unvollständige Boxen und andere Sprachen fallen heraus, auch wenn der Titel nichts davon sagt.
+
+### Angebots-Check: geprüfte englische und gegradete Karten
+
+Dreimal am Tag (07:47, 13:47 und 19:47 Uhr Winterzeit, `offers.yml`) sucht die App zu jeder Karte der beiden Listen und zu den wichtigen Premium-Produkten auf eBay das günstigste Angebot, das sicher englisch und vollständig ist. Braucht denselben eBay-Zugang wie der Display-Sniper.
+
+- **Richtige Version:** Viele Versionen teilen sich einen Kartencode und kosten zwischen 5 und 5.000 €. Der Titel muss die Version nennen (Manga, SP, Alt-Art, Winner Pack, Treasure Cup, Finalist …). Ist sie nicht eindeutig, zählt das Angebot nicht.
+- **Sprache:** Titel, Artikelmerkmal „Sprache“ oder Beschreibung müssen Englisch sagen, und nichts davon darf eine andere Sprache nennen.
+- **Vollständig und echt:** keine fehlenden Teile, kein Proxy, kein Knick, keine Sammel-Angebote; Beschreibungen ohne die Geschäftsbedingungen.
+- **Gegradet:** eigene Suche in eBays Zustand „Bewertet“, Anbieter und Note aus eBays Feldern oder dem Titel. „PSA 10 Kandidat“ zählt nicht als gegradet.
+- **Preis:** immer mit Versand nach Deutschland, nur aus der EU. Ist das Angebot günstiger als der bisherige Preis, rechnet die App damit. Liegt es bei einem Must-have am oder unter dem Kaufpreis, kommt eine Meldung mit Link, je Angebot einmal.
+
+Must-haves prüft jeder Lauf, Nice-to-haves einmal am Tag. Einstellungen unter `[offers]` in `config.toml`.
+
 ### eBay-Zugang einrichten
 
 1. Auf [developer.ebay.com](https://developer.ebay.com) mit deinem eBay-Konto beim Developers Program anmelden. Die Freigabe dauert etwa einen Werktag.
 2. Unter „Application Keysets“ ein **Production**-Keyset anlegen.
-3. eBay schaltet das Keyset erst frei, wenn du die Benachrichtigungen zu gelöschten eBay-Konten abonnierst oder dich davon befreien lässt. Unter „Alerts & Notifications“ → „Production“ → „Marketplace Account Deletion“ die Befreiung (Exemption) wählen, Grund „I do not persist eBay data“, und kurz beschreiben: privates Tool, liest nur öffentliche Angebote, speichert keine Daten von eBay-Nutzern. Die App speichert nur Angebotsnummer, Preis und Datum für die Duplikatprüfung, keine Verkäuferdaten.
+3. eBay schaltet das Keyset erst frei, wenn du die Benachrichtigungen zu gelöschten eBay-Konten abonnierst oder dich davon befreien lässt. Unter „Alerts & Notifications“ → „Production“ → „Marketplace Account Deletion“ die Befreiung (Exemption) wählen, Grund „I do not persist eBay data“, und kurz beschreiben: privates Tool, liest nur öffentliche Angebote, speichert keine Daten von eBay-Nutzern. Die App speichert nur Angebotsdaten (Nummer, Titel, Preis, Datum, Prüfergebnis), keine Verkäuferdaten.
 4. Im Repository unter Settings → Secrets and variables → Actions zwei Secrets anlegen:
    - `EBAY_CLIENT_ID` = App ID (Client ID) des Production-Keysets
    - `EBAY_CLIENT_SECRET` = Cert ID (Client Secret)
-5. Unter Actions → „Display-Sniper“ → „Run workflow“ einmal von Hand starten.
+5. Unter Actions → „Display-Sniper“ und „Angebots-Check“ → „Run workflow“ einmal von Hand starten. In der App steht dann unter Zahnrad › Einrichtung „Fertig“.
 
 Lehnt eBay die Suche mit einem Berechtigungsfehler ab, im Entwicklerforum nach Freigabe der Browse API fragen. Laut eBay-Support sind die meisten Browse-Methoden für alle offen.
 
@@ -373,7 +410,7 @@ Fehlt der Cardmarket-Preis (neues Set noch nicht gelistet), meldet die App nur A
 
 ### Kosten und Grenzen
 
-- eBay erlaubt standardmäßig 5.000 Suchanfragen pro Tag. Sieben Displays brauchen etwa 480.
+- eBay erlaubt standardmäßig 5.000 Abfragen pro Tag. Der Display-Sniper braucht rund 1.000, der Angebots-Check höchstens 1.200 pro Lauf (meist nur der erste Lauf am Tag, danach wenige Hundert).
 - Bei einem privaten Repository kosten die 34 Läufe pro Tag rund 1.050 der 2.000 freien Actions-Minuten im Monat. Für mehr Displays oder kürzere Abstände das Repository öffentlich machen (dann kostenlos; Secrets bleiben geheim, Berichte und Daten werden aber sichtbar) oder den Zeitplan in `.github/workflows/displays.yml` ändern.
 - Die Cardmarket-Liste gibt es nur einmal am Tag. Einzelne Angebote auf Cardmarket kann die App nicht live verfolgen, denn Cardmarket nimmt keine neuen API-Anträge an.
 - Neue eBay-Angebote erscheinen in der Schnittstelle teils erst nach einigen Minuten. Für die schnellsten Treffer zusätzlich in der eBay- und der Kleinanzeigen-App Suchen speichern und Benachrichtigungen einschalten.
@@ -389,6 +426,7 @@ python -m opsniper train          # KI-Modell trainieren und vergleichen
 python -m opsniper model-info     # Kennzahlen des aktiven Modells
 python -m opsniper backtest       # hätten sich die festen Signale gelohnt?
 python -m opsniper displays       # Display-Sniper: Cardmarket-Radar und eBay (eBay braucht EBAY_CLIENT_ID/SECRET)
+python -m opsniper offers         # Angebots-Check: englische, vollständige und gegradete Angebote auf eBay
 python -m opsniper cm-search "Battle" # exakten Cardmarket-Produktnamen finden
 python -m opsniper search "Luffy" # product_id finden
 python -m opsniper test-telegram  # Testnachricht senden
@@ -399,6 +437,7 @@ Für `backfill` und `train` vorher `pip install -r requirements-ml.txt`.
 
 ## Grenzen
 
-- Die Kartenpreise sind **US-Marktpreise** von TCGplayer, umgerechnet mit dem EZB-Tageskurs. Cardmarket bietet keine offene API, daher führt jeder Alert zur Cardmarket-Suche. Vor dem Kauf dort Preis und Zustand prüfen.
+- Die Kartenpreise sind **US-Marktpreise** von TCGplayer, umgerechnet mit dem EZB-Tageskurs. Cardmarket bietet keine offene API: Sprache (Flagge) und Kommentare der Angebote kann die App dort nicht selbst lesen. Vor dem Kauf den Englisch-Check machen.
+- Die Auswertung von Kommentaren ist eine Wortsuche mit festen Regeln (`opsniper/offer_rules.json`), kein Verständnis des Textes. Bei teuren Käufen Kommentar und Fotos selbst ansehen.
 - Das günstigste US-Angebot kann ein beschädigtes Exemplar sein.
 - Die App liefert Signale, keine Garantie. Keine Anlageberatung.

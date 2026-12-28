@@ -385,7 +385,7 @@ def card_plans(conn: sqlite3.Connection, prize_cards: list, watch_evals: list, b
         market_eur = c.market_usd * rate if c.market_usd is not None else None
         cm = match.cardmarket_card(c.number, market_eur, by_number)
         ref = (cm and (cm["trend_eur"] or cm["avg30_eur"])) or (c.median30_usd * rate if c.median30_usd else market_eur)
-        price_now = (cm and cm["low_eur"]) or market_eur
+        price_now, source = match.english_now(market_eur, cm)
         strategy = []
         if c.entry.placement in prize.TOP_PLACEMENTS:
             strategy.append("Fälschungsrisiko bei Sieger- und Championkarten: nur mit Käuferschutz kaufen, Fotos von "
@@ -394,8 +394,8 @@ def card_plans(conn: sqlite3.Connection, prize_cards: list, watch_evals: list, b
             strategy.append("Ältere Turnierkarte: Die Ausgabe ist vorbei, das Angebot wächst nicht mehr.")
         pl = _plan(
             "prize", tier, cm["name"] if cm else c.product_name, c.product_name, c.number,
-            info.get(c.product_id, {}).get("image_url"), price_now,
-            "Cardmarket" if cm and cm["low_eur"] else "TCGplayer", market_eur, ref, ref * keep if ref else None,
+            info.get(c.product_id, {}).get("image_url"), price_now, source, market_eur, ref,
+            ref * keep if ref else None,
             c.change7 is not None and c.change7 >= spike, cm, strategy,
             {**c.links, **({"Cardmarket": cm["url"]} if cm else {}), **({"TCGplayer": c.url} if c.url else {})},
             stars=c.stars, event=c.entry.event, placement=c.entry.placement, phase=c.phase, product_id=c.product_id)
@@ -432,11 +432,10 @@ def card_plans(conn: sqlite3.Connection, prize_cards: list, watch_evals: list, b
         cm = match.cardmarket_card(card.number, market_eur, by_number)
         ref = (cm and (cm["trend_eur"] or cm["avg30_eur"])) or (ev.median30_usd * rate if ev.median30_usd else market_eur)
         target = ev.watch.target_eur if ev.watch and ev.watch.target_eur else (ref * keep if ref else None)
-        price_now = (cm and cm["low_eur"]) or market_eur
+        price_now, source = match.english_now(market_eur, cm)
         pl = _plan(
             "own" if own else "watch", tier, cm["name"] if cm else card.name, card.name, card.number,
-            info.get(card.product_id, {}).get("image_url"), price_now,
-            "Cardmarket" if cm and cm["low_eur"] else "TCGplayer", market_eur, ref, target,
+            info.get(card.product_id, {}).get("image_url"), price_now, source, market_eur, ref, target,
             ev.change7 is not None and ev.change7 >= spike, cm,
             [("Deine Auswahl aus der Suche" if own else "Watchlist") + "."] + list(ev.warnings),
             {**({"Cardmarket": cm["url"]} if cm else {}), **({"TCGplayer": card.url} if card.url else {})},
@@ -488,10 +487,14 @@ def analyse_plans(conn: sqlite3.Connection, plans: list[dict], today: str, rate:
                                reissued=bool(c and c.entry.reissued), stop=pl["status"] == "skip",
                                segment_change30=seg.get("change30"), us_premium=us_premium, age_days=age, spike=spike)
         distributing = pl.get("phase") == "Ausgabe läuft"
-        stale = bool(m and m.days and m.price is None and pl.get("price_source") == "TCGplayer")
+        stale = bool(m and m.days and m.price is None)
         rec = market.recommend(m, pl["reference_eur"], pl["price_now_eur"], settings.below_market, spike,
                                stop=pl["status"] == "skip", distributing=distributing, potential_score=pot["score"],
                                stale=stale)
+        if pl.get("price_source") == match.FLOOR_SOURCE:
+            us = f", in den USA {_money(pl['tcg_market_eur'])}" if pl.get("tcg_market_eur") else ""
+            rec["reasons"] = [f"Auf Cardmarket gibt es in keiner Sprache ein Angebot unter {_money(pl['price_now_eur'])}"
+                              f"{us}. Die englische Karte kostet in Europa also mindestens so viel."] + rec["reasons"]
         if fixed and pl["target_eur"]:  # a fixed watchlist target wins over the analysis
             rec["buy_eur"] = pl["target_eur"]
             if rec["action"] in ("buy", "offer", "watch", "wait_fall") and pl["price_now_eur"] is not None:
@@ -594,9 +597,9 @@ def _chase_plan(x: dict, tier: str, kind: str, strategy: list[str], spiking: boo
                 settings: PlanSettings, today: str) -> dict:
     r, cm = x["row"], x["cm"]
     ref = (cm and (cm["trend_eur"] or cm["avg30_eur"])) or x["median30"] * rate
-    price_now = (cm and cm["low_eur"]) or x["market_eur"]
+    price_now, source = match.english_now(x["market_eur"], cm)
     plan = _plan(kind, tier, cm["name"] if cm else r["name"], r["name"], r["number"], r["image_url"],
-                 price_now, "Cardmarket" if cm and cm["low_eur"] else "TCGplayer", x["market_eur"], ref,
+                 price_now, source, x["market_eur"], ref,
                  ref * (1 - settings.below_market), spiking, cm, strategy,
                  {**({"Cardmarket": cm["url"]} if cm else {}), **({"TCGplayer": r["url"]} if r["url"] else {})},
                  event=r["group_name"], product_id=r["product_id"], low90=x["low90"], release=x["release"])
@@ -614,7 +617,10 @@ def chase_cards(conn: sqlite3.Connection, day: str, rate: float, by_number: dict
         source = "Cardmarket-Verkäufe" if x["cm_dip"] is not None and x["cm_dip"] >= x["tcg_dip"] else "TCGplayer-Markt"
         plan = _chase_plan(x, "must", "chase", [f"Chase-Karte {x['dip'] * 100:.0f} % unter ihrem üblichen Preis "
                                                 f"({source})."], False, rate, settings, day)
-        if plan["status"] != "buy":  # the price dipped even if the cheapest listing is not far below trend
+        if plan["status"] != "buy" and plan["price_source"] == match.FLOOR_SOURCE:
+            plan["strategy"].insert(1, "In Europa kommt der Rückgang noch nicht an: Dort ist die Karte teurer als in "
+                                       "den USA.")
+        elif plan["status"] != "buy":  # the price dipped even if the cheapest listing is not far below trend
             plan["status"], plan["status_label"] = "buy", "Kaufen"
             plan["score"] = _score("chase", "must", "buy", 0, x["dip"], price=plan["price_now_eur"])
             plan["strategy"].insert(0, "Gerade unter dem Marktpreis: jetzt kaufen, gute Angebote sind schnell weg.")
@@ -816,7 +822,7 @@ def other_display_plans(conn: sqlite3.Connection, boxes: list[dict], rate: float
                           cm_boxes={n: b["trend"] for n, b in info.items() if b.get("trend")})
     for d in plans:
         b = info[d["name"]]
-        d.update({"tier": "nice", "cm_name": b["name"], "cm_low_eur": b.get("low"), "cm_trend_eur": b.get("trend"),
+        d.update({"tier": "nice", "cm_name": b["name"], "cm_id": b.get("id_product"), "cm_low_eur": b.get("low"), "cm_trend_eur": b.get("trend"),
                   "target_eur": _round(b["trend"] * (1 - discount)) if b.get("trend") else None,
                   "discount": discount})
     return plans
@@ -1061,7 +1067,7 @@ def promo_plans(conn: sqlite3.Connection, cm_promos: list[dict], collections: li
             timing = display_timing(released, today)
             timing["why"] = timing["why"].replace("Displays", "Promo-Sets")
         promos.append({
-            "name": p["name"], "low_eur": low, "trend_eur": trend, "msrp_eur": _round(msrp_eur),
+            "name": p["name"], "cm_id": p.get("id_product"), "low_eur": low, "trend_eur": trend, "msrp_eur": _round(msrp_eur),
             "target_eur": _round(target), "timing": timing,
             "content_value_eur": _round(value_eur), "released": released, "added": (p.get("date_added") or "")[:10],
             "upcoming": upcoming, "status": status, "score": score, "advice": advice,
@@ -1081,11 +1087,15 @@ def promo_plans(conn: sqlite3.Connection, cm_promos: list[dict], collections: li
         age = (date.fromisoformat(today) - date.fromisoformat(x["released"])).days if x["released"] else None
         pot = market.potential(m, "premium" if premium else "promo", top_character=top,
                                segment_change30=seg.get("change30"), age_days=age, spike=spike)
-        if x["status"] == "buy" and x["low_eur"] and x["trend_eur"] and x["low_eur"] < x["trend_eur"] * market.SUSPICIOUS:
+        at_retail = bool(x["msrp_eur"] and x["low_eur"] and x["low_eur"] >= x["msrp_eur"] * 0.9)  # a shop at retail price
+        if x["status"] == "buy" and x["low_eur"] and x["trend_eur"] and not at_retail \
+                and x["low_eur"] < x["trend_eur"] * market.CHECK_SEALED:
             action, label = "check", market.ACTIONS["check"]
             x["status"], x["score"] = "watch", 50
-            x["advice"] = ("Günstigstes Angebot unter 40 % vom Marktpreis: meist andere Sprache, beschädigt oder "
-                           "unvollständig. Genau prüfen.")
+            x["advice"] = (f"Günstigstes Angebot nur {x['low_eur'] / x['trend_eur'] * 100:.0f} % vom üblichen Preis: Oft fehlt "
+                           "etwas, die Packung ist leer oder geöffnet, oder es ist eine andere Sprache. Erst die Kommentare "
+                           "auf Cardmarket lesen (Englisch-Check), dann entscheiden.")
+            x["timing"] = {"when": "Erst prüfen", "date": None, "why": x["advice"]}
         elif x["status"] == "buy":
             action, label = "buy", market.ACTIONS["buy"]
         elif x["status"] == "preorder":

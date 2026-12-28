@@ -98,6 +98,28 @@ class DisplayTests(unittest.TestCase):
         hits, _ = displays.run(self.conn, self.settings, [self.search], self.fake, now=NOW)
         self.assertEqual([h.kind for h in hits], ["offer"])
 
+    def test_offer_text_is_checked_before_reporting(self):
+        def text(description, language="Englisch"):
+            return {"title": "One Piece OP-16 Display", "description": f"<p>{description}</p>",
+                    "localizedAspects": [{"name": "Sprache", "value": language}]}
+        texts = {"empty": text("Verkaufe die leere Box als Deko."), "japan": text("Neu und versiegelt", "Japanisch"),
+                 "ok": text("Neu und versiegelt")}
+        read = []
+
+        def get(item_id):
+            read.append(item_id)
+            return texts.get(item_id) or text("Neu")
+        self.fake.fixed = MARKET + [item("empty", "One Piece OP-16 Display", 20.0), item("japan", "One Piece OP-16 Display", 90.0),
+                                    item("ok", "One Piece OP-16 Display", 150.0)]
+        hits, stats = displays.run(self.conn, self.settings, [self.search], self.fake, now=NOW, read=get)
+        self.assertEqual([h.listing.item_id for h in hits], ["ok"])
+        self.assertIn("Beschreibung geprüft: Englisch, versiegelt", hits[0].reason)
+        self.assertFalse(any("Sprache im Titel" in w for w in hits[0].warnings))  # the item specifics say English
+        self.assertEqual((stats[0].cheapest, stats[0].offers[0]["total_eur"]), (155.0, 155.0))
+        count = len(read)
+        displays.run(self.conn, self.settings, [self.search], self.fake, now=NOW, read=get)
+        self.assertEqual(len(read), count)  # every offer is read only once
+
     def test_warnings(self):
         self.fake.fixed = MARKET + [item("w", "One Piece OP-16 Display 36 Booster", 80.0, country="CN", score=2, percent="90.0")]
         hits, _ = displays.run(self.conn, self.settings, [self.search], self.fake, now=NOW)

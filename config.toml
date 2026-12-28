@@ -179,3 +179,19 @@ now_days = 7
 budget_month_eur = 0
 # Nice-to-haves erscheinen unter Beobachtung, wenn ihr Kauffenster in so vielen Tagen öffnet.
 watch_nice_days = 30
+
+[offers]
+# Angebots-Check über die eBay-Schnittstelle (braucht EBAY_CLIENT_ID und EBAY_CLIENT_SECRET): liest zu jeder Karte der
+# Listen die günstigsten Angebote ganz und nimmt nur englische, vollständige; dazu gegradete Karten nach Anbieter und Note.
+enabled = true
+# Angebote unter 35 % des Marktpreises sind fast immer eine andere Sprache, ein Proxy oder ein Fehler.
+min_share = 0.35
+max_share = 1.30
+# So viele der günstigsten Angebote je Karte ganz lesen, bis eins passt.
+details_per_card = 4
+# Höchstens so viele eBay-Abfragen pro Lauf (erlaubt sind 5.000 am Tag, der Display-Sniper braucht rund 1.000).
+max_calls = 1200
+# Must-haves bei jedem Lauf, Nice-to-haves frühestens nach so vielen Stunden wieder.
+nice_every_hours = 20
+# Gegradete Karten nur suchen, wenn die ungegradete Karte mindestens so viel wert ist.
+graded_min_eur = 30.0

@@ -9,6 +9,10 @@ on:
         description: "Sync erzwingen, auch wenn TCGCSV nichts Neues meldet"
         type: boolean
         default: false
+      archive:
+        description: "Auch Tage aus dem Preis-Archiv nachladen (aus: nur neu auswerten)"
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -49,6 +53,7 @@ jobs:
 
       # Imports the price archive gently: a few days per run, newest first, stops as soon as TCGCSV slows us down.
       - name: Archiv nach und nach nachladen
+        if: github.event_name != 'workflow_dispatch' || inputs.archive
         run: python -m opsniper backfill --max-days 40 | tail -3 || true
 
       - name: Sniper ausführen

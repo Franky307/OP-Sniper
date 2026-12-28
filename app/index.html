@@ -9,9 +9,9 @@
 <meta name="apple-mobile-web-app-title" content="OP Sniper">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="logo.svg" type="image/svg+xml">
-<link rel="icon" href="icon-192.png?v=2" sizes="192x192">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<link rel="icon" href="icon-96.png?v=3" sizes="96x96">
+<link rel="icon" href="icon-192.png?v=3" sizes="192x192">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
 <link rel="preload" href="fonts/alfa-slab-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/barlow-semi-condensed-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -233,6 +233,32 @@ button.sec:active { background: var(--paper); }
 button.sec.open .chev { transform: rotate(225deg); margin-top: 6px; }
 @media (prefers-reduced-motion: no-preference) { .chev { transition: transform .15s ease-out; } }
 
+/* four lists side by side: name above, number below */
+.seg.big button { flex-direction: column; align-items: center; justify-content: center; gap: 0; line-height: 1.2; padding: 7px 2px; }
+
+/* Englisch-Check: checked price of a row, form, pasted offers */
+.check { margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--line); }
+.check p { margin: 3px 0 0; }
+.check .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
+.check .btns a, .check .btns button { border: 1.5px solid var(--navy); background: var(--paper); color: var(--ink); border-radius: 999px;
+  padding: 6px 14px; font-weight: 600; font-size: 15px; text-decoration: none; cursor: pointer; }
+.check .btns .main { background: var(--navy); color: var(--navy-ink); }
+@media (prefers-color-scheme: dark) { .check .btns a, .check .btns button { border-color: var(--muted); } }
+.check .btns .quiet { border-color: transparent; background: none; text-decoration: underline; font-weight: 400; padding: 6px 4px; }
+.check label { display: block; font-weight: 600; font-size: 14px; color: var(--muted); margin-top: 8px; }
+.check input, .check select, .check textarea { width: 100%; font: inherit; font-size: 16px; color: inherit; border: 1.5px solid var(--line);
+  border-radius: 10px; padding: 9px 11px; margin-top: 4px; background: var(--sea); }
+.check textarea { min-height: 92px; resize: vertical; }
+.check .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fold { margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 9px; }
+.fold summary { font-weight: 600; cursor: pointer; }
+.found { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--sea); }
+.found ul { margin: 6px 0 0; padding-left: 18px; color: var(--muted); }
+.checked { color: var(--kelp-ink); font-weight: 600; }
+.unchecked { color: var(--muted); }
+.toast { position: fixed; left: 14px; right: 14px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 9; max-width: 600px; margin: 0 auto;
+  background: var(--ink); color: var(--paper); border-radius: 12px; padding: 11px 15px; font-size: 15.5px; box-shadow: 0 6px 20px rgba(0, 0, 0, .25); }
+
 /* loading placeholders */
 .skel { display: grid; grid-template-columns: 52px 1fr; gap: 12px; padding: 14px; border-top: 1px solid var(--line); }
 .skel:first-child { border-top: 0; }
@@ -250,7 +276,7 @@ button.sec.open .chev { transform: rotate(225deg); margin-top: 6px; }
 <body>
 <header>
   <div class="bar">
-    <div class="brand"><img class="mark" src="logo-mark.svg" alt="" width="34" height="34">OP Sniper</div>
+    <div class="brand"><img class="mark" src="icon-96.png?v=3" alt="" width="34" height="34">OP Sniper</div>
     <div class="fresh" id="fresh">Lade Daten …</div>
     <button class="gear" id="refresh" type="button" aria-label="Neu laden">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>
@@ -303,14 +329,15 @@ button.sec.open .chev { transform: rotate(225deg); margin-top: 6px; }
   </div>
 </nav>
 
+<script src="offertext.js?v=0.20"></script>
 <script>
 "use strict";
 var WISH_KEY = "opsniper.wish.v1", TOKEN_KEY = "opsniper.github.token", OPEN_KEY = "opsniper.open.v1";
 var PAGE = 60;
-var APP_VERSION = "0.19";
+var APP_VERSION = "0.20";
 var state = { daily: null, displays: null, releases: null, cards: null, cardsLoading: false, cardsFailed: false,
               wishFile: null, errors: [], coll: "must", open: {}, items: null, marketTab: "overview",
-              shown: {}, query: "", sync: { status: "local", text: "" } };
+              shown: {}, query: "", offers: null, openRow: null, sync: { status: "local", text: "" } };
 state.open = readOpen();
 var wish = loadWish();
 var euro = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
@@ -328,6 +355,8 @@ function todayIso() { var d = new Date(); return d.getFullYear() + "-" + String(
 function compact(t) { return String(t || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); }
 function norm(t) { return String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim(); }
 function cardImage(id) { return "https://tcgplayer-cdn.tcgplayer.com/product/" + id + "_200w.jpg"; }
+function daysSince(iso) { return iso ? Math.round((new Date(todayIso() + "T12:00:00") - new Date(String(iso).slice(0, 10) + "T12:00:00")) / 86400000) : 1e9; }
+function cmNameUrl(name) { return "https://www.cardmarket.com/de/OnePiece/Products/Search?searchString=" + encodeURIComponent(name); }
 function cmCodeUrl(code) { return "https://www.cardmarket.com/de/OnePiece/Products/Search?searchString=" + encodeURIComponent(code); }
 
 function h(tag, attrs) {
@@ -352,6 +381,16 @@ function linksEl(links) {
     if (url) box.appendChild(h("a", { href: url, target: "_blank", rel: "noopener", text: label }));
   });
   return box.childNodes.length ? box : null;
+}
+
+/* Short message at the bottom, e.g. after saving. */
+var toastTimer = null;
+function toast(text) {
+  var old = document.querySelector(".toast"); if (old) old.remove();
+  var el = h("div", { class: "toast", role: "status", text: text });
+  document.body.appendChild(el);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { el.remove(); }, 5000);
 }
 
 function copyButton(text) {
@@ -384,6 +423,7 @@ var ICONS = {
   alert: '<path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17v.5"/>',
   euro: '<path d="M17.5 6.5A6.5 6.5 0 1 0 17.5 17.5"/><path d="M4.5 10.5h9M4.5 13.5h9"/>',
   bulb: '<path d="M9 17.5h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2v.6h5v-.6c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
+  medal: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M5 8h14"/><circle cx="12" cy="14" r="3"/><path d="M9 5.5h6"/>',
   gear: '<circle cx="12" cy="12" r="2.8"/><path d="M10.3 3.2h3.4l.5 2.4 1.6.9 2.3-.8 1.7 2.9-1.8 1.6v1.8l1.8 1.6-1.7 2.9-2.3-.8-1.6.9-.5 2.4h-3.4l-.5-2.4-1.6-.9-2.3.8-1.7-2.9 1.8-1.6v-1.8L4.2 8.6l1.7-2.9 2.3.8 1.6-.9z"/>'
 };
 function icon(name) {
@@ -429,11 +469,13 @@ function row(opts) {
   if (img && img.tagName === "IMG") img.addEventListener("error", function () { img.replaceWith(placeholderThumb(kind, opts.phIcon)); });
   var el = h("div", { class: "row" }, head, opts.actions && opts.actionsOutside ? opts.actions : null, more);
   if (!more.childNodes.length) head.removeAttribute("aria-expanded");
+  else if (opts.key && opts.key === state.openRow) { el.classList.add("open"); head.setAttribute("aria-expanded", "true"); }
   head.addEventListener("click", function () {
     if (!more.childNodes.length) return;
     var open = !el.classList.contains("open");
     el.classList.toggle("open", open);
     head.setAttribute("aria-expanded", open ? "true" : "false");
+    if (opts.key) state.openRow = open ? opts.key : null;
   });
   return el;
 }
@@ -714,6 +756,247 @@ function buyForm(it, box) {
   return form;
 }
 
+/* ---------- checked English prices: "Englisch-Check" (cm-check.json) and checked eBay offers (offers.json) ---------- */
+
+/* Cardmarket gives programs neither the language flag nor the comments. So you open the English offers, enter the
+   cheapest price or paste the list, and the app reads language, missing parts and grading from it (offertext.js).
+   Saved are only prices, counts, grading company and grade. The same rules at the app build: opsniper/checks.py. */
+var CHECK_KEY = "opsniper.checks.v1", CHECK_DAYS = 7;
+var KEEP_ACTION = { skip: true, wait_spike: true, wait_fall: true, preorder: true, upcoming: true, sell: true };
+var ACTION_LABEL = { buy: "Jetzt kaufen", offer: "Fast am Ziel", watch: "Beobachten", check: "Prüfen: auffällig billig", skip: "Nicht kaufen" };
+var chk = loadChecks();
+function loadChecks() {
+  try {
+    var raw = JSON.parse(localStorage.getItem(CHECK_KEY) || "null");
+    if (raw && raw.base && raw.ops) return raw;
+  } catch (e) { /* storage blocked or broken: start empty */ }
+  return { base: { version: 1, checks: {} }, ops: {} };
+}
+function saveChecks() { try { localStorage.setItem(CHECK_KEY, JSON.stringify(chk)); } catch (e) { /* private mode */ } }
+function checkRecords() {
+  var out = Object.assign({}, (chk.base && chk.base.checks) || {});
+  Object.keys(chk.ops).forEach(function (k) { if (chk.ops[k]) out[k] = chk.ops[k]; else delete out[k]; });
+  return out;
+}
+function checkOf(key) { return chk.ops[key] !== undefined ? chk.ops[key] : ((chk.base && chk.base.checks) || {})[key] || null; }
+function setCheck(key, rec) { chk.ops[key] = rec; saveChecks(); renderAll(); scheduleCheckSync(); }
+function isFresh(iso, days) { var n = daysSince(iso); return n >= -1 && n <= days; }
+
+/* The checked English price of a row: your check first, the checked eBay offer if it is cheaper. `known`: the price without a check. */
+function englishOf(key, productId, known) {
+  var c = checkOf(key), out = null;
+  if (c && isFresh(c.on, CHECK_DAYS) && (c.price_eur || c.none)) {
+    out = { price: c.price_eur || null, none: !c.price_eur, by: "check", on: c.on, source: "Cardmarket, Englisch geprüft am " + dayText(c.on) };
+  }
+  var r = productId && state.offers && state.offers.raw ? state.offers.raw[String(productId)] : null;
+  if (r && r.price_eur && isFresh(r.checked_at, 2) && (out ? out.none || r.price_eur < out.price : !known || r.price_eur < known)) {
+    out = { price: r.price_eur, none: false, by: "ebay", on: String(r.checked_at).slice(0, 10), url: r.url, source: "eBay mit Versand, Englisch geprüft" };
+  }
+  return out;
+}
+function actionFor(action, price, target, reference) {
+  if (KEEP_ACTION[action] || !target) return action;
+  if (!price) return "watch";
+  if (reference && price < reference * 0.4) return "check";
+  return price <= target ? "buy" : price <= target * 1.1 ? "offer" : "watch";
+}
+function checkText(en) {
+  if (en.none) return "Auf Cardmarket gab es am " + dayText(en.on) + " kein passendes englisches Angebot.";
+  if (en.by === "ebay") return "Geprüftes englisches Angebot auf eBay für " + money(en.price) + " mit Versand.";
+  return "Auf Cardmarket auf Englisch ab " + money(en.price) + " (von dir geprüft am " + dayText(en.on) + ").";
+}
+/* Put the checked price into a row of the lists (cards, premium and promo products). */
+function applyEnglish(it, reference) {
+  var en = englishOf(it.check.key, it.productId || it.check.productId, it.price);
+  if (!en) return it;
+  var next = actionFor(it.action, en.price, it.buy, reference);
+  it.english = en;
+  it.reasons = [checkText(en)].concat(next === it.action ? (it.analysis && it.analysis.reasons) || [] : []);
+  if (next !== it.action) { it.action = next; it.actionLabel = ACTION_LABEL[next]; }
+  it.price = en.price;
+  it.facts[0] = ["Jetzt (" + en.source + ")", money(en.price)];
+  if (en.url) it.links = Object.assign({ "Zum eBay-Angebot": en.url }, it.links);
+  return it;
+}
+
+var checkTimer = null, checkSyncing = false;
+function scheduleCheckSync() {
+  if (!token() || !repoName()) { setSync("local", ""); return; }
+  setSync("busy", "Wird gespeichert …");
+  clearTimeout(checkTimer);
+  checkTimer = setTimeout(function () { syncChecks(0); }, 2500);
+}
+function syncChecks(attempt) {
+  if (!token() || !repoName()) return Promise.resolve();
+  if (checkSyncing) { scheduleCheckSync(); return Promise.resolve(); }
+  checkSyncing = true;
+  var ops = JSON.parse(JSON.stringify(chk.ops));
+  return readFile("cm-check.json").then(function (remote) {
+    var old = remote.data && remote.data.checks && typeof remote.data.checks === "object" ? remote.data.checks : {};
+    var next = Object.assign({}, old);
+    Object.keys(ops).forEach(function (k) { if (ops[k]) next[k] = ops[k]; else delete next[k]; });
+    Object.keys(next).forEach(function (k) { if (daysSince(next[k].on) > 30) delete next[k]; });
+    var done = function () {
+      chk.base = { version: 1, checks: next };
+      Object.keys(ops).forEach(function (k) { if (JSON.stringify(chk.ops[k]) === JSON.stringify(ops[k])) delete chk.ops[k]; });
+      saveChecks();
+    };
+    if (JSON.stringify(next) === JSON.stringify(old)) { done(); return; }
+    var keys = Object.keys(ops), one = keys.length === 1 && ops[keys[0]];
+    var body = { message: "App: Englisch-Check " + (one ? (one.name || keys[0]) + (one.price_eur ? " " + money(one.price_eur) : "") : "für " + keys.length + " Einträge"),
+                 content: b64encode(JSON.stringify({ version: 1, checks: next }, null, 1) + "\n") };
+    if (remote.sha) body.sha = remote.sha;
+    return github("PUT", "/contents/cm-check.json", body).then(done);
+  }).then(function () {
+    checkSyncing = false;
+    if (Object.keys(chk.ops).length) { scheduleCheckSync(); return; }
+    setSync("ok", "Auf GitHub gespeichert");
+  }).catch(function (err) {
+    checkSyncing = false;
+    if ((err.status === 409 || err.status === 422) && attempt < 2) return syncChecks(attempt + 1);
+    setSync("err", err.status === 401 ? "Token ungültig oder abgelaufen: unter Einstellungen (Zahnrad oben) neu eintragen."
+                   : err.status === 403 || err.status === 404 ? "Token darf nicht ins Repository schreiben (Contents: Read and write nötig)."
+                   : "Englisch-Check nicht gespeichert (offline?). Die App versucht es beim nächsten Öffnen erneut.");
+  });
+}
+function pullChecks() {
+  if (!token() || !repoName()) return Promise.resolve();
+  return readFile("cm-check.json").then(function (remote) {
+    if (remote.data && remote.data.checks) { chk.base = remote.data; saveChecks(); }
+    if (Object.keys(chk.ops).length) return syncChecks(0);
+  }).catch(function () { /* offline: local checks stay and sync later */ });
+}
+
+/* The English offers of the exact product; without a known product the search for its code. */
+function englishUrl(c) {
+  if (!c.cmId) return c.search;
+  return "https://www.cardmarket.com/de/OnePiece/Products?idProduct=" + c.cmId + "&language=1" + (c.kind === "card" ? "&minCondition=2" : "");
+}
+function saveCheck(it, change) {
+  var c = it.check, old = checkOf(c.key) || {};
+  var graded = (old.graded || []).filter(function (g) { return isFresh(g.on || old.on, CHECK_DAYS); });
+  (change.graded || []).forEach(function (g) {
+    graded = graded.filter(function (x) { return !(x.grader === g.grader && x.grade === g.grade && (x.label || "") === (g.label || "")); });
+    graded.push({ grader: g.grader, grade: g.grade, label: g.label || "", price_eur: g.price_eur, offers: g.offers || 1, on: todayIso() });
+  });
+  var rec = { on: todayIso(), name: it.title, product_id: c.productId || null, price_eur: change.price_eur !== undefined ? change.price_eur : (old.price_eur || null) };
+  if (change.price_eur === undefined && old.on) rec.on = old.on;  // only a graded card added: the price check keeps its day
+  if (change.none !== undefined ? change.none : old.none && change.price_eur === undefined) rec.none = true;
+  ["condition", "offers", "rejected"].forEach(function (k) {
+    var v = change[k] !== undefined ? change[k] : (change.price_eur === undefined ? old[k] : undefined);
+    if (v !== undefined && v !== null) rec[k] = v;
+  });
+  if (graded.length) rec.graded = graded;
+  setCheck(c.key, rec);
+}
+function checkButton(text, cls, onClick) {
+  var b = h("button", { type: "button", class: cls || null, text: text });
+  b.addEventListener("click", function (ev) { ev.stopPropagation(); onClick(b); });
+  return b;
+}
+function checkControl(it) {
+  var box = h("div", { class: "check" });
+  box.addEventListener("click", function (ev) { ev.stopPropagation(); });
+  checkStatus(it, box);
+  return box;
+}
+function checkStatus(it, box) {
+  var c = it.check, rec = checkOf(c.key), en = it.english;
+  var open = h("a", { class: en ? null : "main", href: englishUrl(c), target: "_blank", rel: "noopener", text: c.cmId ? "Englische Angebote öffnen" : "Auf Cardmarket suchen" });
+  var offer = en && safeUrl(en.url) ? h("a", { class: "main", href: en.url, target: "_blank", rel: "noopener", text: "Zum eBay-Angebot" }) : null;
+  var lines = [];
+  if (en) lines.push(h("p", null, h("span", { class: en.none ? "unchecked" : "checked", text: checkText(en) }),
+    en.by === "check" && rec && rec.offers ? " " + rec.offers + " Angebote gelesen" + (rec.rejected ? ", " + rec.rejected + " aussortiert." : ".") : ""));
+  else if (rec && rec.price_eur) lines.push(h("p", { text: "Zuletzt geprüft am " + dayText(rec.on) + " (" + money(rec.price_eur) + "). Nach " + CHECK_DAYS + " Tagen gilt das nicht mehr." }));
+  else lines.push(h("p", { text: c.kind === "card" ? (c.floor ? "Der Preis oben ist die Untergrenze: In keiner Sprache gibt es ein billigeres Angebot. Auf Englisch kann es teurer sein."
+                                                             : "Der Preis oben ist ein englischer Preis aus den USA. Was die Karte hier auf Englisch kostet, siehst du auf Cardmarket.")
+                                                  : "Beim günstigsten Angebot kann etwas fehlen oder die Sprache nicht stimmen. Kommentare auf Cardmarket ansehen." }));
+  if (c.unsure) lines.push(h("p", { class: "unchecked", text: "Von dieser Karte gibt es mehrere Versionen, die Zuordnung ist nur wahrscheinlich: Bild auf Cardmarket vergleichen." }));
+  box.replaceChildren.apply(box, [h("b", { text: "Englisch-Check" })].concat(lines, [h("div", { class: "btns" }, offer, open,
+    checkButton(rec ? "Neu eintragen" : "Preis eintragen", null, function () { checkForm(it, box); }),
+    rec ? checkButton("Löschen", "quiet", function () { setCheck(c.key, null); toast("Englisch-Check gelöscht."); }) : null)]));
+}
+function afterCheck(it, price) {
+  if (!price) { toast("Gespeichert: gerade kein englisches Angebot. Der Eintrag bleibt unter Beobachtung."); return; }
+  var total = price + (it.shipping || 0);
+  var action = actionFor(KEEP_ACTION[it.action] ? "watch" : it.action, total, it.buy, it.ref);
+  toast("Gespeichert: " + money(price) + " auf Englisch. " + (action === "buy" ? (KEEP_ACTION[it.action] ? "Unter dem Kaufpreis, aber: " + it.actionLabel + "." : "Unter dem Kaufpreis: jetzt kaufen.")
+    : action === "offer" ? "Fast am Kaufpreis: Preisvorschlag machen." : action === "check" ? "Auffällig billig: Fotos und Verkäufer genau prüfen."
+    : it.buy ? "Über dem Kaufpreis von " + money(it.buy) + ": weiter beobachten." : ""));
+}
+function checkForm(it, box) {
+  var c = it.check;
+  var price = h("input", { type: "text", inputmode: "decimal", placeholder: "z. B. 24,90", "aria-label": "Günstigster Preis auf Englisch in Euro" });
+  var area = h("textarea", { placeholder: "Kopierte Angebote hier einfügen", "aria-label": "Kopierte Angebotsliste", autocapitalize: "off", spellcheck: "false" });
+  var result = h("div", { "aria-live": "polite" });
+  var number = function (el) { return OfferText.amount(String(el.value).replace(/[€\s]/g, "")); };
+  var evaluate = function (html) {
+    var opts = { kind: c.kind, name: it.title }, text = area.value;
+    result.textContent = "";
+    if (!OfferText.ready()) { result.appendChild(h("p", { text: "Die Regeln sind noch nicht geladen: App einmal neu laden." })); return; }
+    var r = text.trim() ? OfferText.parseOffers(text, opts) : null;
+    if (html) { var rich = OfferText.parseOffers(OfferText.linesFromHtml(html), opts); if (rich.total && (rich.flags || !r || rich.total > r.total)) r = rich; }
+    if (r) result.appendChild(offersFound(it, r));
+  };
+  var pasted = null;
+  area.addEventListener("paste", function (ev) { pasted = ev.clipboardData ? ev.clipboardData.getData("text/html") : null; });
+  area.addEventListener("input", function () { var x = pasted; pasted = null; evaluate(x); });
+  var fold = function (title) { return h.apply(null, ["details", { class: "fold" }, h("summary", { text: title })].concat(Array.prototype.slice.call(arguments, 1))); };
+  var parts = [h("b", { text: "Englisch-Check" }),
+    h("p", { text: "Englische Angebote öffnen (Sprache Englisch" + (c.kind === "card" ? ", ab Near Mint" : "") + ") und den günstigsten Preis eintragen, dessen Kommentar passt." }),
+    h("label", null, "Günstigster Preis auf Englisch, ohne Versand (€)", price),
+    h("div", { class: "btns" },
+      checkButton("Speichern", "main", function () {
+        var v = number(price);
+        if (!v) { price.focus(); return; }
+        saveCheck(it, { price_eur: v, none: false });
+        afterCheck(it, v);
+      }),
+      checkButton("Kein Angebot auf Englisch", null, function () { saveCheck(it, { price_eur: null, none: true }); afterCheck(it, null); }),
+      h("a", { href: englishUrl(c), target: "_blank", rel: "noopener", text: "Angebote öffnen" }),
+      checkButton("Abbrechen", "quiet", function () { checkStatus(it, box); })),
+    fold("Angebotsliste einfügen und auswerten",
+      h("p", { text: "Auf Cardmarket nach Sprache Englisch filtern, die Angebote markieren, kopieren und hier einfügen. Die App liest die Kommentare: andere Sprache, leer, unvollständig, geöffnet, beschädigt" + (c.kind === "card" ? ", gegradet" : "") + "." }), area, result)];
+  if (c.kind === "card") {
+    var by = h("select", { "aria-label": "Anbieter" }), grade = h("select", { "aria-label": "Note" }), cost = h("input", { type: "text", inputmode: "decimal", placeholder: "z. B. 149,00", "aria-label": "Preis in Euro" });
+    (OfferText.ready() ? OfferText.graders() : ["PSA", "BGS", "CGC"]).forEach(function (g) { by.appendChild(h("option", { value: g, text: g })); });
+    [["10|", "10"], ["10|Black Label", "10 Black Label"], ["10|Pristine", "10 Pristine"], ["9.5|", "9,5"], ["9|", "9"], ["8.5|", "8,5"], ["8|", "8"], ["7.5|", "7,5"], ["7|", "7"], ["6|", "6"], ["5|", "5"]]
+      .forEach(function (g) { grade.appendChild(h("option", { value: g[0], text: g[1] })); });
+    parts.push(fold("Gegradete Karte eintragen",
+      h("div", { class: "two" }, h("label", null, "Anbieter", by), h("label", null, "Note", grade)),
+      h("label", null, "Preis (€)", cost),
+      h("div", { class: "btns" }, checkButton("Eintragen", "main", function () {
+        var v = number(cost), g = grade.value.split("|");
+        if (!v) { cost.focus(); return; }
+        if (by.value === "BGS" && g[0] === "10" && !g[1]) g[1] = "Pristine";  // a BGS 10 is always Pristine or Black Label
+        var level = { grader: by.value, grade: g[0], label: g[1], price_eur: v };
+        saveCheck(it, { graded: [level] });
+        toast(OfferText.gradeName(level) + " für " + money(v) + " steht jetzt unter Sammlung › Gegradet.");
+      }))));
+  }
+  parts.push(h("p", { class: "plain", text: "Gilt " + CHECK_DAYS + " Tage. Gespeichert werden nur Preis, Anzahl und Noten, keine Namen und keine Kommentare." }));
+  box.replaceChildren.apply(box, parts);
+}
+/* What the app found in a pasted offer list. */
+function offersFound(it, r) {
+  if (!r.total) return h("div", { class: "found" }, h("p", { text: "Darin sind keine Angebote mit Preis zu erkennen. Bitte die Zeilen mit Verkäufer, Kommentar und Preis markieren." }));
+  var best = r.best, cheap = best && it.ref && best.price < it.ref * 0.4;
+  var out = h("div", { class: "found" },
+    h("b", { text: best ? "Günstigstes passendes Angebot: " + money(best.price) + (best.condition ? " (" + best.condition + ")" : "") : "Kein passendes Angebot dabei" }),
+    best && best.comment ? h("p", { text: "Kommentar: „" + best.comment.slice(0, 160) + "“" }) : null,
+    best && best.hints.length ? h("p", { text: "Hinweis: " + best.hints.join(", ") + "." }) : null,
+    cheap ? h("p", { class: "down", text: "Auffällig billig, unter 40 % vom Marktpreis: Fotos und Verkäufer genau prüfen." }) : null,
+    h("p", { text: r.total + " Angebote gelesen, " + r.good.length + " passen, " + r.rejected.length + " aussortiert" + (r.graded.length ? ", " + r.graded.length + " gegradet" : "") + "." +
+                   (r.flags ? " Sprache an der Flagge erkannt." : " Ob alle auf Englisch sind, sagt nur dein Filter auf Cardmarket.") }),
+    r.rejected.length ? h("ul", null, r.rejected.slice(0, 6).map(function (o) { return h("li", { text: money(o.price) + ": " + o.why.join(", ") }); })) : null,
+    r.levels.length ? h("p", { text: "Gegradet: " + r.levels.map(function (l) { return OfferText.gradeName(l) + " ab " + money(l.price_eur); }).join(", ") + "." }) : null,
+    h("div", { class: "btns" }, checkButton("Übernehmen", "main", function () {
+      saveCheck(it, { price_eur: best ? best.price : null, none: !best, condition: best && best.condition, offers: r.total, rejected: r.rejected.length, graded: r.levels });
+      afterCheck(it, best ? best.price : null);
+    })));
+  return out;
+}
+
 /* ---------- priority and buying time (plan.json, built with the app) ---------- */
 
 function decision(key) { return state.plan && state.plan.decisions ? state.plan.decisions[key] || null : null; }
@@ -727,7 +1010,7 @@ function sellItems() {
 }
 function itemIndex() {
   var out = {};
-  allItems().concat(sellItems()).forEach(function (it) { if (!out[it.key]) out[it.key] = it; });
+  allItems().concat(sellItems(), gradedItems()).forEach(function (it) { if (!out[it.key]) out[it.key] = it; });
   return out;
 }
 function bucketOf(d, today) {
@@ -755,10 +1038,10 @@ function loadCards() {
       var f = data.fields || [];
       var at = function (name) { return f.indexOf(name); };
       var idx = { id: at("id"), name: at("name"), code: at("code"), rarity: at("rarity"), set: at("set"), now: at("now_eur"), ref: at("ref_eur"),
-                  low90: at("low90_eur"), cmName: at("cm_name"), cmLow: at("cm_low_eur"), cmTrend: at("cm_trend_eur"), release: at("release") };
+                  low90: at("low90_eur"), cmName: at("cm_name"), release: at("release") };
       state.cards = (data.cards || []).map(function (c) {
         var card = { id: c[idx.id], name: c[idx.name], code: c[idx.code], rarity: c[idx.rarity], set: c[idx.set], now: c[idx.now], ref: c[idx.ref],
-                     low90: c[idx.low90], cmName: c[idx.cmName], cmLow: c[idx.cmLow], cmTrend: c[idx.cmTrend], release: c[idx.release] };
+                     low90: c[idx.low90], cmName: c[idx.cmName], release: c[idx.release] };
         card.hay = " " + norm([card.name, card.code, card.set, card.rarity, card.cmName].join(" ")) + " ";
         return card;
       });
@@ -883,9 +1166,9 @@ function cardItem(pl, tier) {
   if (pl.kind === "prize") label = (pl.current ? "Turnierkarte" : "Ältere Turnierkarte") + (pl.placement ? ", " + pl.placement : "");
   if (pl.event && pl.kind !== "prize") label += ", " + pl.event;
   var facts = [["Jetzt (" + pl.price_source + ")", money(pl.price_now_eur)], ["Kaufpreis ca.", money(pl.target_eur)],
-               ["Marktpreis", money(pl.reference_eur)]];
-  if (cm) facts.push(["Cardmarket ab, alle Sprachen", money(cm.low_all_languages)], ["Versionen auf Cardmarket", cm.versions + (cm.versions > 1 ? " (" + cm.confidence + " zugeordnet)" : "")]);
-  facts.push(["TCGplayer (USA)", money(pl.tcg_market_eur)]);
+               ["Marktpreis (Englisch)", money(pl.reference_eur)]];
+  facts.push(["TCGplayer (USA, Englisch)", money(pl.tcg_market_eur)]);
+  if (cm) facts.push(["Versionen auf Cardmarket", cm.versions + (cm.versions > 1 ? " (" + cm.confidence + " zugeordnet)" : "")]);
   if (pl.code) facts.push(["Code", pl.code]);
   if (pl.event && pl.kind === "prize") facts.push(["Event", pl.event]);
   if (pl.phase) facts.push(["Phase", pl.phase]);
@@ -894,13 +1177,16 @@ function cardItem(pl, tier) {
   var group = pl.kind === "prize" ? (pl.current ? "prize" : "oldprize") : (pl.kind === "watch" ? "own" : pl.kind);
   var links = Object.assign({}, pl.links || {});
   links["Kleinanzeigen"] = kleinanzeigenUrl(pl.tcg_name || pl.title);
-  return { key: "c" + pl.product_id, group: group, score: pl.score, label: label, code: pl.code || null, title: pl.title,
+  var single = pl.code || /^DON!!/.test(pl.tcg_name || "");  // the rest are sealed prize packs
+  return applyEnglish({ key: "c" + pl.product_id, group: group, score: pl.score, label: label, code: pl.code || null, title: pl.title,
            img: pl.image || (pl.product_id ? cardImage(pl.product_id) : null), price: pl.price_now_eur, buy: pl.target_eur,
            action: a.action || pl.status, actionLabel: a.action_label || pl.status_label, analysis: a,
            when: t.when, why: t.why, stars: pl.stars, facts: analysisFacts(a, facts),
            lines: [pl.tcg_name !== pl.title ? "TCGplayer: " + pl.tcg_name : ""].filter(Boolean).concat(pl.strategy || []),
-           links: links, copy: cm ? cm.code : (pl.code || null), productId: pl.product_id,
-           meta: { name: pl.tcg_name || pl.title, number: pl.code }, tier: tier, kind: pl.kind };
+           links: links, copy: cm ? cm.code : (pl.code || null), productId: pl.product_id, ref: pl.reference_eur,
+           check: { key: "c" + pl.product_id, kind: single ? "card" : "sealed", cmId: cm && cm.id_product, search: pl.code ? cmCodeUrl(pl.code) : links["Cardmarket"] || cmNameUrl(pl.title),
+                    productId: pl.product_id, floor: pl.price_source !== "TCGplayer", unsure: !!(cm && cm.id_product && cm.confidence !== "sicher") },
+           meta: { name: pl.tcg_name || pl.title, number: pl.code }, tier: tier, kind: pl.kind }, pl.reference_eur);
 }
 
 /* A card you added in the search that the daily run has not picked up yet: prices from the search index. */
@@ -908,17 +1194,18 @@ function pendingItem(id, w, tier) {
   var c = state.cardsById && state.cardsById[id];
   var buy = c && c.ref ? c.ref * 0.9 : null, now = c ? c.now : null;
   var action = now && buy && now <= buy ? "buy" : (now && buy && now <= buy * 1.1 ? "offer" : "watch");
-  var facts = c ? [["Jetzt", money(now)], ["Kaufpreis ca.", money(buy)], ["Marktpreis", money(c.ref)], ["Tief 90 Tage", money(c.low90)]] : [];
+  var facts = c ? [["Jetzt (TCGplayer)", money(now)], ["Kaufpreis ca.", money(buy)], ["Marktpreis (Englisch)", money(c.ref)], ["Tief 90 Tage", money(c.low90)]] : [];
   if (c && c.cmName) facts.push(["Cardmarket", c.cmName]);
   var title = (c && (c.cmName || c.name)) || w.name || id;
   var code = (c && c.code) || w.number;
-  return { key: "w" + id, group: "own", score: action === "buy" ? 72 : 20, label: "Deine Auswahl" + (c && c.set ? ", " + c.set : ""), title: title,
+  return applyEnglish({ key: "w" + id, group: "own", score: action === "buy" ? 72 : 20, label: "Deine Auswahl" + (c && c.set ? ", " + c.set : ""), title: title,
            img: cardImage(id), price: now, buy: buy, action: action,
            actionLabel: { buy: "Jetzt kaufen", offer: "Fast am Ziel", watch: "Beobachten" }[action],
            why: "Neu in deiner Auswahl. Ab dem nächsten täglichen Lauf mit Marktanalyse, Kaufzeitpunkt und Meldung.",
            facts: facts, lines: c ? [] : ["Preise erscheinen nach dem nächsten täglichen Lauf."],
            links: Object.assign(code ? { "Cardmarket": cmCodeUrl(code) } : {}, { "TCGplayer": "https://www.tcgplayer.com/product/" + id, "Kleinanzeigen": kleinanzeigenUrl(w.name || title) }),
-           copy: code || null, productId: Number(id), meta: { name: w.name, number: w.number }, tier: tier, kind: "own" };
+           copy: code || null, productId: Number(id), meta: { name: w.name, number: w.number }, tier: tier, kind: "own", ref: c ? c.ref : null,
+           check: { key: "c" + id, kind: "card", cmId: null, search: code ? cmCodeUrl(code) : cmNameUrl(title), productId: Number(id) } }, c ? c.ref : null);
 }
 
 /* All releases of a display's set (calendar entry, TCGplayer box and packs, Cardmarket listing); the best one first:
@@ -951,33 +1238,37 @@ function displayItems(used) {
     if (tier === "nice") {  // every other English box: Cardmarket only, newest prices from the display run
       var b = boxes[p.cm_name];
       var trend = b ? b.trend_eur : p.cm_trend_eur;
-      o = { cm_low_eur: b ? b.low_eur : p.cm_low_eur, cm_trend_eur: trend, cm_name: p.cm_name,
+      o = { cm_low_eur: b ? b.low_eur : p.cm_low_eur, cm_trend_eur: trend, cm_name: p.cm_name, cm_id: p.cm_id,
             target_eur: trend ? Math.round(trend * (1 - (p.discount || 0.15)) * 100) / 100 : p.target_eur };
     }
     var matches = releasesFor(p.code, p.set_name, p.name), rel = matches[0] || null;
     matches.forEach(function (r) { used[r.name] = true; });
     var target = o.target_eur || p.max_price_eur || null;
     var limit = o.limit_eur || null;
-    var cmTotal = o.cm_low_eur ? o.cm_low_eur + ship : null;
+    var en = englishOf("d" + p.name, null, null);  // comments checked: complete and English
+    var cmLow = en ? en.price : o.cm_low_eur;
+    var cmTotal = cmLow ? cmLow + ship : null;
     var offers = [cmTotal, o.ebay_cheapest_eur, rel && rel.status === "preorder" ? rel.lowest_eur : null].filter(function (x) { return x; });
     var best = offers.length ? Math.min.apply(null, offers) : null;
     var cmBuy = cmTotal && target && cmTotal <= target;
+    var suspect = cmBuy && !en && o.cm_trend_eur && cmLow < o.cm_trend_eur * 0.75;  // empty? opened? Japanese? read the comments first
     var ebayBuy = o.ebay_cheapest_eur && limit && o.ebay_cheapest_eur <= limit;
     var upcoming = p.release && p.release > today;
     var action, score;
     if (rel && rel.status === "preorder") { action = "preorder"; score = 86; }
+    else if (suspect && !ebayBuy) { action = "check"; score = 50; }
     else if (cmBuy || ebayBuy) { action = "buy"; score = 80 + Math.min(0.2, Math.max(0, 1 - best / target)) * 25; }
     else if (upcoming) { action = "upcoming"; score = 45; }
     else if (best && target && best <= target * 1.1) { action = "offer"; score = 40; }
     else if (a.trend === "fällt") { action = "wait_fall"; score = 22; }
     else { action = "watch"; score = 25 + (best && target ? Math.max(0, Math.min(1, 2 - best / target)) * 10 : 0); }
     score += ((a.potential || 50) - 50) / 10;
-    var labels = { preorder: "Vorbestellen", buy: "Jetzt kaufen", upcoming: "Erscheint " + dayText(p.release), offer: "Fast am Ziel", wait_fall: "Abwarten: fällt noch", watch: "Beobachten" };
+    var labels = { preorder: "Vorbestellen", buy: "Jetzt kaufen", upcoming: "Erscheint " + dayText(p.release), offer: "Fast am Ziel", wait_fall: "Abwarten: fällt noch", watch: "Beobachten", check: "Prüfen: auffällig billig" };
     var t = Object.assign({}, p.timing || {});
     if (action === "wait_fall") t.when = "Abwarten";
     if (action === "preorder") { t.when = "Jetzt vorbestellen"; t.why = (rel && rel.strategy) || "Zum Ladenpreis vorbestellen, nie über UVP."; }
     if (action === "offer") t.when = "Preisvorschlag";
-    var facts = [["Günstigstes mit Versand", money(best)], ["Kaufpreis mit Versand", money(target)], ["Cardmarket ab", money(o.cm_low_eur)],
+    var facts = [["Günstigstes mit Versand", money(best)], ["Kaufpreis mit Versand", money(target)], [en ? "Cardmarket ab, geprüft" : "Cardmarket ab", money(cmLow)],
                  ["Cardmarket-Trend", money(o.cm_trend_eur)], ["eBay günstigst", money(o.ebay_cheapest_eur)], ["eBay-Kaufgrenze", money(limit)]];
     if (p.release) facts.push([upcoming ? "Erscheint" : "Erschienen", fullDate(p.release)]);
     if (rel && rel.preorder_start) facts.push(["Vorbestellung ab", fullDate(rel.preorder_start)]);
@@ -997,7 +1288,8 @@ function displayItems(used) {
                      "Kaufpreis mit Versand: Cardmarket-Trend minus 15 %" + (p.max_price_eur ? ", höchstens " + money(p.max_price_eur) : "") + ". Cardmarket-Angebote rechnet die App mit " + money(ship) + " Versand.",
                      tier === "nice" ? "Nice-to-have: nur Cardmarket. eBay-Angebote und Auktionen sucht die App für die Displays in displays.toml; dort eintragen, wenn du dieses Display sicher willst."
                        : "eBay meldet die App nur, wenn es auch günstiger ist als das günstigste Cardmarket-Angebot mit Versand."].concat(a.reasons || []).filter(Boolean),
-             links: links, copy: o.cm_name || null, tier: tier };
+             links: links, copy: o.cm_name || null, tier: tier, english: en, reasons: en ? [checkText(en)] : suspect ? ["Günstigstes Angebot nur " + pct(cmLow / o.cm_trend_eur) + " vom üblichen Preis: Oft fehlt etwas, die Box ist leer oder geöffnet, oder es ist eine andere Sprache. Erst die Kommentare lesen (Englisch-Check)."] : null, shipping: ship, ref: o.cm_trend_eur || null,
+             check: o.cm_name ? { key: "d" + p.name, kind: "sealed", cmId: o.cm_id, search: cmNameUrl(o.cm_name) } : null };
   });
 }
 
@@ -1010,13 +1302,14 @@ function promoItems() {
     facts.push([x.upcoming ? "Erscheint" : "Erschienen", x.released ? fullDate(x.released) : "–"]);
     if (x.tcg_market_eur) facts.push(["TCGplayer (USA)", money(x.tcg_market_eur)]);
     var premium = x.tier === "must";
-    return { key: "p" + x.name, group: premium ? "premium" : "promo", score: x.score, label: premium ? "Premium und Jubiläum" : "Promo und Sealed",
+    return applyEnglish({ key: "p" + x.name, group: premium ? "premium" : "promo", score: x.score, label: premium ? "Premium und Jubiläum" : "Promo und Sealed",
              upcoming: !!x.upcoming, release: x.released || null,
              title: x.name, img: x.image, imgKind: "product", price: x.low_eur, buy: x.target_eur,
              action: a.action || x.status, actionLabel: a.action_label || x.status, analysis: a,
              when: t.when, why: t.why, facts: analysisFacts(a, facts),
              lines: [x.tcg_name && x.tcg_name !== x.name ? "TCGplayer: " + x.tcg_name : ""].concat(a.reasons || [x.advice]).filter(Boolean),
-             links: Object.assign({}, x.links, { "Kleinanzeigen": kleinanzeigenUrl(x.name) }), copy: x.name, tier: premium ? "must" : "nice" };
+             links: Object.assign({}, x.links, { "Kleinanzeigen": kleinanzeigenUrl(x.name) }), copy: x.name, tier: premium ? "must" : "nice", ref: x.trend_eur,
+             check: { key: "p" + x.name, kind: "sealed", cmId: x.cm_id, search: (x.links || {}).Cardmarket || cmNameUrl(x.name), productId: x.tcg_product_id } }, x.trend_eur);
   });
 }
 
@@ -1068,32 +1361,143 @@ function cardLists() {
 
 function itemRow(it, rank, listName, mode) {
   var a = it.analysis || {}, d = decision(it.key), owned = ownedInfo(it.key, it.productId);
+  // a price you checked after the last app build: priority and date of the plan no longer fit
+  var newer = !!(d && it.english && Math.abs((d.price || 0) - (it.price || 0)) > 0.01);
+  var reasons = it.reasons || (it.kind !== undefined ? a.reasons : null) || [];
   var gap = it.price && it.buy ? it.price - it.buy : null;
   var actions = it.productId ? choiceControl(it.productId, it.meta, it.tier, (it.tier || listName) === "must" ? "In Nice-to-have schieben oder entfernen" : "In Must-have schieben oder entfernen") : h("div", { class: "acts" });
   if (!it.noBuy) actions.appendChild(buyControl(it));
   var trend = trendText(a);
-  var whenText = d && d.state !== "now" ? d.when : it.when;
+  var whenText = newer || it.kind === "graded" ? null : d && d.state !== "now" ? d.when : it.when;
+  var note = null;
+  if (it.english) note = h("span", { class: it.english.none ? "unchecked" : "checked", text: it.english.none ? "kein englisches Angebot (" + dayText(it.english.on) + ")" : it.english.by === "ebay" ? "eBay, Englisch geprüft" : "Englisch geprüft " + dayText(it.english.on) });
+  else if (it.check && (mode === "now" || mode === "check") && /^(buy|offer|check)$/.test(it.action)) note = h("span", { class: "unchecked", text: it.check.kind === "card" ? "US-Preis, noch nicht geprüft" : "Kommentare noch nicht geprüft" });
   var typeLine = it.label + (it.code && String(it.label).indexOf(it.code) < 0 && compact(it.title).indexOf(compact(it.code)) < 0 ? ", " + it.code : "");
   var label = mode ? (it.tier === "nice" ? "Nice-to-have" : "Must-have") + " · " + typeLine : typeLine;
   var rec = h("div", { class: "rec" },
-    h("div", { class: "rec-head" }, h("b", { text: it.actionLabel || "Beobachten" }), it.buy ? h("span", { text: " bis " + money(it.buy) }) : null),
+    h("div", { class: "rec-head" }, h("b", { text: it.actionLabel || "Beobachten" }), it.buy ? h("span", { text: (it.action === "buy" ? " bis " : ", kaufen bis ") + money(it.buy) }) : null),
     it.why ? h("p", null, h("b", { text: "Wann: " }), it.why) : null,
-    d ? h("div", { class: "prio" }, h("b", { text: "Priorität " + d.priority + " von 100" + (d.when ? " · " + d.when : "") }),
+    newer ? h("div", { class: "prio" }, h("p", { text: token() ? "Neuer Preis: Die Priorität rechnet die App in ein paar Minuten neu." : "Neuer Preis: Die Priorität stammt noch vom letzten Stand." }))
+      : d ? h("div", { class: "prio" }, h("b", { text: "Priorität " + d.priority + " von 100" + (d.when ? " · " + d.when : "") }),
           d.note ? h("p", { text: d.note }) : null,
           h("ul", null, d.reasons.map(function (t) { return h("li", { text: t }); }))) : null,
-    (a.reasons || []).length && it.kind !== undefined ? h("ul", null, a.reasons.map(function (t) { return h("li", { text: t }); })) : null,
+    reasons.length ? h("ul", null, reasons.map(function (t) { return h("li", { text: t }); })) : null,
     (a.potential_notes || []).length ? h("p", { class: "pot-notes" }, h("b", { text: "Potenzial " + (a.potential_label || "") + ": " }), a.potential_notes.join(", ") + ".") : null);
-  return row({ rank: rank, label: label, title: it.title, price: money(it.price), img: it.img, imgKind: it.imgKind, ph: true,
+  return row({ key: (mode || listName || "") + ":" + it.key, rank: rank, label: label, title: it.title, price: money(it.price), img: it.img, imgKind: it.imgKind, ph: true,
     status: [owned ? chip("Gekauft", "kelp") : chip(it.actionLabel || "Beobachten", ACTION_CLS[it.action] || ""),
           it.stars ? h("span", { class: "stars", "aria-label": it.stars + " Sterne", text: "★".repeat(it.stars) }) : null,
           it.buy ? h("span", { class: "goal", text: "Kaufpreis " + money(it.buy) }) : (it.buyText ? h("span", { class: "target", text: it.buyText }) : null),
-          !owned && whenText && it.action !== "buy" && !/^Jetzt( kaufen| vorbestellen)?$/.test(whenText) ? h("span", { class: "when", "aria-label": "Wann kaufen: " + whenText, text: whenText }) : null],
+          !owned && whenText && it.action !== "buy" && it.action !== "check" && !/^Jetzt( kaufen| vorbestellen)?$/.test(whenText) ? h("span", { class: "when", "aria-label": "Wann kaufen: " + whenText, text: whenText }) : null],
     meta: [gap !== null && it.action !== "check" ? h("span", { class: gap <= 0 ? "up" : "down", text: Math.abs(gap) < 0.5 ? "am Kaufpreis" : gap < 0 ? money(-gap) + " unter Kaufpreis" : money(gap) + " über Kaufpreis" }) : null,
+          note, it.extra ? h("span", { text: it.extra }) : null,
           a.potential_label ? h("span", { class: "pot pot-" + a.potential_label, text: "Potenzial " + a.potential_label }) : null,
           trend ? h("span", { class: "trend", text: trend }) : null,
-          d && mode && mode !== "cal" ? h("span", { class: "prio-tag", text: "Priorität " + d.priority }) : null,
+          d && mode && mode !== "cal" && mode !== "graded" ? h("span", { class: "prio-tag", text: "Priorität " + d.priority }) : null,
           d && d.note && mode && mode !== "cal" ? h("span", { class: "note-tag", text: d.note }) : null],
-    top: [rec, sparkline(a.chart, it.buy, it.title)], facts: it.facts, lines: it.lines, links: it.links, copy: it.copy, actions: actions });
+    top: [rec, it.check ? checkControl(it) : null, sparkline(a.chart, it.buy, it.title)], facts: it.facts, lines: it.lines, links: it.links, copy: it.copy, actions: actions });
+}
+
+/* ---------- graded cards by company and grade: eBay offer check and your Englisch-Checks ---------- */
+
+var GRADE_GROUPS = [["PSA", "PSA"], ["BL", "BGS Black Label"], ["BGS", "BGS (Beckett)"], ["CGC", "CGC"], ["SGC", "SGC"], ["TAG", "TAG"], ["ACE", "ACE"], ["other", "Weitere Anbieter"]];
+var CERT_PAGES = { PSA: "https://www.psacard.com/cert/", BGS: "https://www.beckett.com/grading/card-lookup", CGC: "https://www.cgccards.com/certlookup/" };
+function gradeGroup(g) { return g.grader === "BGS" && g.label === "Black Label" ? "BL" : GRADE_GROUPS.some(function (x) { return x[0] === g.grader; }) ? g.grader : "other"; }
+/* Buy price of a graded card, same rule as offers.graded_target. */
+function gradedTarget(grade, ref, median) {
+  var out = [];
+  if (ref && Number(grade) >= 9) out.push(ref * (Number(grade) === 10 ? 1.1 : 0.9));
+  if (median) out.push(median * 0.85);
+  return out.length ? Math.round(Math.max.apply(null, out) * 100) / 100 : null;
+}
+function gradedItems() {
+  if (state.graded) return state.graded;
+  var cards = {}, best = {}, recs = checkRecords();
+  allItems().forEach(function (it) { if (it.check && it.check.kind === "card" && it.check.productId) cards[it.check.productId] = it; });
+  var add = function (g, id, from, day) {
+    if (!cards[id] || !g.price_eur) return;
+    var key = "g" + id + ":" + [g.grader, g.grade, g.label].filter(Boolean).join(" ");
+    if (!best[key] || g.price_eur < best[key].g.price_eur) best[key] = { key: key, g: g, card: cards[id], from: from, day: day };
+  };
+  ((state.offers && state.offers.graded) || []).forEach(function (g) { if (isFresh(g.checked_at, 2)) add(g, g.product_id, "ebay", g.checked_at); });
+  Object.keys(recs).forEach(function (k) {
+    (recs[k].graded || []).forEach(function (g) { var day = g.on || recs[k].on; if (isFresh(day, CHECK_DAYS)) add(g, recs[k].product_id, k, day); });
+  });
+  state.graded = Object.keys(best).map(function (k) { return gradedItem(best[k]); });
+  state.graded.sort(function (a, b) { return OfferText.compareLevels(a.g, b.g) || (a.price / (a.buy || 1e9)) - (b.price / (b.buy || 1e9)); });
+  return state.graded;
+}
+function gradedItem(x) {
+  var g = x.g, card = x.card, name = OfferText.gradeName(g), ref = card.ref || null, ebay = x.from === "ebay";
+  var buy = gradedTarget(g.grade, ref, g.median_eur), action = card.action === "skip" ? "skip" : actionFor("watch", g.price_eur, buy);
+  var over = ref ? g.price_eur / ref - 1 : null;
+  var facts = [["Preis" + (ebay ? " mit Versand" : ""), money(g.price_eur)], ["Kaufpreis ca.", money(buy)], ["Ungegradet, Marktpreis", money(ref)],
+               ["Angebote in dieser Note", String(g.offers || 1)]];
+  if (g.median_eur) facts.push(["Mittleres Angebot", money(g.median_eur)]);
+  facts.push(["Gefunden", (ebay ? "eBay, " : "Englisch-Check, ") + dayText(x.day)]);
+  var links = {};
+  if (g.url) links["Zum eBay-Angebot"] = g.url;
+  if (card.check) links["Cardmarket"] = englishUrl(card.check);
+  if (CERT_PAGES[g.grader]) links["Zertifikat prüfen (" + g.grader + ")"] = CERT_PAGES[g.grader];
+  return { key: x.key, group: "graded", kind: "graded", g: g, score: 50, label: name, title: card.title, code: card.code, img: card.img, price: g.price_eur, buy: buy,
+           action: action, actionLabel: ACTION_LABEL[action], stars: card.stars, tier: card.tier, facts: facts, links: links, copy: card.copy, from: x.from,
+           extra: over === null ? null : over <= 0 ? "nicht teurer als ungegradet" : pct(over, true) + " gegenüber ungegradet",
+           reasons: [Number(g.grade) === 10 ? "Kaufpreis: Marktpreis der ungegradeten Karte plus 10 %" + (g.median_eur ? " oder 15 % unter dem mittleren Angebot." : ".")
+                     : Number(g.grade) >= 9 ? "Kaufpreis: 10 % unter dem Marktpreis der ungegradeten Karte" + (g.median_eur ? " oder 15 % unter dem mittleren Angebot." : ".")
+                     : "Unter Note 9 gibt es nur mit mehreren Angeboten einen Kaufpreis."],
+           lines: ["Vor dem Kauf die Zertifikatsnummer auf der Seite des Anbieters eingeben und mit den Fotos vergleichen."] };
+}
+function gradedRow(it, rank) {
+  var el = itemRow(it, rank, it.tier, "graded");
+  if (it.from !== "ebay") {  // entered or pasted by you
+    var acts = el.querySelector(".more .acts") || el.querySelector(".more");
+    acts.appendChild(checkButton("Eintrag löschen", "linkbtn", function () {
+      var rec = checkOf(it.from); if (!rec) return;
+      var left = (rec.graded || []).filter(function (g) { return !(g.grader === it.g.grader && g.grade === it.g.grade && (g.label || "") === (it.g.label || "")); });
+      var next = Object.assign({}, rec, { graded: left });
+      setCheck(it.from, left.length || rec.price_eur || rec.none ? next : null);
+    }));
+  }
+  return el;
+}
+function ebayGradedUrl(it, grade) {
+  return "https://www.ebay.de/sch/i.html?_nkw=" + encodeURIComponent("one piece " + (it.code || it.copy || "") + " " + grade) + "&_sop=15";
+}
+function renderGraded(v) {
+  var items = gradedItems(), sum = summaryOf(items);
+  if (items.length) v.appendChild(h("p", { class: "tally" }, h("b", { text: sum.buy + " jetzt kaufen" }), ", " + items.length + " gegradete Angebote auf Englisch. Je Karte und Note das günstigste."));
+  GRADE_GROUPS.forEach(function (sec) {
+    var inSec = items.filter(function (it) { return gradeGroup(it.g) === sec[0]; });
+    if (!inSec.length) return;
+    var key = "graded:" + sec[0], open = state.open[key] !== undefined ? state.open[key] : true;
+    var box = h("section", { class: "secbox", "aria-label": sec[1] });
+    box.appendChild(sectionHead([sec[0], sec[1], "medal"], inSec, open, function () { state.open[key] = !open; saveOpen(); renderCollection(); }));
+    if (open) {
+      var current = null, rows = [];
+      var flush = function () { if (rows.length) { box.appendChild(list(rows)); rows = []; } };
+      inSec.forEach(function (it, i) {
+        if (it.label !== current) { flush(); current = it.label; box.appendChild(h("h3", { class: "subhead", text: it.label })); }
+        rows.push(gradedRow(it, null));
+      });
+      flush();
+    }
+    v.appendChild(box);
+  });
+  if (!items.length) v.appendChild(empty("Noch keine gegradeten Angebote. Sie kommen auf zwei Wegen hierher: aus dem Englisch-Check, wenn du eine Angebotsliste einfügst oder eine gegradete Karte einträgst, und automatisch von eBay, sobald dein eBay-Zugang eingerichtet ist (Zahnrad oben › Einrichtung)."));
+  var cards = collectionItems("must").filter(function (it) { return it.check && it.check.kind === "card" && it.code && (it.ref || 0) >= 30; });
+  if (!cards.length) return;
+  var limit = state.shown.graded || 8;
+  v.appendChild(groupHead("search", "Selbst suchen", "Deine wichtigsten Must-haves ab 30 € gegradet auf eBay, günstigste zuerst", undefined, "calm"));
+  v.appendChild(list(cards.slice(0, limit).map(function (it) {
+    return row({ key: "find:" + it.key, label: it.code, title: it.title, price: money(it.ref), img: it.img, ph: true,
+      meta: [h("span", { text: "Marktpreis ungegradet" }), h("span", { text: "Note 10 kaufen bis " + money(gradedTarget("10", it.ref, null)) })],
+      top: [checkControl(it)],
+      links: { "PSA 10": ebayGradedUrl(it, "PSA 10"), "BGS Black Label": ebayGradedUrl(it, "BGS Black Label"), "BGS 9,5": ebayGradedUrl(it, "BGS 9.5"), "CGC 10": ebayGradedUrl(it, "CGC 10") } });
+  })));
+  if (cards.length > limit) {
+    var more = h("button", { class: "morebtn", type: "button", text: "Weitere " + Math.min(20, cards.length - limit) + " von " + (cards.length - limit) + " zeigen" });
+    more.addEventListener("click", function () { state.shown.graded = limit + 20; renderCollection(); });
+    v.appendChild(more);
+  }
 }
 
 /* ---------- Sammlung: every item has exactly one place ---------- */
@@ -1149,7 +1553,7 @@ function summaryOf(items) {
   var parts = [];
   if (buy) parts.push(buy + " kaufen");
   if (near) parts.push(near + " fast am Ziel");
-  return { buy: buy, text: parts.length ? parts.join(", ") + " von " + items.length : "alle " + items.length + " beobachten" };
+  return { buy: buy, text: parts.length ? parts.join(", ") + " von " + items.length : items.length === 1 ? "beobachten" : "alle " + items.length + " beobachten" };
 }
 
 function sectionHead(sec, items, open, onToggle) {
@@ -1217,9 +1621,10 @@ function renderCollection() {
   var v = document.getElementById("v-coll"); v.textContent = "";
   var must = collectionItems("must"), nice = collectionItems("nice"), owned = ownedList();
   var tab = state.coll;
-  v.appendChild(segControl([["must", "Must-have", must.length], ["nice", "Nice-to-have", nice.length], ["own", "Besitz", owned.length]], tab,
+  v.appendChild(segControl([["must", "Must-have", must.length], ["nice", "Nice-to-have", nice.length], ["graded", "Gegradet", gradedItems().length], ["own", "Besitz", owned.length]], tab,
     function (pick) { state.coll = pick; renderCollection(); window.scrollTo(0, 0); }, "Sammlung"));
   if (tab === "own") { renderOwned(v); return; }
+  if (tab === "graded") { renderGraded(v); return; }
   var items = tab === "must" ? must : nice;
   var sum = summaryOf(items);
   v.appendChild(h("p", { class: "tally" }, h("b", { text: sum.buy + " jetzt kaufen" }),
@@ -1246,7 +1651,7 @@ function renderCollection() {
     v.appendChild(box);
   });
   if (!shownAny) v.appendChild(empty(tab === "must" ? "Noch keine Must-haves. Sie entstehen mit dem nächsten täglichen Lauf." : "Noch nichts in Nice-to-have."));
-  v.appendChild(h("p", { class: "plain", text: "Farben: grün kaufen, gelb fast am Ziel oder vorbestellen, grau beobachten oder abwarten, rot prüfen oder verkaufen. Kaufpreis aus der Marktanalyse. Alle Preise von Einzelkarten sind englische Preise (TCGplayer, in Euro umgerechnet); Cardmarket mischt bei Einzelkarten alle Sprachen, dort nach Sprache Englisch filtern." }));
+  v.appendChild(h("p", { class: "plain", text: "Farben: grün kaufen, gelb fast am Ziel oder vorbestellen, grau beobachten oder abwarten, rot prüfen oder verkaufen. Kaufpreis aus der Marktanalyse. Alle Preise von Einzelkarten sind englische Preise: aus den USA (TCGplayer, in Euro umgerechnet), „Cardmarket, mindestens“, wenn es hier in keiner Sprache billiger geht, oder von dir im Englisch-Check geprüft." }));
 }
 
 /* ---------- Kalender: everything that is not out yet ---------- */
@@ -1282,7 +1687,7 @@ function renderCalendar() {
   v.appendChild(h("p", { class: "plain", text: "Premium-Produkte nur zum UVP vorbestellen. Erscheint ein Produkt, wandert es in die Sammlung. Termine und Shops pflegt eine geplante Aufgabe zweimal am Tag; Shop-Seiten, die noch nicht bestellbar sind, prüft der Vorbestellungs-Wächter alle 10 Minuten." }));
 }
 
-function renderLists() { state.items = null; renderCollection(); renderCalendar(); }
+function renderLists() { state.items = null; state.graded = null; renderCollection(); renderCalendar(); }
 
 /* ---------- Jetzt ---------- */
 
@@ -1349,7 +1754,18 @@ function budgetLine() {
 function renderPlan(v) {
   var plan = state.plan, today = plan.today || todayIso(), byKey = itemIndex();
   var keep = function (k) { var it = byKey[k], d = plan.decisions[k]; return d && !ownedInfo(k, it && it.productId); };
-  var nowKeys = plan.now.filter(keep), allWatch = plan.watch.filter(keep);
+  // a price checked since the last app build counts at once: too dear moves out, cheap enough moves in
+  var buying = function (it) { return BUYING_ACTIONS[it.action] || it.action === "sell"; };
+  var nowKeys = plan.now.filter(keep).filter(function (k) { var it = byKey[k]; return !it || !it.english || buying(it); });
+  Object.keys(byKey).forEach(function (k) {
+    var it = byKey[k];
+    if (it.english && buying(it) && nowKeys.indexOf(k) < 0 && it.place !== "calendar" && !ownedInfo(k, it.productId) && nowKeys.length < 15) nowKeys.push(k);
+  });
+  var allWatch = plan.watch.filter(keep).filter(function (k) { return nowKeys.indexOf(k) < 0; });
+  // much cheaper than usual: read the comments first, must-haves before nice-to-haves
+  var suspicious = allWatch.filter(function (k) { return byKey[k] && byKey[k].action === "check"; })
+    .sort(function (a, b) { return (byKey[b].tier === "must") - (byKey[a].tier === "must") || plan.decisions[b].priority - plan.decisions[a].priority; });
+  allWatch = allWatch.filter(function (k) { return suspicious.indexOf(k) < 0; });
   var horizon = new Date(today + "T12:00:00"); horizon.setDate(horizon.getDate() + 14);
   var until = horizon.toISOString().slice(0, 10);
   var watchKeys = allWatch.filter(function (k) { var d = plan.decisions[k]; return d.buy_from && d.buy_from <= until; });
@@ -1359,6 +1775,19 @@ function renderPlan(v) {
   v.appendChild(groupHead("target", "Jetzt kaufen", "Die wichtigsten Käufe der nächsten " + ((plan.settings || {}).now_days || 7) + " Tage, das Wichtigste zuerst", nowKeys.length));
   v.appendChild(nowKeys.length ? list(nowKeys.map(function (k, i) { return byKey[k] ? itemRow(byKey[k], i + 1, byKey[k].tier, "now") : fallbackRow(plan.decisions[k], i + 1); }))
                                : empty("Gerade kein Kauf fällig. Darunter steht, was als Nächstes kommt."));
+  if (nowKeys.some(function (k) { var it = byKey[k]; return it && it.check && !it.english; })) {
+    v.appendChild(h("p", { class: "plain", text: "Vor dem Kauf antippen und den Englisch-Check machen: Was die Karte hier auf Englisch kostet und ob ein Produkt vollständig ist, steht nur bei den Angeboten auf Cardmarket." }));
+  }
+  if (suspicious.length) {
+    var some = state.shown.check || 5;
+    v.appendChild(groupHead("alert", "Erst prüfen", "Viel billiger als üblich. Oft fehlt etwas oder die Sprache stimmt nicht: Kommentare lesen, dann entscheiden.", suspicious.length, "calm"));
+    v.appendChild(list(suspicious.slice(0, some).map(function (k) { return itemRow(byKey[k], null, byKey[k].tier, "check"); })));
+    if (suspicious.length > some) {
+      var further = h("button", { class: "morebtn", type: "button", text: "Weitere " + (suspicious.length - some) + " zeigen" });
+      further.addEventListener("click", function () { state.shown.check = 60; renderNow(); });
+      v.appendChild(further);
+    }
+  }
   v.appendChild(groupHead("calendar", "Als Nächstes", "Kauffenster in den nächsten 14 Tagen, Must-have vor Nice-to-have", watchKeys.length, "calm"));
   var toCollection = function () {
     var rest = allWatch.length - watchKeys.length;
@@ -1403,7 +1832,6 @@ function searchRow(c) {
   info.push(h("span", { text: [c.code, c.set, c.rarity].filter(Boolean).join(" · ") }));
   if (target) info.push(h("span", { text: "Ziel " + money(target) }));
   var facts = [["Jetzt", money(c.now)], ["Zielpreis", money(target)], ["Marktpreis", money(c.ref)], ["Tiefstwert 90 Tage", money(c.low90)]];
-  if (c.cmLow || c.cmTrend) facts.push(["Cardmarket ab, alle Sprachen", money(c.cmLow)], ["Cardmarket-Trend, alle Sprachen", money(c.cmTrend)]);
   if (c.release) facts.push(["Set erschienen", fullDate(c.release)]);
   var meta = { name: c.name, number: c.code };
   return row({ title: c.cmName || c.name, label: c.cmName && c.cmName !== c.name ? "TCGplayer: " + c.name : null, price: money(c.now), img: cardImage(c.id), ph: true,
@@ -1468,6 +1896,7 @@ function renderSearch() {
 var TIPS = [
   ["Nach Turnier-Wochenenden kaufen", "Neue Turnierkarten kommen meist Sonntagabend und Montag auf den Markt. In den ersten Wochen nach der Ausgabe fällt der Preis meist, wie stark, misst die App unter „Was die Daten sagen“."],
   ["Wants-Liste auf Cardmarket", "Leg deine Must-haves als Wants-Liste an. Der Shopping Wizard sucht die günstigste Kombination aus Verkäufern, so sparst du Versand."],
+  ["Gegradet kaufen", "Eine 10 lohnt sich, wenn sie kaum mehr kostet als die ungegradete Karte plus Grading. BGS Black Label ist die seltenste Note und viel teurer als PSA 10. Immer die Zertifikatsnummer auf der Seite des Anbieters prüfen."],
   ["Bei einem Verkäufer bündeln", "Versand zahlst du pro Verkäufer. Mehrere Karten beim selben Verkäufer sind oft günstiger als jedes billigste Einzelangebot."],
   ["Preisvorschlag und Last-Minute-Gebot", "Bei eBay-Angeboten mit Preisvorschlag werden 10 bis 15 % unter Preis oft angenommen. Bei Auktionen erst in den letzten Sekunden bieten, Höchstgebot = Kaufpreis der App. Auktionen, die nachts oder unter der Woche enden, gehen oft billiger weg."],
   ["Deutsche Namen und Sammlungen", "Private Verkäufer auf Kleinanzeigen schreiben oft „Ruffy“ oder „Zorro“ und kennen den Wert nicht. Suchen nach „Sammlung“ oder „Konvolut“ bringen manchmal Turnierkarten für einen Bruchteil. Nur mit PayPal Waren und Dienstleistungen bezahlen."],
@@ -1475,7 +1904,7 @@ var TIPS = [
   ["Fälschungen erkennen", "Bei Sieger-, Trophy- und Seriennummern-Karten Foil-Struktur, Schrift und Rückseite mit einem echten Exemplar vergleichen, Fotos von beiden Seiten verlangen, nur mit Käuferschutz kaufen."],
   ["Reprints im Blick", "Bandai gibt beliebte Karten in Premium Collections, Prize Walls oder als Store-Preis erneut aus. Dann fällt der Preis oft: Kaufpreis nicht anheben."],
   ["USA zeigt die Richtung", "Liegt eine Karte bei TCGplayer deutlich über dem Cardmarket-Preis, zieht Europa oft nach. Die App rechnet das ins Potenzial ein."],
-  ["Zustand und Sprache", "Nur Near Mint und Englisch kaufen. Angebote unter 40 % vom Marktpreis markiert die App: meist andere Sprache, beschädigt oder unvollständig."],
+  ["Zustand und Sprache", "Nur Near Mint und Englisch kaufen. Auf Cardmarket zählt die britische Flagge und der Kommentar: „no promo“, „empty“, „JP“ oder „opened“ erklären meist einen niedrigen Preis. Der Englisch-Check liest das für dich aus einer eingefügten Angebotsliste."],
   ["Singles statt Packs", "Für Wert und Sammlung sind Einzelkarten fast immer günstiger als der Erwartungswert beim Öffnen. Displays zum Sammeln versiegelt lassen."],
   ["Premium-Produkte zum UVP", "Am ersten Tag beim Händler oder bei Premium Bandai vorbestellen, nie beim Scalper. Viele Premium-Produkte steigen, sobald sie ausverkauft sind."]
 ];
@@ -1696,7 +2125,7 @@ function renderGithubForm(v) {
   var drop = h("button", { type: "button", class: "ghost", text: "Token entfernen" });
   drop.addEventListener("click", function () { try { localStorage.removeItem(TOKEN_KEY); } catch (e) { /* ignore */ } setSync("local", ""); renderSettings(); });
   v.appendChild(h("div", { class: "form" },
-    h("p", { style: "margin-top:0", text: "Mit einem GitHub-Token speichert die App deine Must-have- und Nice-to-have-Auswahl, deine Käufe und dein Budget in deinem Repository. Dann sieht der tägliche Lauf sie: mit Meldung, Marktanalyse und auf allen Geräten." }),
+    h("p", { style: "margin-top:0", text: "Mit einem GitHub-Token speichert die App deine Must-have- und Nice-to-have-Auswahl, deine Käufe, dein Budget und deine Englisch-Checks in deinem Repository. Dann sieht der tägliche Lauf sie: mit Meldung, Marktanalyse und auf allen Geräten." }),
     h("ol", null,
       h("li", null, "Auf GitHub: Settings › Developer settings › Personal access tokens › Fine-grained tokens › Generate new token."),
       h("li", { text: "Repository access: Only select repositories › " + (repo || "OP-Sniper") + "." }),
@@ -1785,7 +2214,7 @@ function renderPushForm(v) {
   test.addEventListener("click", function () {
     if (Notification.permission !== "granted") { say("Erst Push einschalten."); return; }
     navigator.serviceWorker.ready.then(function (reg) {
-      return reg.showNotification("Preiskarte · ★★★", { body: "Monkey.D.Luffy (OP16 Release Event Winner) · 38,63 € · Kaufpreis 42,26 €", icon: "icon-192.png", badge: "icon-192.png", data: { url: "./" } });
+      return reg.showNotification("Preiskarte · ★★★", { body: "Monkey.D.Luffy (OP16 Release Event Winner) · 38,63 € · Kaufpreis 42,26 €", icon: "icon-192.png?v=3", badge: "badge-96.png", data: { url: "./" } });
     }).then(function () { say("Beispiel angezeigt. Echte Meldungen kommen vom täglichen Lauf und vom Display-Sniper."); }, function (err) { say(pushError(err)); });
   });
   var status = h("p", { style: "margin-top:0", text: "Kaufchancen, Display-Schnäppchen und Fehler der Läufe kommen als Mitteilung aufs Handy, ohne Telegram." });
@@ -1798,10 +2227,40 @@ function renderPushForm(v) {
   }).catch(function () { /* no service worker yet */ });
 }
 
+/* What is still missing so that the app can do everything. */
+function setupRows() {
+  var setup = (state.config || {}).setup || {}, repo = repoName() || "Franky307/OP-Sniper", secrets = "https://github.com/" + repo + "/settings/secrets/actions";
+  var state_ = function (ok) { return ok ? chip("Fertig", "kelp") : chip("Fehlt noch", "red"); };
+  var push = !!setup.push && pushSupported() && Notification.permission === "granted";
+  return [
+    row({ title: "GitHub-Verbindung", price: "", status: [state_(!!token())],
+      meta: [token() ? "Auswahl, Käufe, Budget und Englisch-Checks werden gespeichert" : "Ohne Token bleibt alles nur auf diesem Handy"],
+      lines: ["Token erstellen und darunter bei „Auswahl speichern“ einfügen. Er bleibt nur auf diesem Handy."] }),
+    row({ title: "eBay-Zugang", price: "", status: [state_(!!setup.ebay)],
+      meta: [setup.ebay ? "Angebots-Check dreimal am Tag, Display-Sniper alle 30 Minuten" : "Ohne Zugang keine automatische Prüfung und keine gegradeten Angebote"],
+      lines: ["Auf developer.ebay.com kostenlos anmelden und ein Production-Schlüsselpaar anlegen.",
+              "Auf GitHub zwei Secrets eintragen: EBAY_CLIENT_ID (App ID) und EBAY_CLIENT_SECRET (Cert ID).",
+              "Die genaue Anleitung steht in der README, Abschnitt „eBay-Zugang einrichten“."],
+      links: { "developer.ebay.com": "https://developer.ebay.com/", "Secrets auf GitHub": secrets, "Anleitung": "https://github.com/" + repo + "#readme" } }),
+    row({ title: "Push-Nachrichten", price: "", status: [state_(push)],
+      meta: [push ? "Kaufchancen kommen als Mitteilung" : setup.push ? "Schlüssel sind da, auf diesem Gerät noch einschalten" : "Schlüsselpaar auf GitHub fehlt"],
+      lines: [setup.push ? "Weiter unten „Push einschalten“ antippen und Mitteilungen erlauben." : "Schlüsselpaar mit „python -m opsniper push-keys“ erzeugen, dann als Variable WEBPUSH_PUBLIC_KEY und Secret WEBPUSH_PRIVATE_KEY speichern (README, Abschnitt 2)."],
+      links: { "Secrets auf GitHub": secrets } })
+  ];
+}
+function offerRow() {
+  var o = state.offers, st = (o && o.stats) || {};
+  return row({ title: "Angebots-Check (eBay)", price: o ? "aktiv" : "aus",
+    sub: o ? [h("span", { text: "Stand " + timeText(o.generated_at) }), h("span", { text: (st.found || 0) + " geprüfte englische Angebote, " + (o.graded || []).length + " gegradete" })]
+           : [h("span", { text: "Startet, sobald der eBay-Zugang eingerichtet ist." })] });
+}
+
 function renderSettings() {
   var v = document.getElementById("v-settings"); v.textContent = "";
   var d = state.daily || {}, m = d.model || {};
-  v.appendChild(groupHead("star", "Auswahl speichern", "GitHub-Verbindung für Auswahl, Käufe, Budget und Push", undefined, "calm"));
+  v.appendChild(groupHead("check", "Einrichtung", "Was die App noch braucht, um alles zu können. Antippen für die Schritte.", undefined, "calm"));
+  v.appendChild(list(setupRows()));
+  v.appendChild(groupHead("star", "Auswahl speichern", "GitHub-Verbindung für Auswahl, Käufe, Budget, Englisch-Checks und Push", undefined, "calm"));
   renderGithubForm(v);
   v.appendChild(groupHead("alert", "Push-Nachrichten", "Meldungen direkt von der App statt Telegram", undefined, "calm"));
   renderPushForm(v);
@@ -1809,7 +2268,8 @@ function renderSettings() {
   v.appendChild(list([row({ title: "Datenstand", price: "",
       sub: [h("span", { text: "Kartenpreise vom " + dayText(d.day) }), h("span", { text: "Displays " + timeText(state.displays && state.displays.generated_at) }),
             h("span", { text: d.usd_to_eur ? "1 $ = " + d.usd_to_eur.toFixed(3).replace(".", ",") + " €" : "" })] }),
-    row({ title: "App-Version", price: APP_VERSION, sub: [h("span", { text: "Neu: alle übrigen englischen Displays unter Nice-to-have; Heute, Sammlung mit festen Bereichen, Kalender, nur englische Preise für Einzelkarten, Push bei offenen Vorbestellungen, neues Logo" })] }),
+    row({ title: "App-Version", price: APP_VERSION, sub: [h("span", { text: "Neu: Englisch-Check mit Auswertung der Kommentare, gegradete Karten nach Anbieter und Note, kein „Jetzt kaufen“ mehr unter dem günstigsten Cardmarket-Angebot, neues App-Symbol" })] }),
+    offerRow(),
     row({ title: "KI-Modell", price: m.active ? "aktiv" : "aus",
       sub: m.active ? [h("span", { text: "trainiert am " + dayText(m.trained_at) }), h("span", { text: pct(m.top10_hit_rate) + " Treffer bei den stärksten Signalen (alle Karten " + pct(m.base_rate) + ")" })]
                     : [h("span", { text: "Startet nach Archiv-Import und erstem Training." })] })]));
@@ -1828,7 +2288,7 @@ function showView(id) {
 }
 
 function renderAll() {
-  state.items = null;
+  state.items = null; state.graded = null;
   renderNow(); renderCollection(); renderCalendar(); renderSearch(); renderMarket(); renderSettings();
   var pre = allItems().filter(function (it) { return it.place === "calendar" && it.action === "preorder"; }).length;
   var badge = document.getElementById("badge-cal"); badge.hidden = pre === 0; badge.textContent = String(pre);
@@ -1846,16 +2306,19 @@ function load() {
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .catch(function () { return null; });
   }
-  return Promise.all([get("daily.json"), get("displays.json"), get("releases.json"), get("wishlist.json"), get("plan.json"), get("purchases.json"), get("config.json")]).then(function (res) {
+  return Promise.all([get("daily.json"), get("displays.json"), get("releases.json"), get("wishlist.json"), get("plan.json"), get("purchases.json"), get("config.json"), get("offers.json"), get("checks.json"), get("offer-rules.json")]).then(function (res) {
     state.daily = res[0]; state.displays = res[1]; state.releases = res[2]; state.plan = res[4]; state.config = res[6] || {};
     if (res[3] && res[3].cards && !token()) { wish.base = res[3]; saveWish(); }
     if (res[5] && Array.isArray(res[5].purchases) && !token()) { buys.base = res[5]; saveBuys(); }
+    state.offers = res[7];
+    if (res[8] && res[8].checks && !token()) { chk.base = res[8]; saveChecks(); }
+    if (res[9]) OfferText.init(res[9]);
     if (!res[0]) state.errors.push("Noch keine Kartendaten. Starte auf GitHub unter Actions den „Täglichen Sniper-Lauf“.");
     if (!res[1]) state.errors.push("Noch keine Display-Daten. Starte auf GitHub unter Actions den „Display-Sniper“.");
     var pending = Object.keys(wishCards()).some(function (id) { return !allPlans().some(function (p) { return String(p.product_id) === id; }); });
     if (pending) loadCards();
     renderAll();
-    return pullRemote().then(pullBuys).then(function () { renderAll(); });
+    return pullRemote().then(pullBuys).then(pullChecks).then(function () { renderAll(); });
   });
 }
 

@@ -92,8 +92,27 @@ case "${1:-}" in
     fi
     upload data/preorders-state.json
     ;;
+  restore-offers)
+    mkdir -p data
+    if gh release view "$TAG" > /dev/null 2>&1; then
+      for f in app-daily.json app-cards.json offers-state.json; do
+        gh release download "$TAG" --pattern "$f" --dir data --clobber || true
+      done
+    fi
+    ;;
+  save-offers)
+    files=()
+    for f in data/offers-state.json data/app-offers.json; do
+      if [ -f "$f" ]; then files+=("$f"); fi
+    done
+    if [ ! -f data/app-offers.json ]; then
+      echo "Kein neuer Angebots-Check zum Speichern."
+      exit 0
+    fi
+    upload "${files[@]}"
+    ;;
   *)
-    echo "Aufruf: scripts/storage.sh restore|save|restore-displays|save-displays|restore-preorders|save-preorders" >&2
+    echo "Aufruf: scripts/storage.sh restore|save und dasselbe mit -displays, -preorders, -offers" >&2
     exit 2
     ;;
 esac

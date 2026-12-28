@@ -1,6 +1,6 @@
 // Network first, cache as fallback: always the newest data when online, the last data when offline.
-const CACHE = "op-sniper-v11";
-const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "logo-mark.svg", "logo.svg",
+const CACHE = "op-sniper-v12";
+const SHELL = ["./", "index.html", "offertext.js", "manifest.webmanifest", "icon-96.png", "icon-192.png", "badge-96.png",
                "fonts/alfa-slab-one-latin-400-normal.woff2", "fonts/barlow-semi-condensed-latin-400-normal.woff2",
                "fonts/barlow-semi-condensed-latin-600-normal.woff2", "fonts/barlow-semi-condensed-latin-700-normal.woff2"];
 
@@ -40,7 +40,7 @@ self.addEventListener("push", (event) => {
     data = { title: "OP Sniper", body: event.data ? event.data.text() : "" };
   }
   event.waitUntil(self.registration.showNotification(data.title || "OP Sniper", {
-    body: data.body || "", icon: "icon-192.png", badge: "icon-192.png", data: { url: data.url || "./" },
+    body: data.body || "", icon: "icon-192.png?v=3", badge: "badge-96.png", data: { url: data.url || "./" },
   }));
 });
 

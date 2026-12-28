@@ -226,13 +226,26 @@ class PromoTests(unittest.TestCase):
     def test_promo_target_and_excluded_accessories(self):
         conn = db.connect(":memory:")
         self.addCleanup(conn.close)
-        promos = [{"name": "Premium Card Collection - Best Selection Vol.5", "low": 28.0, "trend": 40.0,
+        promos = [{"name": "Premium Card Collection - Best Selection Vol.5", "low": 32.0, "trend": 40.0,
                    "date_added": "2025-01-01"},
                   {"name": "Sound Loader Volume 3 Luffy Edition", "low": 20.0, "trend": 25.0, "date_added": "2025-01-01"}]
         out = plan.promo_plans(conn, promos, [], 0.9, {}, "2026-12-13", exclude=["sound loader"])
         self.assertEqual([p["name"] for p in out], ["Premium Card Collection - Best Selection Vol.5"])
         self.assertEqual(out[0]["target_eur"], 36.0)  # 90 % of the market price
         self.assertEqual((out[0]["status"], out[0]["timing"]["when"]), ("buy", "Jetzt"))
+
+    def test_far_below_the_usual_price_is_checked_first(self):
+        conn = db.connect(":memory:")
+        self.addCleanup(conn.close)
+
+        def action(low, msrp=None):
+            promos = [{"name": "Premium Card Collection - Best Selection Vol.5", "low": low, "trend": 40.0, "date_added": "2025-01-01"}]
+            out = plan.promo_plans(conn, promos, [], 1.0, {"Best Selection": msrp} if msrp else {}, "2026-12-13")[0]
+            return out["analysis"]["action"]
+        self.assertEqual(action(31.0), "buy")
+        self.assertEqual(action(28.0), "check")  # 70 % of the usual price: something is probably missing
+        self.assertEqual(action(28.0, msrp=30.0), "buy")  # a shop that sells at retail price
+        self.assertEqual(action(12.0, msrp=30.0), "check")
 
 
 class WishlistTests(unittest.TestCase):

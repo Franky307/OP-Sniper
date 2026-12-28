@@ -37,6 +37,31 @@ class MatchTests(unittest.TestCase):
         self.assertIsNotNone(match.best_match("1st Anniversary Set (English Version)", [(1, "1st Anniversary Set")]))
 
 
+class EnglishPriceTests(unittest.TestCase):
+    """The cheapest Cardmarket offer of all languages is a lower bound for the English price."""
+
+    def test_floor_only_for_sure_matches_and_only_upwards(self):
+        by_number = {"OP15-092": [{"id_product": 11, "name": "Luffy (OP15-092)", "low": 790.0, "trend": 850.0},
+                                  {"id_product": 12, "name": "Luffy (OP15-092)", "low": 2.0, "trend": 3.0}]}
+        cm = match.cardmarket_card("OP15-092", 700.0, by_number)
+        self.assertEqual((cm["confidence"], cm["floor_eur"], cm["id_product"]), ("sicher", 790.0, 11))
+        self.assertEqual(match.english_now(700.0, cm), (790.0, match.FLOOR_SOURCE))  # 700 EUR does not exist here
+        self.assertEqual(match.english_now(810.0, cm), (810.0, "TCGplayer"))  # cheaper offers are other languages
+        self.assertEqual(match.english_now(None, None), (None, "TCGplayer"))
+        unsure = match.cardmarket_card("OP15-092", 400.0, by_number)  # nearest version is twice the price
+        self.assertEqual((unsure["confidence"], unsure["floor_eur"]), ("wahrscheinlich", None))
+        self.assertEqual(match.english_now(400.0, unsure), (400.0, "TCGplayer"))
+
+    def test_no_alert_for_a_price_that_does_not_exist_in_europe(self):
+        from types import SimpleNamespace
+        from opsniper import cli
+        plans = {1: {"price_source": match.FLOOR_SOURCE, "price_now_eur": 790.0, "target_eur": 619.0},
+                 2: {"price_source": match.FLOOR_SOURCE, "price_now_eur": 39.98, "target_eur": 40.12},
+                 3: {"price_source": "TCGplayer", "price_now_eur": 90.0, "target_eur": 80.0}}
+        analysis = SimpleNamespace(extra={"plans": plans})
+        self.assertEqual([cli._dearer_in_europe(analysis, i) for i in (1, 2, 3, 4)], [True, False, False, False])
+
+
 class OtherDisplayTests(unittest.TestCase):
     GROUPS = [{"name": "OP02: Paramount War Release Event Cards", "abbreviation": "OP02 PRE"},
               {"name": "OP02: Paramount War", "abbreviation": "OP02"},

@@ -51,7 +51,23 @@ purchases.toml ──► outcomes.py (Alert-Ergebnisse, eigene Käufe)
   „Preiskarten ab Top 64“; bei Änderungen beide gleich halten.
 - `products.py` – Produkt-Radar: Inhaltswert von Collections (Kartennamen mit Produkt in Klammern) gegen UVP,
   Erkennung neuer Produkte, Sealed-Produkte gegen Startpreis (Preis der ersten Woche) und 30-Tage-Median.
-- `ebay.py` – Client für die offizielle eBay Browse API (App-Token per Client Credentials, Marktplatz EBAY_DE).
+- `ebay.py` – Client für die offizielle eBay Browse API (App-Token per Client Credentials, Marktplatz EBAY_DE):
+  `search` (neue Produkte), `search_cards` (Kategorie 183454, Zustand 4000 ungegradet / 2750 gegradet, EU, Versand nach
+  DE), `item` (getItem: Beschreibung, Artikelmerkmale, Grading-Felder). HTTP 429 = `EbayLimit`, Lauf hört auf.
+- `offertext.py` + `offer_rules.json` – was ein Angebotstext sagt: Sprache, fehlende Teile, geöffnet, Proxy, beschädigt,
+  Grading (Anbieter, Note, Black Label/Pristine). **Dieselbe Regeldatei nutzt die App** (`app/offertext.js`, kopiert als
+  `data/offer-rules.json`); beide Programme laufen über dieselben Fälle (`tests/offer_cases.json`,
+  `tests/offertext_check.js` mit Node). Regeln nur in der JSON ändern, nur Muster, die Python und JavaScript gleich
+  verstehen (ASCII, kein Lookbehind), und immer Fälle ergänzen. `item_verdict` bewertet ein ganzes eBay-Angebot.
+- `offers.py` – Angebots-Check auf eBay (`offers.yml`, dreimal täglich): je Karte der Listen und je Must-have-Premium-
+  Produkt das günstigste sicher englische, vollständige Angebot, dazu gegradete Karten je Anbieter und Note.
+  `assign` ordnet einen Titel über Versionswörter der richtigen Karte zu; nicht eindeutig = kein Treffer (lieber ein
+  Angebot verpassen als eine falsche Version melden). Ergebnis `app-offers.json`, Merkliste `offers-state.json`
+  (Angebotsnummer, Prüfergebnis, keine Verkäuferdaten). eBay-Daten nie ins KI-Modell.
+- `checks.py` – geprüfte englische Preise über die berechneten legen: Englisch-Check aus der App (`cm-check.json`, von
+  der App über die GitHub-API geschrieben, gilt 7 Tage) und `app-offers.json`. Läuft beim App-Bau in `priority.collect`;
+  dieselbe Regel in der App (`englishOf`, `actionFor`, `gradedTarget`), damit ein Check sofort zählt. Auch die täglichen
+  Alerts beachten den Check (`cli._dearer_in_europe`).
 - `cardmarket.py` – öffentliche Cardmarket-Dateien (Spiel 18): `products_nonsingles_18.json` und
   `price_guide_18.json` von downloads.s3.cardmarket.com. Höchstens einmal am Tag laden (bei unveränderter Datei
   frühestens nach 2 Stunden erneut), nur Nicht-Einzelkarten speichern. `low` = günstigstes Angebot ohne Versand,
@@ -77,15 +93,18 @@ purchases.toml ──► outcomes.py (Alert-Ergebnisse, eigene Käufe)
   | Markt (nur Analyse) | Suche (mit Schnäppchen-Suchen). `allItems()` gibt jedem Eintrag `section` und `place`
   (`calendar`, solange `upcoming`, sonst `collection`): jedes Produkt hat genau einen Platz. Status nur als Farbe
   (`ACTION_CLS`). Displays übernehmen alle Releases ihres Sets (`releasesFor`, gleiche Regel in
-  `priority.releases_for`). Logo: Steuerrad als Zielfernrohr mit Karte (`app/logo.svg`, `logo-mark.svg`, PNG-Icons),
-  bewusst ohne offizielle One-Piece-Logos, Jolly Roger oder Figuren. Neue Icons immer unter neuer Adresse (`?v=…` im Manifest
+  `priority.releases_for`). App-Symbol seit 0.20: Frankys eigenes Bild (28.12.2026) als PNG in allen Größen (`icon-96`
+  für die Kopfzeile, `icon-maskable-512` ohne Goldrahmen, weil Android selbst zuschneidet); `badge-96.png` ist das
+  einfarbige Steuerrad für die Statusleiste. Neue Icons immer unter neuer Adresse (`?v=…` im Manifest
   und beim `apple-touch-icon`): Chrome auf Android tauscht das Symbol nur, wenn sich das `icons`-Feld ändert.
   Warnung bei alten Daten (`staleNotices`). Nach Änderungen `APP_VERSION` und den Cache-Namen in `sw.js` erhöhen.
 - `match.py` – TCGplayer ↔ Cardmarket: Karten über den Code („Name (Code)“), Version nach Preisnähe mit Angabe der
   Sicherheit; Produkte über normalisierte Wortmengen. **Seit 0.18 keine Cardmarket-Preise für Einzelkarten in
   Rechnungen:** die Preisliste mischt alle Sprachen (gemessen: Median 0,71 × englischer Preis). `cardmarket_card`
   liefert `low_eur`/`trend_eur` = None und nur `low_all_languages`/`trend_all_languages` als Info; Kaufpreis,
-  Empfehlung, Potenzial und Priorität rechnen mit TCGplayer (nur Englisch). Bei Produkten trennt Cardmarket die
+  Empfehlung, Potenzial und Priorität rechnen mit TCGplayer (nur Englisch). Einzige Ausnahme seit 0.20: `english_now`
+  nimmt bei sicherer Zuordnung `floor_eur` (günstigstes Angebot aller Sprachen) als Untergrenze, weil keine englische
+  Karte billiger sein kann (`FLOOR_SOURCE` „Cardmarket, mindestens“). Bei Produkten trennt Cardmarket die
   Sprachen im Namen (`cardmarket.is_english`).
 - `plan.py` – Franky's Must-have-Regeln (seit 0.12): aktuelle Turnierkarten (`is_current`: Saison/Jahr/Set in den
   letzten `current_months`, `prize.event_date`) mit Platzierung aus `must_placements` (Top 64 bis Champion, 2./3. Platz,
@@ -150,7 +169,7 @@ purchases.toml ──► outcomes.py (Alert-Ergebnisse, eigene Käufe)
 - Speicher: Datenbank (gzip) und Modell liegen als Assets im GitHub-Release `data`; der Bericht ist die
   Release-Beschreibung (`scripts/storage.sh`). Grund: Git erlaubt keine Dateien über 100 MB.
 - Workflows: `daily.yml` (täglich), `backfill.yml` (einmalig, blockweise mit Zwischenspeichern), `train.yml` (monatlich),
-  `displays.yml` (alle 30 Minuten 06–22 UTC; Asset `displays.sqlite.gz`, ändert nie die Release-Beschreibung),
+  `offers.yml` (dreimal täglich, eBay-Angebots-Check), `displays.yml` (alle 30 Minuten 06–22 UTC; Asset `displays.sqlite.gz`, ändert nie die Release-Beschreibung),
   `preorders.yml` (alle 10 Minuten, rund um die Uhr, eigener Concurrency-Bereich),
   `app.yml` (nach den beiden Läufen und bei Änderungen an `app/`, `calendar.toml`, `wishlist.json`; GitHub Pages,
   Quelle „GitHub Actions“).
@@ -161,9 +180,11 @@ purchases.toml ──► outcomes.py (Alert-Ergebnisse, eigene Käufe)
   ~100 ms Pause zwischen Abrufen, weit unter 10.000 Abrufen pro Tag, Daten lokal speichern, nie aus einer
   Nutzer-App direkt abrufen. Archivdateien sind unveränderlich: jede nur einmal laden.
 - **Cardmarket nicht scrapen.** Die API nimmt derzeit keine neuen Anträge an. Erlaubt sind nur die öffentlichen
-  Tagesdateien (Preisliste, Produktkatalog), höchstens einmal am Tag. Sonst nur Links auf die Suche.
+  Tagesdateien (Preisliste, Produktkatalog), höchstens einmal am Tag. Sonst nur Links auf die Suche. Flagge und
+  Kommentare der Angebote prüft Franky von Hand (Englisch-Check: Seite öffnen, Preis eintragen oder Liste kopieren).
 - **eBay nur über die offizielle Browse API**, Kleinanzeigen gar nicht automatisiert abfragen (keine API).
-  Standardlimit 5.000 Suchanfragen pro Tag. Keine Verkäufernamen oder anderen Nutzerdaten speichern.
+  Standardlimit 5.000 Suchanfragen pro Tag. Keine Verkäufernamen oder anderen Nutzerdaten speichern. Das gilt auch
+  für eingefügte Cardmarket-Listen: nur Preis, Anzahl und Noten speichern, nie Text oder Namen.
 - **Kein Datenleck im Modell:** Merkmale dürfen nur Daten bis einschließlich des Bewertungstags nutzen. Tests in
   `tests/test_model.py` sichern Sperrzeit und Mindestqualität ab.
 - Die Grundfunktion bleibt ohne Zusatzpakete lauffähig; scikit-learn und py7zr sind optional (`requirements-ml.txt`).
@@ -183,7 +204,7 @@ purchases.toml ──► outcomes.py (Alert-Ergebnisse, eigene Käufe)
 ## Befehle
 
 ```bash
-python -m opsniper run | sync | scan | backfill | train | model-info | backtest | search "<text>" | test-telegram
+python -m opsniper run | sync | scan | backfill | train | model-info | backtest | offers | search "<text>" | test-telegram
 # Dateien: config.toml, watchlist.toml, purchases.toml, prize_cards.toml
 python -m unittest discover -s tests
 ```
@@ -230,6 +251,13 @@ python -m unittest discover -s tests
 - [x] Phase 20 (0.18): nur englische Preise für Einzelkarten (TCGplayer), Vorbestellungs-Wächter mit Push
       (`preorders.py`, `preorders.yml`, `[[entry.watch]]`), App-Aufbau Heute | Sammlung | Kalender | Markt | Suche,
       neues Logo. 0.19: alle übrigen englischen Displays als Nice-to-have.
+- [x] Phase 21 (0.20): Englisch-Check in der App (Preis eintragen oder Angebotsliste einfügen, Auswertung der
+      Kommentare), Untergrenze aus Cardmarket gegen falsche Kaufsignale, „Erst prüfen“ für Produkte unter 75 % vom
+      üblichen Preis (`market.CHECK_SEALED`), Sammlung › Gegradet nach Anbieter und Note, eBay-Angebots-Check
+      (`offers.py`), Beschreibungsprüfung im Display-Sniper, Einrichtung in den Einstellungen, neues App-Symbol.
+      Offen: Der eBay-Teil ist nur mit nachgebauten Antworten getestet. Nach dem Eintragen der Schlüssel den ersten Lauf
+      prüfen (Feldnamen der Grading-Felder, Artikelmerkmal „Sprache“, Zahl der Abfragen). Das Einfügen einer echten
+      Cardmarket-Liste mit Franky testen und bei Bedarf `parseOffers` anpassen.
 - [x] Phase 5 (Teil 2, 0.17): `market.rules_check` macht aus `evaluate` Vorschläge mit Einstellung und Beleg (ab 20
       Fällen je Gruppe, nichts ändert sich von selbst; App: Markt › Überblick); eigener Cardmarket-Verlauf
       (`cm_history`, `market.cm_stats`) liefert ab 30 Tagen den echten 90-Tage-Tiefstwert.
@@ -238,7 +266,8 @@ python -m unittest discover -s tests
 
 ## Bekannte Grenzen
 
-- Preise sind US-Marktpreise (TCGplayer), Kauf meist in Europa. Signale als Trend lesen, Preis auf Cardmarket prüfen.
+- Preise sind US-Marktpreise (TCGplayer), Kauf meist in Europa. Signale als Trend lesen, Preis mit dem
+  Englisch-Check prüfen.
 - `lowPrice` ist das günstigste Angebot über alle Zustände.
 - Der 30-Tage-Median braucht mindestens 14 Tage Daten (`min_history_days`).
 - Wie gut das Modell auf echten Daten ist, zeigt erst das erste Training nach dem Archiv-Import.

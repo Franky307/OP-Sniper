@@ -36,7 +36,7 @@ const base = (process.argv[2] || "http://localhost:8765").replace(/\/$/, "");
         await page.waitForTimeout(150);
       });
     }
-    for (const label of ["Nice-to-have", "Besitz", "Must-have"]) {
+    for (const label of ["Nice-to-have", "Gegradet", "Besitz", "Must-have"]) {
       await step(`Sammlung › ${label}`, async () => {
         await page.click('nav button[data-view="v-coll"]', { timeout: 5000 });
         await page.locator("#v-coll .seg.big button", { hasText: label }).click({ timeout: 5000 });
@@ -47,6 +47,27 @@ const base = (process.argv[2] || "http://localhost:8765").replace(/\/$/, "");
       await page.locator("#v-coll button.sec").first().click({ timeout: 5000 });
       await page.waitForTimeout(150);
       await page.locator("#v-coll button.sec").first().click({ timeout: 5000 });
+    });
+    await step("Englisch-Check mit eingefügter Angebotsliste", async () => {
+      await page.click('nav button[data-view="v-coll"]', { timeout: 5000 });
+      const section = page.locator("#v-coll button.sec").first();
+      if (await section.getAttribute("aria-expanded") !== "true") await section.click({ timeout: 5000 });
+      const row = page.locator("#v-coll .row", { has: page.locator(".check") }).first();
+      const title = await row.locator(".title").first().innerText();
+      await row.locator(".row-head").click({ timeout: 5000 });
+      await row.getByRole("button", { name: "Preis eintragen" }).click({ timeout: 5000 });
+      await row.locator("summary", { hasText: "Angebotsliste" }).click({ timeout: 5000 });
+      const offer = (seller, condition, comment, price) => [seller, condition, comment, price + " €", "1"].filter(Boolean).join("\n");
+      await row.locator("textarea").fill([offer("japan-shop", "NM", "", "9.999,00"), offer("hans", "NM", "japanisch", "9.000,00"),
+        offer("eva", "NM", "PSA 10", "9.998,00")].join("\n"), { timeout: 5000 });
+      const text = (await row.locator(".found").innerText({ timeout: 5000 })).replace(/\s+/g, " ");
+      if (!/9\.999 €/.test(text) || !/Japanisch/.test(text) || !/PSA 10 ab 9\.998 €/.test(text)) throw new Error("falsch ausgewertet: " + text.slice(0, 250));
+      await row.getByRole("button", { name: "Übernehmen" }).click({ timeout: 5000 });
+      await page.waitForTimeout(200);
+      const again = page.locator("#v-coll .row", { hasText: title }).first();
+      if (!/Englisch geprüft/.test(await again.innerText({ timeout: 5000 }))) throw new Error("geprüfter Preis fehlt in der Liste");
+      await page.locator("#v-coll .seg.big button", { hasText: "Gegradet" }).click({ timeout: 5000 });
+      if (!/PSA 10/.test(await page.locator("#v-coll .subhead").first().innerText({ timeout: 5000 }))) throw new Error("gegradete Karte fehlt");
     });
     await step("Suche", async () => {
       await page.click('nav button[data-view="v-search"]', { timeout: 5000 });

@@ -7,7 +7,7 @@ r<name>, s<id>).
 
 Priority 0-100 = base of the category (Franky's order) + adjustments, each listed in `reasons`:
   tournament cards in their buy phase 80, premium products 68 (+8 anniversary), your own must-haves 64,
-  fell strongly (chase, older tournament and special promo cards) 56, displays 44, everything else 30;
+  fell strongly (chase, older tournament and special promo cards) 56, graded cards 50, displays 44, everything else 30;
   + deal (price under the buy price) up to ±6, how far under the usual price up to +10 (fell strongly),
   stars ±, potential ±5, value of the card up to +5, urgency (buy window closes in 3/7/14 days) +6/+4/+2,
   open pre-order of a premium product +4.
@@ -18,6 +18,7 @@ State:
          `watch_nice_days` or that are close to the buy price; sorted by buying date, must before nice, priority
   list   only in the must-have and nice-to-have lists
   hidden stop (reprint), events, already bought
+Checked English prices (`checks.English`: "Englisch-Check" in the app, checked eBay offers) replace the calculated ones.
 """
 from __future__ import annotations
 
@@ -26,10 +27,13 @@ import re
 from dataclasses import dataclass
 from datetime import date, timedelta
 
-CATEGORY_BASE = {"sell": 100, "prize": 80, "premium": 68, "mine": 64, "dip": 56, "display": 44, "other": 30}
+from . import checks
+from .market import CHECK_SEALED
+
+CATEGORY_BASE = {"sell": 100, "prize": 80, "premium": 68, "mine": 64, "dip": 56, "graded": 50, "display": 44, "other": 30}
 CATEGORY_LABEL = {"sell": "Verkaufen prüfen", "prize": "Turnierkarte in der Kaufphase",
                   "premium": "Premium und Jubiläum", "mine": "Deine Must-have-Auswahl", "dip": "Stark gefallen",
-                  "display": "Display", "other": "Weitere Gelegenheit"}
+                  "graded": "Gegradete Karte", "display": "Display", "other": "Weitere Gelegenheit"}
 PREMIUM_RE = re.compile(r"anniversary|jubil|premium card collection|premium collection|premium bandai|special goods|"
                         r"gift collection|best selection|treasure|precious set|special set|card collection",
                         re.IGNORECASE)
@@ -98,6 +102,7 @@ def _card_items(daily: dict) -> list[dict]:
                 "kind": pl.get("kind"), "tier": pl.get("tier") or tier, "title": pl.get("title"),
                 "name": f"{pl.get('tcg_name') or ''} {pl.get('title') or ''}", "price": pl.get("price_now_eur"),
                 "target": pl.get("target_eur"), "action": a.get("action") or status_action,
+                "reference": pl.get("reference_eur"),
                 "timing": pl.get("timing") or {}, "stars": pl.get("stars") or 0, "potential": a.get("potential"),
                 "dip": pl.get("below_market"), "change30": a.get("change30"), "current": pl.get("current"),
                 "placement": pl.get("placement"), "phase": pl.get("phase"), "product_id": pl.get("product_id"),
@@ -113,6 +118,7 @@ def _promo_items(daily: dict) -> list[dict]:
         out.append({
             "key": f"p{x['name']}", "kind": x.get("kind") or "promo", "tier": x.get("tier") or "nice",
             "title": x["name"], "name": x["name"], "price": x.get("low_eur"), "target": x.get("target_eur"),
+            "reference": x.get("trend_eur"),
             "action": a.get("action") or ("preorder" if x.get("status") == "preorder" else "watch"),
             "timing": x.get("timing") or {}, "potential": a.get("potential"), "change30": a.get("change30"),
             "release": _iso(x.get("released")), "product_id": x.get("tcg_product_id"), "image": x.get("image"),
@@ -160,7 +166,8 @@ def nice_display_prices(p: dict, boxes: dict) -> dict:
     return {"cm_low_eur": low, "cm_trend_eur": trend, "cm_name": p.get("cm_name"), "target_eur": target}
 
 
-def _display_items(daily: dict, displays: dict, releases: list[dict], today: str, used: set) -> list[dict]:
+def _display_items(daily: dict, displays: dict, releases: list[dict], today: str, used: set,
+                   english: checks.English | None = None) -> list[dict]:
     over = {o["name"]: o for o in (displays or {}).get("displays", [])}
     plans = daily.get("display_plans") or [{"name": n, "timing": None} for n in over]
     ship = (displays or {}).get("cm_shipping_eur") or 8
@@ -176,7 +183,9 @@ def _display_items(daily: dict, displays: dict, releases: list[dict], today: str
         used.update(r["name"] for r in matches)
         target = o.get("target_eur") or p.get("max_price_eur")
         limit = o.get("limit_eur")
-        cm_total = o["cm_low_eur"] + ship if o.get("cm_low_eur") else None
+        checked = english.price(f"d{p['name']}") if english else None
+        cm_low = checked["price"] if checked else o.get("cm_low_eur")  # comments checked: complete and English
+        cm_total = cm_low + ship if cm_low else None
         ebay = o.get("ebay_cheapest_eur")
         shop = rel.get("lowest_eur") if rel and rel.get("status") == "preorder" else None
         offers = [x for x in (cm_total, ebay, shop) if x]
@@ -184,8 +193,11 @@ def _display_items(daily: dict, displays: dict, releases: list[dict], today: str
         release = _iso(p.get("release"))
         if rel and rel.get("status") == "preorder" and _real_preorder(rel, today):
             action = "preorder"
-        elif (cm_total and target and cm_total <= target) or (ebay and limit and ebay <= limit):
+        elif ebay and limit and ebay <= limit:
             action = "buy"
+        elif cm_total and target and cm_total <= target:
+            trend = o.get("cm_trend_eur")  # far too cheap and nobody read the comments yet: empty? opened? Japanese?
+            action = "check" if not checked and trend and cm_low < trend * CHECK_SEALED else "buy"
         elif release and release > today:
             action = "upcoming"
         elif best and target and best <= target * 1.1:
@@ -238,10 +250,15 @@ def _sell_items(daily: dict) -> list[dict]:
     return out
 
 
-def collect(daily: dict, displays: dict | None, releases: list[dict], today: str) -> list[dict]:
+def collect(daily: dict, displays: dict | None, releases: list[dict], today: str,
+            english: checks.English | None = None) -> list[dict]:
     used: set = set()
-    items = _sell_items(daily) + _card_items(daily) + _display_items(daily, displays or {}, releases, today, used)
-    items += _promo_items(daily) + _release_items(releases, today, used)
+    english = english or checks.English(today=today)
+    cards, promos = _card_items(daily), _promo_items(daily)
+    items = _sell_items(daily) + [english.apply(it) for it in cards]
+    items += _display_items(daily, displays or {}, releases, today, used, english)
+    items += [english.apply(it) for it in promos] + _release_items(releases, today, used)
+    items += checks.graded_items(cards, english)
     seen, out = set(), []
     for it in items:
         if it["key"] not in seen:
@@ -260,8 +277,8 @@ def _strength(it: dict) -> float:
 def category(it: dict, settings: PrioritySettings) -> str:
     kind, tier, name = it["kind"], it.get("tier"), it.get("name") or ""
     strong = _strength(it) >= settings.dip_min
-    if kind == "sell":
-        return "sell"
+    if kind in ("sell", "graded"):
+        return kind
     if kind == "prize":
         if tier == "must":
             return "prize"
@@ -346,8 +363,8 @@ def score(it: dict, cat: str, today: str, buy_until: str | None) -> tuple[int, l
     if cat == "dip":
         strength = min(_strength(it), 0.5)
         add(strength * 20, f"{strength * 100:.0f} % unter dem üblichen Preis")
-        if it.get("tier") == "nice":
-            add(-4, "Nice-to-have")
+    if cat in ("dip", "graded") and it.get("tier") == "nice":
+        add(-4, "Nice-to-have")
     if it.get("stars"):
         add((it["stars"] - 2) * 1.5, f"{it['stars']} von 5 Sternen")
     if it.get("potential") is not None:
@@ -390,6 +407,8 @@ def decide(items: list[dict], today: str, settings: PrioritySettings, purchases:
             state = "hidden"
         elif it["action"] in BUYING and (buy_from is None or buy_from <= horizon):
             state = "now"
+        elif it["kind"] == "graded":
+            state = "list"  # its own place in the app, nothing to wait for
         elif it.get("tier") == "must" or it["action"] in ("offer", "check") or \
                 (buy_from is not None and today < buy_from <= nice_horizon):
             state = "watch"
@@ -398,7 +417,8 @@ def decide(items: list[dict], today: str, settings: PrioritySettings, purchases:
         d = {"key": it["key"], "title": it.get("title"), "kind": it["kind"], "tier": it.get("tier"),
              "category": cat, "category_label": CATEGORY_LABEL[cat], "state": state, "priority": prio,
              "when": when, "buy_from": buy_from, "buy_until": buy_until, "price": it.get("price"),
-             "target": it.get("target"), "reasons": reasons, "note": None, "image": it.get("image")}
+             "target": it.get("target"), "reasons": reasons, "note": None, "image": it.get("image"),
+             **({"english": it["english"]} if it.get("english") else {})}
         decisions[it["key"]] = d
         if state == "now":
             now.append(d)
@@ -443,10 +463,10 @@ def decide(items: list[dict], today: str, settings: PrioritySettings, purchases:
 
 
 def build(daily: dict, displays: dict | None, releases_payload: dict | None, app_purchases: list[dict],
-          today: str, settings: PrioritySettings) -> dict:
+          today: str, settings: PrioritySettings, english: checks.English | None = None) -> dict:
     """The plan for the app: decisions for all entries plus the two lists."""
     releases = (releases_payload or {}).get("releases") or []
-    items = collect(daily or {}, displays, releases, today)
+    items = collect(daily or {}, displays, releases, today, english)
     known = {p.get("id") for p in (daily or {}).get("purchases") or [] if p.get("id")}
     purchases = list((daily or {}).get("purchases") or []) + [p for p in app_purchases if p.get("id") not in known]
     return decide(items, today, settings, purchases)

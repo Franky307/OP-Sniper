@@ -10,6 +10,8 @@ For every configured display the sniper reads the current eBay offers (official 
 - reports offers that accept a price proposal (best offer) and are close to the line.
 Warnings: wrong language, wrong pack count, seller with little or bad feedback, shipping from outside the EU,
 and offers so cheap that fraud is likely.
+Before an offer is reported or shown as the cheapest, its full text is read once (`offertext.item_verdict`): empty or
+opened boxes, missing parts and other languages are dropped.
 """
 from __future__ import annotations
 
@@ -24,7 +26,9 @@ from pathlib import Path
 from typing import Callable
 
 from . import cardmarket
+from .ebay import EbayError
 from .fmt import eur
+from .offertext import LANGUAGE_LABEL, item_verdict
 
 EU_COUNTRIES = ["DE", "AT", "NL", "BE", "LU", "FR", "IT", "ES", "PT", "IE", "DK", "SE", "FI", "PL", "CZ", "SK",
                 "SI", "HR", "HU", "RO", "BG", "GR", "CY", "MT", "EE", "LV", "LT"]
@@ -42,6 +46,7 @@ CREATE TABLE IF NOT EXISTS ebay_alerts (item_id TEXT, kind TEXT, day TEXT, PRIMA
 CREATE TABLE IF NOT EXISTS ebay_hits (item_id TEXT, kind TEXT, search TEXT, title TEXT, url TEXT, total REAL,
                                       line REAL, reason TEXT, warnings TEXT, seen TEXT, ends TEXT,
                                       PRIMARY KEY (item_id, kind));
+CREATE TABLE IF NOT EXISTS ebay_checked (item_id TEXT PRIMARY KEY, day TEXT, verdict TEXT);
 CREATE TABLE IF NOT EXISTS ebay_medians (day TEXT, search TEXT, median REAL, listings INTEGER,
                                          PRIMARY KEY (day, search));
 """
@@ -278,9 +283,44 @@ def _alerted(conn: sqlite3.Connection, item_id: str, kind: str) -> bool:
     return conn.execute("SELECT 1 FROM ebay_alerts WHERE item_id = ? AND kind = ?", (item_id, kind)).fetchone() is not None
 
 
+MAX_READS = 6  # cheapest offers per display whose text is read in one run
+
+
+def _text_check(conn: sqlite3.Connection, read: Callable[[str], dict] | None, item_id: str, name: str,
+                today: str) -> dict | None:
+    """What the full text of an offer says: {"ok", "why", "language", "good"}. Read once, then remembered."""
+    row = conn.execute("SELECT verdict FROM ebay_checked WHERE item_id = ?", (item_id,)).fetchone()
+    if row:
+        return json.loads(row["verdict"])
+    if read is None:
+        return None
+    try:
+        v = item_verdict(read(item_id), "sealed", name)
+    except EbayError:
+        return None
+    other = v.language not in (None, "en", "mixed")
+    out = {"ok": not v.issues and not other, "why": v.problems, "language": v.language, "good": v.good}
+    conn.execute("INSERT OR REPLACE INTO ebay_checked (item_id, day, verdict) VALUES (?, ?, ?)",
+                 (item_id, today, json.dumps(out, ensure_ascii=False)))
+    return out
+
+
+def _add_text_check(hit: DisplayHit, check: dict) -> DisplayHit:
+    if check["language"] == "en":
+        hit.warnings = [w for w in hit.warnings if not w.startswith("Sprache im Titel")]
+    elif check["language"] == "mixed":
+        hit.warnings.append(f"Text: {LANGUAGE_LABEL['mixed']}, vor dem Kauf nachfragen")
+    found = (["Englisch"] if check["language"] == "en" else []) + \
+        [{"sealed": "versiegelt", "complete": "vollständig"}[g] for g in check["good"]]
+    hit.reason += "; Beschreibung geprüft: " + (", ".join(found) if found else "keine fehlenden Teile genannt")
+    return hit
+
+
 def run(conn: sqlite3.Connection, settings: DisplaySettings, searches: list[DisplaySearch],
         fetch: Callable[[str, str, float | None, str], list[dict]], now: datetime | None = None,
-        refs: dict[str, cardmarket.Reference] | None = None) -> tuple[list[DisplayHit], list[SearchStats]]:
+        refs: dict[str, cardmarket.Reference] | None = None,
+        read: Callable[[str], dict] | None = None) -> tuple[list[DisplayHit], list[SearchStats]]:
+    """`fetch`: eBay search, `read`: one whole offer by its item id (description and item specifics)."""
     now = now or datetime.now(timezone.utc)
     today = now.date().isoformat()
     hits: list[DisplayHit] = []
@@ -329,12 +369,26 @@ def run(conn: sqlite3.Connection, settings: DisplaySettings, searches: list[Disp
                                        warnings_for(listing, search, ref_price, settings), minutes_left=minutes,
                                        ref=ref))
 
-        cheapest = sorted(fixed, key=lambda l: l.total_eur)[:3]
+        cheapest = []  # the three cheapest whose text names nothing wrong
+        for n, listing in enumerate(sorted(fixed, key=lambda l: l.total_eur)):
+            check = _text_check(conn, read if n < MAX_READS else None, listing.item_id, search.name, today)
+            if not check or check["ok"]:
+                cheapest.append(listing)
+            if len(cheapest) == 3:
+                break
         offers = [{"title": l.title, "total_eur": round(l.total_eur, 2), "url": l.url} for l in cheapest]
-        stats.append(SearchStats(search, len(fixed), median, min(totals) if totals else None, baseline,
+        stats.append(SearchStats(search, len(fixed), median, cheapest[0].total_eur if cheapest else None, baseline,
                                  ref=ref, line=line, basis=basis, offers=offers))
+    checked = []
+    for hit in hits:
+        check = _text_check(conn, read, hit.listing.item_id, hit.search.name, today)
+        if check and not check["ok"]:
+            print(f"{hit.search.name}: {eur(hit.listing.total_eur)} aussortiert ({', '.join(check['why'])})")
+            continue
+        checked.append(_add_text_check(hit, check) if check else hit)
+    conn.execute("DELETE FROM ebay_checked WHERE day < ?", ((now - timedelta(days=60)).date().isoformat(),))
     conn.commit()
-    return hits, stats
+    return checked, stats
 
 
 def remember(conn: sqlite3.Connection, hit: DisplayHit, day: str) -> None:
