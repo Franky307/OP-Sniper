@@ -100,6 +100,7 @@ def _analyse_and_report(args, conn, settings, watchlist, purchases, refresh_rate
     prize_settings = prize.load_prize_settings(args.config)
     prize_cards, unmatched = prize.radar(conn, prize.load_catalog(args.prize_cards), prize_settings, day,
                                          spike_7d=settings.spike_7d, min_history_days=settings.min_history_days)
+    unmatched = prize.missing(conn, unmatched, day)
     product_settings = products.load_product_settings(args.config)
     collections, sealed, summary = products.analyse(conn, product_settings, day, settings.min_history_days)
     path = report.write(analysis, args.reports, stats, bought, prize_cards, unmatched,

@@ -121,6 +121,25 @@ class RadarTests(unittest.TestCase):
         self.assertIn("Benn.Beckman OP17-027", [e.name for e in self.unmatched])
         self.assertNotIn("Monkey.D.Luffy OP15-119", [e.name for e in self.unmatched])
 
+    def test_missing_says_why(self):
+        conn = db.connect(":memory:")
+        conn.execute("INSERT INTO groups (group_id, name) VALUES (17675, ?)", (prize.PROMO_GROUP,))
+        add_product(conn, 1, "Monkey.D.Luffy - EB04-061 [Serial Number]", "EB04-061")
+        add_series(conn, 1, [100.0, 100.0], end=TODAY - timedelta(days=30))
+        add_product(conn, 2, "Benn.Beckman (Store Treasure Cup 2026 December)", "OP17-027")
+        add_product(conn, 3, "Dracule Mihawk (Treasure-Cup 12/2026)", "ST32-003")
+        add_product(conn, 710742, "Monkey.D.Luffy (OP15-119)", "OP15-119")
+        entries = {e.name: e for e in prize.load_catalog(ROOT / "prize_cards.toml")}
+        names = ["Monkey.D.Luffy EB04-061 nummeriert", "Benn.Beckman OP17-027", "Monkey.D.Luffy OP15-119", "Dracule Mihawk ST32-003"]
+        found = {m["name"]: m for m in prize.missing(conn, [entries[n] for n in names], TODAY.isoformat())}
+        serial, beckman, luffy, mihawk = (found[n] for n in names)
+        self.assertEqual((serial["status"], serial["last_day"], serial["low_usd"]), ("no_offer", "2026-11-12", 95.0))
+        self.assertEqual((beckman["status"], beckman["similar"]), ("not_listed", []), "die Store-Version ist bekannt eine andere Karte")
+        self.assertEqual((mihawk["status"], mihawk["similar"]), ("not_listed", ["Dracule Mihawk (Treasure-Cup 12/2026)"]))
+        self.assertEqual((luffy["status"], luffy["last_day"]), ("no_offer", None))
+        self.assertTrue(entries[names[2]].matches("Monkey.D.Luffy (OP15-119)", "OP15-119", 710742))
+        self.assertFalse(entries[names[2]].matches("Monkey.D.Luffy (OP15-119)", "OP15-119", 685480), "die normale Karte aus dem Set")
+
     def test_old_card_is_established(self):
         self.assertEqual(self.by_id[1].phase, "Etabliert")
 

@@ -431,15 +431,15 @@ button.sec.open .chev { transform: rotate(225deg); margin-top: 6px; }
   </div>
 </nav>
 
-<script src="offertext.js?v=0.24"></script>
-<script src="cardscan.js?v=0.24"></script>
-<script src="grading.js?v=0.24"></script>
-<script src="grader.js?v=0.24"></script>
+<script src="offertext.js?v=0.25"></script>
+<script src="cardscan.js?v=0.25"></script>
+<script src="grading.js?v=0.25"></script>
+<script src="grader.js?v=0.25"></script>
 <script>
 "use strict";
 var WISH_KEY = "opsniper.wish.v1", TOKEN_KEY = "opsniper.github.token", OPEN_KEY = "opsniper.open.v1";
 var PAGE = 60;
-var APP_VERSION = "0.24";
+var APP_VERSION = "0.25";
 var state = { daily: null, displays: null, releases: null, cards: null, cardsLoading: false, cardsFailed: false,
               wishFile: null, errors: [], coll: "must", open: {}, items: null, marketTab: "overview",
               shown: {}, query: "", offers: null, openRow: null, sync: { status: "local", text: "" } };
@@ -2501,9 +2501,13 @@ function renderSettings() {
     row({ title: "KI-Modell", price: m.active ? "aktiv" : "aus",
       sub: m.active ? [h("span", { text: "trainiert am " + dayText(m.trained_at) }), h("span", { text: pct(m.top10_hit_rate) + " Treffer bei den stärksten Signalen (alle Karten " + pct(m.base_rate) + ")" })]
                     : [h("span", { text: "Startet nach Archiv-Import und erstem Training." })] })]));
-  var missing = d.prize_unmatched || [];
-  if (missing.length) v.appendChild(h("div", { style: "margin-top:14px" }, list([row({ title: missing.length + " Katalogkarten nicht gefunden", price: "",
-    sub: [h("span", { text: "Antippen für die Liste. Die Namen schickst du Claude zum Korrigieren." })], lines: missing })])));
+  var missing = d.prize_missing || [], count = function (n) { return n === 1 ? "1 Preiskarte" : n + " Preiskarten"; }, rows = [];
+  var none = missing.filter(function (m) { return m.status === "no_offer"; }), fresh = missing.filter(function (m) { return m.status === "not_listed"; });
+  if (none.length) rows.push(row({ title: count(none.length) + " ohne Angebot", price: "", sub: [h("span", { text: "Sehr selten: Gerade bietet sie bei TCGplayer niemand an. Sobald sich das ändert, erscheint der Preis von selbst." })],
+    lines: none.map(function (m) { return m.name + (m.last_day ? ": zuletzt am " + dayText(m.last_day) + " für " + money(m.low_eur) + " angeboten" : ": noch nie mit Preis gesehen"); }) }));
+  if (fresh.length) rows.push(row({ title: count(fresh.length) + " noch nicht gelistet", price: "", sub: [h("span", { text: "Neue Preiskarten, die TCGplayer noch nicht führt. Die App sucht jeden Tag danach." })],
+    lines: fresh.map(function (m) { return m.name + (m.similar && m.similar.length ? ". Ähnlicher Eintrag: " + m.similar.join(", ") : ""); }) }));
+  if (rows.length) v.appendChild(h("div", { style: "margin-top:14px" }, list(rows)));
 }
 
 function showView(id) {

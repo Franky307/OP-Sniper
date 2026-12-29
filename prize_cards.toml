@@ -1,4 +1,4 @@
-# Katalog der Turnier-Preiskarten ab Top 64 (englisch), Stand 19.12.2026.
+# Katalog der Turnier-Preiskarten ab Top 64 (englisch), Stand 29.12.2026.
 # Grundlage: Preislisten auf en.onepiece-cardgame.com und die Kartenliste im Strategie-Dokument.
 #
 # Felder:
@@ -12,8 +12,10 @@
 #                  (Prize Walls, Store Treasure Cups, mehrere Platzierungen oder Events) -> ein Stern weniger
 #   search         Suchtext für die eBay-Links
 #   note           Hinweis im Bericht
+#   product_id     TCGplayer-Nummer, nur wenn der Name dort das Event nicht nennt (gilt zusätzlich zu name_contains)
 #
-# Findet die App eine Karte nicht, steht sie im Bericht unter "nicht gefunden": dann name_contains anpassen.
+# Ohne Preis steht eine Karte in der App unter Zahnrad › System: "ohne Angebot" (bekannt, niemand verkauft sie) oder
+# "noch nicht gelistet". Steht dort ein ähnlicher Eintrag, der sie sein könnte: name_contains oder product_id anpassen.
 # Preiskarten, die hier fehlen, erkennt die App zusätzlich automatisch am Namen ("Top 16", "Serial" ...).
 
 # --- Regionals 26-27 Season 2 (August 2026 bis 20.12.2026, letzter Termin Flemington, Australien) ---
@@ -23,6 +25,8 @@ event = "Regionals 26-27 Season 2"
 placement = "Top 8"
 number = "OP15-119"
 name_contains = ["Regional"]
+product_id = 710742
+note = "Bei TCGplayer nur als „Monkey.D.Luffy (OP15-119)“ unter Promotion Cards, ohne Event im Namen"
 search = "One Piece OP15-119 Luffy Regional Top 8"
 
 [[card]]

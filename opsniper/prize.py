@@ -58,8 +58,11 @@ class PrizeEntry:
     search: str | None = None
     note: str = ""
     auto: bool = False
+    product_id: int | None = None  # TCGplayer id, for prize cards listed under the plain card name
 
-    def matches(self, product_name: str, product_number: str | None) -> bool:
+    def matches(self, product_name: str, product_number: str | None, product_id: int | None = None) -> bool:
+        if self.product_id is not None and product_id == self.product_id:
+            return True
         if self.number and (product_number or "").upper() != self.number.upper():
             return False
         lowered = (product_name or "").lower()
@@ -277,7 +280,7 @@ def radar(conn: sqlite3.Connection, catalog: list[PrizeEntry], settings: PrizeSe
     for snap in load_snapshots(conn, day):
         entry = None
         for index, candidate in enumerate(catalog):
-            if candidate.matches(snap.name, snap.number):
+            if candidate.matches(snap.name, snap.number, snap.product_id):
                 entry = candidate
                 matched_entries.add(index)
                 break
@@ -323,3 +326,33 @@ def radar(conn: sqlite3.Connection, catalog: list[PrizeEntry], settings: PrizeSe
     cards.sort(key=lambda c: (not c.buy_signal, -c.stars, -(c.discount or -1)))
     unmatched = [entry for index, entry in enumerate(catalog) if index not in matched_entries]
     return cards, unmatched
+
+
+PROMO_GROUP = "One Piece Promotion Cards"
+
+
+def missing(conn: sqlite3.Connection, unmatched: list[PrizeEntry], day: str) -> list[dict]:
+    """Why a catalogue card has no price today: known but nobody offers it (`no_offer`, with the last asking price), or
+    not listed yet (`not_listed`, with other promo versions of the same number: maybe the name is just different)."""
+    out = []
+    for entry in unmatched:
+        rows = conn.execute(
+            """SELECT p.product_id, p.name, p.number, g.name AS group_name FROM products p
+               LEFT JOIN groups g ON g.group_id = p.group_id WHERE p.number = ? OR p.product_id = ?""",
+            (entry.number, entry.product_id)).fetchall()
+        known = [r["product_id"] for r in rows if entry.matches(r["name"], r["number"], r["product_id"])]
+        item = {"name": entry.name, "event": entry.event, "status": "no_offer" if known else "not_listed",
+                "last_day": None, "low_usd": None, "similar": []}
+        if known:
+            last = conn.execute(
+                f"""SELECT day, low, COALESCE(market, mid) AS price FROM prices
+                    WHERE product_id IN ({",".join("?" * len(known))}) AND day <= ? ORDER BY day DESC LIMIT 1""",
+                (*known, day)).fetchone()
+            if last:
+                item["last_day"] = last["day"]
+                item["low_usd"] = last["low"] if last["low"] is not None else last["price"]
+        else:
+            item["similar"] = sorted(r["name"] for r in rows if r["group_name"] == PROMO_GROUP
+                                     and not any(t.lower() in r["name"].lower() for t in entry.name_excludes))
+        out.append(item)
+    return sorted(out, key=lambda i: i["status"])

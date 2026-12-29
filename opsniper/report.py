@@ -6,7 +6,7 @@ from pathlib import Path
 from .engine import Analysis
 from .fmt import cardmarket_search_url, eur, pct
 from .outcomes import AlertStats, PurchaseStatus
-from .prize import PrizeCard, PrizeEntry
+from .prize import PrizeCard
 from .products import Collection, SealedProduct
 from .signals import Evaluation
 
@@ -51,7 +51,7 @@ def _model_line(meta: dict | None) -> str:
     )
 
 
-def _prize_section(cards: list[PrizeCard], unmatched: list[PrizeEntry], rate: float) -> list[str]:
+def _prize_section(cards: list[PrizeCard], unmatched: list[dict], rate: float) -> list[str]:
     signals = sum(1 for c in cards if c.buy_signal)
     out = ["## Preiskarten-Radar (ab Top 64)", "",
            f"{len(cards)} Preiskarten mit Preis, davon {signals} mit Kaufsignal. Sterne: Platzierung, Charakter, "
@@ -74,8 +74,11 @@ def _prize_section(cards: list[PrizeCard], unmatched: list[PrizeEntry], rate: fl
     if not cards:
         out.append("| Noch keine Preiskarten mit Preis gefunden. | | | | | | | |")
     if unmatched:
-        out += ["", "Aus `prize_cards.toml` nicht gefunden (Name bei TCGplayer prüfen, `name_contains` anpassen): "
-                + ", ".join(e.name for e in unmatched)]
+        for status, text in (("no_offer", "Preiskarten gerade ohne Angebot"), ("not_listed", "Noch nicht bei TCGplayer gelistet")):
+            names = [m["name"] + (f" (ähnlich: {', '.join(m['similar'])})" if m["similar"] else "")
+                     for m in unmatched if m["status"] == status]
+            if names:
+                out += ["", f"{text}: " + ", ".join(names)]
     out.append("")
     return out
 
@@ -116,7 +119,7 @@ def _products_section(collections: list[Collection], sealed: list[SealedProduct]
 
 def render(analysis: Analysis, alert_stats: list[AlertStats] | None = None,
            purchases: list[PurchaseStatus] | None = None, prize_cards: list[PrizeCard] | None = None,
-           prize_unmatched: list[PrizeEntry] | None = None, products: tuple | None = None) -> str:
+           prize_unmatched: list[dict] | None = None, products: tuple | None = None) -> str:
     rate = analysis.usd_to_eur
     out = [
         f"# One Piece Sniper – Bericht vom {analysis.day}",
@@ -189,7 +192,7 @@ def render(analysis: Analysis, alert_stats: list[AlertStats] | None = None,
 
 def write(analysis: Analysis, directory: str | Path, alert_stats: list[AlertStats] | None = None,
           purchases: list[PurchaseStatus] | None = None, prize_cards: list[PrizeCard] | None = None,
-          prize_unmatched: list[PrizeEntry] | None = None, products: tuple | None = None) -> Path:
+          prize_unmatched: list[dict] | None = None, products: tuple | None = None) -> Path:
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / "latest.md"

@@ -1,6 +1,6 @@
 ---
 name: preiskarte-eintragen
-description: Neue englische Turnier-Preiskarten (Treasure Cup, Regionals, Championship, Prize Wall, Store-Events) in prize_cards.toml eintragen oder `reissued` setzen. Verwenden, wenn Franky eine Preisliste, ein Event oder einzelne Preiskarten nennt, oder wenn die App „Katalogkarten nicht gefunden“ meldet.
+description: Neue englische Turnier-Preiskarten (Treasure Cup, Regionals, Championship, Prize Wall, Store-Events) in prize_cards.toml eintragen oder `reissued` setzen. Verwenden, wenn Franky eine Preisliste, ein Event oder einzelne Preiskarten nennt, oder wenn die App unter „noch nicht gelistet“ einen ähnlichen Eintrag zeigt.
 ---
 
 # Preiskarte eintragen
@@ -18,7 +18,8 @@ Ziel: Der Preiskarten-Radar (`opsniper/prize.py`) findet die Karte bei TCGplayer
    `name_contains` so wählen, dass genau die Preiskarten-Version passt (z. B. „Regional“, „Treasure Cup“,
    „Top 16“), nicht die normale Karte. Ohne lokale Datenbank: die Datenbank zuerst mit
    `bash scripts/storage.sh restore` holen. Geht das nicht, `name_contains` aus der Preisliste ableiten und im
-   Ergebnis sagen, dass der Abgleich erst nach dem nächsten Lauf sichtbar ist.
+   Ergebnis sagen, dass der Abgleich erst nach dem nächsten Lauf sichtbar ist. Nennt TCGplayer das Event nicht im
+   Namen (Gruppe „One Piece Promotion Cards“), stattdessen `product_id` setzen.
 4. **`reissued` setzen**, wenn Bandai die Karte nachweislich erneut ausgibt (Prize Wall, Store Treasure Cup,
    mehrere Platzierungen oder Events). Das kostet einen Stern. Die Regel muss gleich bleiben wie im
    Strategie-Dokument, Tab „Preiskarten ab Top 64“.

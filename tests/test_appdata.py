@@ -22,6 +22,7 @@ def build_daily(conn, settings, watchlist, purchases):
     prize_settings = prize.load_prize_settings(ROOT / "config.toml")
     cards, unmatched = prize.radar(conn, prize.load_catalog(ROOT / "prize_cards.toml"), prize_settings, analysis.day,
                                    spike_7d=settings.spike_7d, min_history_days=settings.min_history_days)
+    unmatched = prize.missing(conn, unmatched, analysis.day)
     collections, sealed, summary = products.analyse(conn, products.load_product_settings(ROOT / "config.toml"),
                                                     analysis.day, settings.min_history_days)
     plan_settings = plan.load_plan_settings(ROOT / "config.toml")

@@ -47,7 +47,8 @@ purchases.toml ──► outcomes.py (Alert-Ergebnisse, eigene Käufe)
 - `engine.py` – Watchlist-Abgleich, Scanner, Modell-Wahrscheinlichkeiten, Alert-Auswahl mit Wiederholungssperre.
 - `prize.py` – Preiskarten-Radar: Katalog `prize_cards.toml` plus automatische Erkennung am Namen; Sterne nach
   Platzierung, Charakter, Nachschub (`reissued`) und Handel; Phase nach Wochen seit erster Notierung; Kaufsignal
-  mit sternabhängigem Mindestabschlag; eBay- und Cardmarket-Links. Regeln wie im Strategie-Dokument, Tab
+  mit sternabhängigem Mindestabschlag; eBay- und Cardmarket-Links. `missing` sagt für Katalogkarten ohne Preis, warum:
+  kein Angebot (mit letztem Angebotspreis) oder noch nicht bei TCGplayer gelistet (mit ähnlichen Einträgen). Regeln wie im Strategie-Dokument, Tab
   „Preiskarten ab Top 64“; bei Änderungen beide gleich halten.
 - `products.py` – Produkt-Radar: Inhaltswert von Collections (Kartennamen mit Produkt in Klammern) gegen UVP,
   Erkennung neuer Produkte, Sealed-Produkte gegen Startpreis (Preis der ersten Woche) und 30-Tage-Median.
