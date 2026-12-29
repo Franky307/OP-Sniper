@@ -204,11 +204,15 @@ def push_payload(text: str, app_url: str | None = None) -> dict:
     return {"title": title[:80], "body": body[:240], "url": html.unescape(link.group(1)) if link else (app_url or "./")}
 
 
+# Contact address inside every signed push message. The library accepts https only as scheme and host, without a path.
+PUSH_SUBJECT = "https://franky307.github.io"
+
+
 class WebPushNotifier:
     """Push messages to the phone app (Web Push with VAPID). Subscriptions come from the repository variable
     PUSH_SUBSCRIPTIONS (written by the app), the private key from the secret WEBPUSH_PRIVATE_KEY."""
 
-    def __init__(self, private_key: str, subscriptions: list[dict], subject: str):
+    def __init__(self, private_key: str, subscriptions: list[dict], subject: str = PUSH_SUBJECT):
         self.private_key = private_key
         self.subscriptions = subscriptions
         self.subject = subject
@@ -224,8 +228,7 @@ class WebPushNotifier:
         subs = [x for x in (subs if isinstance(subs, list) else []) if isinstance(x, dict) and x.get("endpoint")]
         if not key or not subs:
             return None
-        subject = os.environ.get("WEBPUSH_SUBJECT", "").strip() or "https://github.com/Franky307/OP-Sniper"
-        return cls(key, subs, subject)
+        return cls(key, subs)
 
     def send(self, text: str) -> bool:
         try:

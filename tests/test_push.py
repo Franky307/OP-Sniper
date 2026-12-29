@@ -1,3 +1,5 @@
+import base64
+import importlib.util
 import json
 import os
 import sys
@@ -51,12 +53,12 @@ class NotifierTests(unittest.TestCase):
                 raise FakeWebPushException(410)
 
         module = types.SimpleNamespace(webpush=fake_webpush, WebPushException=FakeWebPushException)
-        notifier = notify.WebPushNotifier("key", [{"endpoint": "https://push.example/old"}, SUB], "https://x")
+        notifier = notify.WebPushNotifier("key", [{"endpoint": "https://push.example/old"}, SUB])
         with mock.patch.dict(sys.modules, {"pywebpush": module}):
             self.assertTrue(notifier.send("<b>Titel</b>\nText"))
         self.assertEqual(len(calls), 2)
         self.assertEqual(calls[1][1]["title"], "Titel")
-        self.assertEqual(calls[1][2], {"sub": "https://x"})
+        self.assertEqual(calls[1][2], {"sub": notify.PUSH_SUBJECT})
 
     def test_deliver_uses_push_and_telegram_and_prints_without_both(self):
         push = mock.Mock(send=mock.Mock(return_value=False))
@@ -69,9 +71,34 @@ class NotifierTests(unittest.TestCase):
             self.assertEqual(notify.deliver(["x"]), [True])
 
     def test_missing_package_is_reported_not_raised(self):
-        notifier = notify.WebPushNotifier("key", [SUB], "https://x")
+        notifier = notify.WebPushNotifier("key", [SUB])
         with mock.patch.dict(sys.modules, {"pywebpush": None}):
             self.assertFalse(notifier.send("Text"))
+
+    @unittest.skipUnless(importlib.util.find_spec("pywebpush"), "pywebpush not installed")
+    def test_real_library_signs_and_sends(self):
+        """The fake above accepts anything, the real library checks key and sender address."""
+        from cryptography.hazmat.primitives import serialization as ser
+        from cryptography.hazmat.primitives.asymmetric import ec
+
+        def b64(raw):
+            return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+
+        private = ec.generate_private_key(ec.SECP256R1()).private_bytes(
+            ser.Encoding.DER, ser.PrivateFormat.PKCS8, ser.NoEncryption())
+        phone = ec.generate_private_key(ec.SECP256R1()).public_key().public_bytes(
+            ser.Encoding.X962, ser.PublicFormat.UncompressedPoint)
+        sub = {"endpoint": "https://push.example/abc", "keys": {"p256dh": b64(phone), "auth": b64(os.urandom(16))}}
+        with self.env(WEBPUSH_PRIVATE_KEY=b64(private), WEBPUSH_SUBSCRIPTIONS=json.dumps([sub])):
+            notifier = notify.WebPushNotifier.from_env()
+        answer = types.SimpleNamespace(status_code=201, text="", headers={})
+        with mock.patch("requests.post", return_value=answer) as post:
+            self.assertTrue(notifier.send("<b>Titel</b>\nText"))
+        self.assertEqual(post.call_args.args, ("https://push.example/abc",))
+        headers = {name.lower(): value for name, value in post.call_args.kwargs["headers"].items()}
+        claims = headers["authorization"].split("t=")[1].split(",")[0].split(".")[1]
+        claims = json.loads(base64.urlsafe_b64decode(claims + "=" * (-len(claims) % 4)))
+        self.assertEqual((claims["sub"], claims["aud"]), (notify.PUSH_SUBJECT, "https://push.example"))
 
 
 if __name__ == "__main__":

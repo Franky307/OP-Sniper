@@ -78,7 +78,6 @@ low_prob = 0.05
 # privaten nur als Secret WEBPUSH_PRIVATE_KEY. Die Abos der Handys speichert die App in der Variable
 # PUSH_SUBSCRIPTIONS (nicht im Repository).
 public_key = ""
-subject = "https://github.com/Franky307/OP-Sniper"
 
 [meta]
 # Turnierdaten von Limitless (play.limitlesstcg.com): welche Leader gerade gewinnen. Gespeichert werden nur
