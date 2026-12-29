@@ -260,6 +260,107 @@ button.sec.open .chev { transform: rotate(225deg); margin-top: 6px; }
 .toast { position: fixed; left: 14px; right: 14px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 9; max-width: 600px; margin: 0 auto;
   background: var(--ink); color: var(--paper); border-radius: 12px; padding: 11px 15px; font-size: 15.5px; box-shadow: 0 6px 20px rgba(0, 0, 0, .25); }
 
+/* Grading-Check: full screen over the app (grader.js) */
+.grader-open { overflow: hidden; }
+.grader { position: fixed; inset: 0; z-index: 8; background: var(--sea); overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+.g-top { position: sticky; top: 0; z-index: 3; background: var(--navy); color: var(--navy-ink); padding: calc(8px + env(safe-area-inset-top)) 14px 0; border-bottom: 4px solid var(--straw); }
+.g-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 620px; margin: 0 auto; }
+.g-bar h2 { font-family: var(--slab); font-weight: 400; font-size: 20px; margin: 0; }
+.g-bar h2:focus { outline: none; }
+.g-close { border: 1px solid rgba(255, 255, 255, .35); background: none; color: var(--navy-ink); border-radius: 999px; padding: 6px 14px; font-size: 15px; cursor: pointer; }
+.g-steps { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; max-width: 620px; margin: 6px auto 0; padding: 0; list-style: none; }
+.g-steps button { background: none; border: 0; border-bottom: 4px solid transparent; margin-bottom: -4px; padding: 9px 4px 10px; font-size: 16px; color: var(--navy-ink); opacity: .75; cursor: pointer; }
+.g-steps button[aria-current] { opacity: 1; font-weight: 700; border-bottom-color: #fff; }
+.g-steps button.done::before { content: "\2713\00a0"; color: var(--straw); font-weight: 700; }
+.g-page { max-width: 620px; margin: 0 auto; padding: 4px 14px 0; }
+.g-head { margin: 22px 0 10px; }
+.g-head h3 { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.2; }
+.g-head p { margin: 4px 0 0; color: var(--muted); font-size: 15px; line-height: 1.35; }
+.g-busy { margin: 34vh 0 0; text-align: center; font-weight: 600; }
+.g-tips { margin: 0 0 16px; padding-left: 20px; }
+.g-tips li { margin: 0 0 8px; }
+.g-btns { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; margin-top: 10px; }
+.g-btn { min-height: 46px; border-radius: 999px; padding: 9px 20px; font-weight: 700; font-size: 16.5px; cursor: pointer; background: var(--straw); color: var(--straw-ink); border: 1.5px solid var(--straw); }
+.g-btn.ghost { background: var(--paper); color: var(--ink); border-color: var(--line); }
+.g-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.g-foot { display: flex; flex-wrap: wrap; gap: 9px; margin: 24px 0 8px; }
+.g-foot .g-btn { flex: 1 1 auto; }
+.g-photo { display: grid; grid-template-columns: 116px 1fr; gap: 14px; align-items: start; margin-top: 16px; }
+.g-photo canvas { width: 100%; height: auto; border-radius: 10px; display: block; }
+.g-photo p { margin: 3px 0 0; color: var(--muted); font-size: 15px; }
+.g-photo ul { margin: 6px 0 0; padding-left: 18px; font-size: 15px; }
+.g-place { position: relative; touch-action: none; border-radius: 12px; overflow: hidden; }
+.g-place > canvas:first-child { display: block; width: 100%; height: auto; }
+.g-mark { position: absolute; width: 56px; height: 56px; margin: -28px 0 0 -28px; border: 0; padding: 0; background: none; touch-action: none; cursor: grab; }
+.g-mark::after { content: ""; position: absolute; inset: 16px; border-radius: 50%; border: 3px solid var(--straw); box-shadow: 0 0 0 2px rgba(20, 38, 61, .7), inset 0 0 0 1px rgba(20, 38, 61, .7); }
+.g-loupe { position: absolute; top: 10px; left: 10px; width: 132px; height: 132px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 4px 16px rgba(0, 0, 0, .35); }
+.g-loupe.right { left: auto; right: 10px; }
+
+/* the measuring window: two opposite borders next to each other, the middle of the card is left out */
+.g-axis { margin: 0 0 16px; }
+.g-axis-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-bottom: 7px; }
+.g-name { font-weight: 600; }
+.g-num { font-family: var(--slab); font-weight: 400; font-size: 24px; line-height: 1.1; }
+.g-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.g-pair.off { opacity: .35; }
+.g-strip { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 10px; background: var(--ink); }
+.g-strip canvas { display: block; width: 100%; height: 100%; }
+.g-line { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--straw); box-shadow: 0 0 0 1px rgba(20, 38, 61, .55); }
+.g-line.edge { background: #fff; }
+.g-strip.flat .g-line { left: 0; right: 0; top: auto; bottom: auto; width: auto; height: 2px; margin: -1px 0 0; }
+.g-knob { position: absolute; left: 1px; top: 74%; width: 48px; height: 48px; margin: -24px 0 0 -24px; padding: 0; border: 0; background: none; touch-action: none; cursor: grab; border-radius: 50%; }
+.g-line.edge .g-knob { top: 26%; }
+.g-strip.flat .g-knob { top: 1px; left: 74%; }
+.g-strip.flat .g-line.edge .g-knob { left: 26%; }
+.g-knob::after { content: ""; position: absolute; inset: 13px; border-radius: 50%; background: var(--straw); border: 2px solid #14263D; }
+.g-line.edge .g-knob::after { background: #fff; }
+.g-axis-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; align-items: baseline; font-size: 14.5px; color: var(--muted); margin-top: 3px; }
+.g-axis-foot .linkbtn { font-size: 14.5px; }
+.g-corners { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.g-corners figure { margin: 0; }
+.g-corners canvas { display: block; width: 100%; height: auto; border-radius: 10px; }
+.g-corners figcaption { font-size: 14px; color: var(--muted); margin-top: 2px; }
+.g-edge-row { display: grid; grid-template-columns: 50px 1fr; align-items: center; gap: 8px; margin-bottom: 7px; font-size: 14.5px; color: var(--muted); }
+.g-edge { overflow-x: auto; border-radius: 8px; }
+.g-edge canvas { display: block; height: 58px; width: auto; max-width: none; }
+.g-rate { margin: 10px 0 0; }
+.g-hint { margin: 0 0 6px; }
+.g-help { margin: 5px 0 0; color: var(--muted); font-size: 14.5px; }
+.g-seg { margin: 0; }
+.g-seg button { min-height: 44px; }
+.g-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.g-view { overflow: auto; max-height: 64vh; border-radius: 12px; background: var(--ink); }
+.g-view canvas { display: block; height: auto; max-width: none; }
+.g-field { display: block; font-weight: 600; margin-top: 12px; }
+.g-field select { display: block; width: 100%; min-height: 46px; margin-top: 4px; font: inherit; font-weight: 400; color: inherit; border: 1.5px solid var(--line); border-radius: 10px; padding: 9px 11px; background: var(--paper); }
+
+/* the result looks like the label of a slab, in the colours of the app */
+.g-label { display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: center; margin-top: 18px; padding: 12px 16px; background: var(--navy); color: var(--navy-ink); border-radius: 12px; border: 2px solid var(--straw); }
+.g-label b { display: block; font-size: 18px; line-height: 1.2; }
+.g-label span { font-size: 14px; opacity: .85; }
+.g-label strong { font-family: var(--slab); font-weight: 400; font-size: 42px; line-height: 1; color: var(--straw); white-space: nowrap; }
+.g-title { font-size: 24px; margin: 16px 0 4px; line-height: 1.15; }
+.g-lead { margin: 0 0 12px; }
+.g-rows { margin: 12px 0 0; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 2px 14px; }
+.g-rows > div { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
+.g-rows > div:first-child { border-top: 0; }
+.g-rows dt { font-weight: 600; }
+.g-rows dd { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.3; }
+.g-grade { grid-column: 2; grid-row: 1 / span 2; min-width: 40px; text-align: center; font-family: var(--slab); font-size: 17px; border-radius: 8px; padding: 3px 8px; white-space: nowrap; background: var(--sea); }
+.g-grade.kelp { background: var(--kelp-soft); color: var(--kelp-ink); } .g-grade.straw { background: var(--straw); color: var(--straw-ink); } .g-grade.red { background: var(--red-soft); color: var(--red-ink); }
+.g-why { margin: 0 0 10px; padding-left: 20px; }
+.g-subs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+.g-subs div { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 8px 4px; text-align: center; }
+.g-subs b { display: block; font-family: var(--slab); font-weight: 400; font-size: 21px; line-height: 1.15; }
+.g-subs span { font-size: 13px; color: var(--muted); }
+.g-calc { background: var(--paper); }
+.g-costs { margin: 6px 0 0; padding-left: 18px; font-size: 15px; }
+.g-hit { display: block; width: 100%; text-align: left; border: 1px solid var(--line); background: var(--sea); border-radius: 10px; padding: 10px 12px; margin-top: 6px; cursor: pointer; }
+.g-panel { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px 16px; margin: 4px 0 14px; }
+.g-saved { margin-bottom: 14px; }
+.g-panel h2 { margin: 0; font-size: 20px; line-height: 1.2; }
+.g-panel p { margin: 5px 0 0; font-size: 15.5px; }
+
 /* loading placeholders */
 .skel { display: grid; grid-template-columns: 52px 1fr; gap: 12px; padding: 14px; border-top: 1px solid var(--line); }
 .skel:first-child { border-top: 0; }
@@ -330,12 +431,15 @@ button.sec.open .chev { transform: rotate(225deg); margin-top: 6px; }
   </div>
 </nav>
 
-<script src="offertext.js?v=0.20"></script>
+<script src="offertext.js?v=0.21"></script>
+<script src="cardscan.js?v=0.21"></script>
+<script src="grading.js?v=0.21"></script>
+<script src="grader.js?v=0.21"></script>
 <script>
 "use strict";
 var WISH_KEY = "opsniper.wish.v1", TOKEN_KEY = "opsniper.github.token", OPEN_KEY = "opsniper.open.v1";
 var PAGE = 60;
-var APP_VERSION = "0.20";
+var APP_VERSION = "0.21";
 var state = { daily: null, displays: null, releases: null, cards: null, cardsLoading: false, cardsFailed: false,
               wishFile: null, errors: [], coll: "must", open: {}, items: null, marketTab: "overview",
               shown: {}, query: "", offers: null, openRow: null, sync: { status: "local", text: "" } };
@@ -1373,6 +1477,7 @@ function itemRow(it, rank, listName, mode) {
   var gap = it.price && it.buy ? it.price - it.buy : null;
   var actions = it.productId ? choiceControl(it.productId, it.meta, it.tier, (it.tier || listName) === "must" ? "In Nice-to-have schieben oder entfernen" : "In Must-have schieben oder entfernen") : h("div", { class: "acts" });
   if (!it.noBuy) actions.appendChild(buyControl(it));
+  if (it.check && it.check.kind === "card" && it.kind !== "graded") actions.appendChild(Grader.link(Grader.fromItem(it)));
   var trend = trendText(a);
   var whenText = newer || it.kind === "graded" ? null : d && d.state !== "now" ? d.when : it.when;
   var note = null;
@@ -1469,6 +1574,7 @@ function ebayGradedUrl(it, grade) {
   return "https://www.ebay.de/sch/i.html?_nkw=" + encodeURIComponent("one piece " + (it.code || it.copy || "") + " " + grade) + "&_sop=15";
 }
 function renderGraded(v) {
+  Grader.panel(v);
   var items = gradedItems(), sum = summaryOf(items);
   if (items.length) v.appendChild(h("p", { class: "tally" }, h("b", { text: sum.buy + " jetzt kaufen" }), ", " + items.length + " gegradete Angebote auf Englisch. Je Karte und Note das günstigste."));
   GRADE_GROUPS.forEach(function (sec) {
@@ -1596,7 +1702,7 @@ function ownedList() {
 }
 
 function renderOwned(v) {
-  var mine = ownedList();
+  var mine = ownedList(), index = mine.length ? itemIndex() : {};
   var paid = mine.reduce(function (t, p) { return t + (p.paid_eur || 0); }, 0);
   var value = mine.reduce(function (t, p) { return t + (p.value_eur || p.paid_eur || 0); }, 0);
   var sells = mine.filter(function (p) { return p.sell_signal; }).length;
@@ -1609,6 +1715,8 @@ function renderOwned(v) {
       var b = h("button", { type: "button", class: "linkbtn", text: "Kauf löschen" });
       b.addEventListener("click", function (ev) { ev.stopPropagation(); removePurchase(p.id); });
       del.appendChild(b);
+      var rec = buyRecords().filter(function (r) { return r.id === p.id; })[0], known = rec && index[rec.key];
+      if (known && known.check && known.check.kind === "card") del.insertBefore(Grader.link(Grader.fromItem(known)), b);
     }
     return row({ label: p.sell_signal ? "Verkaufen prüfen" : "Gekauft " + dayText(p.bought_on), title: p.name,
       price: p.value_eur !== null && p.value_eur !== undefined ? money(p.value_eur) : money(p.paid_eur),
@@ -1840,10 +1948,12 @@ function searchRow(c) {
   var facts = [["Jetzt", money(c.now)], ["Zielpreis", money(target)], ["Marktpreis", money(c.ref)], ["Tiefstwert 90 Tage", money(c.low90)]];
   if (c.release) facts.push(["Set erschienen", fullDate(c.release)]);
   var meta = { name: c.name, number: c.code };
-  return row({ title: c.cmName || c.name, label: c.cmName && c.cmName !== c.name ? "TCGplayer: " + c.name : null, price: money(c.now), img: cardImage(c.id), ph: true,
+  var el = row({ title: c.cmName || c.name, label: c.cmName && c.cmName !== c.name ? "TCGplayer: " + c.name : null, price: money(c.now), img: cardImage(c.id), ph: true,
     status: status, meta: info, facts: facts, lines: c.now ? [] : ["Noch kein Preis: Die App verfolgt Karten ab etwa 5 $. Sobald du sie auswählst, kommt sie ab dem nächsten Lauf dazu."],
     links: Object.assign(c.code ? { "Cardmarket": cmCodeUrl(c.code) } : {}, { "TCGplayer": "https://www.tcgplayer.com/product/" + c.id }),
     copy: c.code || null, actions: choiceControl(c.id, meta, current), actionsOutside: true });
+  el.querySelector(".more").appendChild(h("div", { class: "acts" }, Grader.link(Grader.fromIndex(c))));
+  return el;
 }
 
 function renderSyncLine() {
@@ -1902,7 +2012,7 @@ function renderSearch() {
 var TIPS = [
   ["Nach Turnier-Wochenenden kaufen", "Neue Turnierkarten kommen meist Sonntagabend und Montag auf den Markt. In den ersten Wochen nach der Ausgabe fällt der Preis meist, wie stark, misst die App unter „Was die Daten sagen“."],
   ["Wants-Liste mit E-Mail-Alarm", "Leg deine wichtigsten Must-haves auf Cardmarket als Wants-Liste an: Sprache Englisch, Near Mint, dein Kaufpreis und „Email Alarm“. Cardmarket schreibt dir dann, sobald ein passendes Angebot eingestellt wird (nur beim ersten Treffer, danach neu anhaken). Der Shopping Wizard sucht aus der Liste die günstigste Kombination aus Verkäufern, so sparst du Versand."],
-  ["Gegradet kaufen", "Eine 10 lohnt sich, wenn sie kaum mehr kostet als die ungegradete Karte plus Grading. BGS Black Label ist die seltenste Note und viel teurer als PSA 10. Immer die Zertifikatsnummer auf der Seite des Anbieters prüfen."],
+  ["Gegradet kaufen", "Eine 10 lohnt sich, wenn sie kaum mehr kostet als die ungegradete Karte plus Grading. BGS Black Label ist die seltenste Note und viel teurer als PSA 10. Immer die Zertifikatsnummer auf der Seite des Anbieters prüfen. Eigene Karten kannst du vor dem Einsenden mit der Kamera prüfen: Sammlung › Gegradet."],
   ["Bei einem Verkäufer bündeln", "Versand zahlst du pro Verkäufer. Mehrere Karten beim selben Verkäufer sind oft günstiger als jedes billigste Einzelangebot."],
   ["Preisvorschlag und Last-Minute-Gebot", "Bei eBay-Angeboten mit Preisvorschlag werden 10 bis 15 % unter Preis oft angenommen. Bei Auktionen erst in den letzten Sekunden bieten, Höchstgebot = Kaufpreis der App. Auktionen, die nachts oder unter der Woche enden, gehen oft billiger weg."],
   ["Deutsche Namen und Sammlungen", "Private Verkäufer auf Kleinanzeigen schreiben oft „Ruffy“ oder „Zorro“ und kennen den Wert nicht. Suchen nach „Sammlung“ oder „Konvolut“ bringen manchmal Turnierkarten für einen Bruchteil. Nur mit PayPal Waren und Dienstleistungen bezahlen."],
@@ -2274,7 +2384,7 @@ function renderSettings() {
   v.appendChild(list([row({ title: "Datenstand", price: "",
       sub: [h("span", { text: "Kartenpreise vom " + dayText(d.day) }), h("span", { text: "Displays " + timeText(state.displays && state.displays.generated_at) }),
             h("span", { text: d.usd_to_eur ? "1 $ = " + d.usd_to_eur.toFixed(3).replace(".", ",") + " €" : "" })] }),
-    row({ title: "App-Version", price: APP_VERSION, sub: [h("span", { text: "Neu: Englisch-Check mit Auswertung der Kommentare, gegradete Karten nach Anbieter und Note, kein „Jetzt kaufen“ mehr unter dem günstigsten Cardmarket-Angebot, neues App-Symbol" })] }),
+    row({ title: "App-Version", price: APP_VERSION, sub: [h("span", { text: "Neu: Grading-Check mit der Kamera (Zentrierung, Ecken, Kanten, Oberfläche, PSA-Note, Black Label) und Rechner, ob sich das Graden lohnt. Zu finden unter Sammlung › Gegradet und in den Details jeder Karte" })] }),
     offerRow(),
     row({ title: "KI-Modell", price: m.active ? "aktiv" : "aus",
       sub: m.active ? [h("span", { text: "trainiert am " + dayText(m.trained_at) }), h("span", { text: pct(m.top10_hit_rate) + " Treffer bei den stärksten Signalen (alle Karten " + pct(m.base_rate) + ")" })]

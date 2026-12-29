@@ -178,7 +178,7 @@ in der Sammlung. „Heute“ zeigt nur, was jetzt zu tun ist.
   - **Promos:** Promo-Sets, besondere Promo-Karten und weitere Produkte.
   - **Deine Karten:** in der Suche einsortiert oder Watchlist-Karten mit `tier1 = true`.
   - **Gegradet:** gegradete Karten nach Anbieter (PSA, BGS Black Label, BGS, CGC, SGC, TAG, ACE, weitere) und Note,
-    siehe „Gegradete Karten“.
+    siehe „Gegradete Karten“. Oben startet der Grading-Check für deine eigenen Karten.
   - **Besitz:** deine Käufe mit Wertentwicklung und Verkaufssignal, darunter das Monatsbudget.
 - **Kalender:** oben „Jetzt vorbestellen“, darunter alle kommenden Produkte und Events nach Monat. Der rote Zähler am
   Symbol zeigt offene Vorbestellungen.
@@ -232,6 +232,39 @@ Unter Sammlung › Gegradet steht je Karte und Note das günstigste englische An
 **Kaufpreis:** Note 10 bis 10 % über dem Marktpreis der ungegradeten Karte, Note 9 und 9,5 bis 10 % darunter. Gibt es mindestens vier Angebote in derselben Note, zählt auch 15 % unter dem mittleren Angebot. Vor dem Kauf immer die Zertifikatsnummer auf der Seite des Anbieters prüfen (Links stehen beim Angebot). Darunter unter „Selbst suchen“: deine wichtigsten Must-haves mit fertigen eBay-Suchen für PSA 10, BGS Black Label, BGS 9,5 und CGC 10.
 
 Antippen klappt Details und Links auf.
+
+### Grading-Check: eigene Karten vor dem Einsenden prüfen
+
+Start unter Sammlung › Gegradet („Mit der Kamera prüfen“) oder in den Details jeder Karte („Für Grading prüfen“). Dann
+steht der Wert der Karte schon im Rechner. Vier Schritte:
+
+1. **Vorn und hinten fotografieren.** Karte ohne Hülle flach auf eine matte, dunkle Unterlage, Handy gerade darüber,
+   gleichmäßiges Licht, kein Blitz. Die App findet die Karte im Foto, zieht sie gerade und misst.
+2. **Zentrierung:** Je zwei Ränder stehen stark vergrößert nebeneinander, darüber das Verhältnis wie „53/47“ und was es
+   bei PSA erlaubt. Sitzt eine Linie falsch, am Punkt zurechtziehen. Findet die App die Karte nicht sicher, setzt du die
+   vier Ecken selbst (mit Lupe). Karten ohne Rand (Full Art) lassen sich vorn nicht messen, dann zählt die Rückseite.
+3. **Ecken, Kanten, Oberfläche:** Ecken und Kanten erscheinen vergrößert. Helle Stellen auf dunklem Rand markiert die App
+   und schlägt eine Stufe vor, du entscheidest. Die Oberfläche schaust du unter einer Lampe selbst an, ein Foto zeigt
+   Kratzer nur zum Teil. Die Ansicht „Kontrast“ hebt feine Linien hervor.
+4. **Ergebnis:** Note bei PSA mit Begründung je Kriterium, die vier Teilnoten bei Beckett, ob ein **Black Label** noch
+   möglich ist (und woran es sonst scheitert), dazu CGC. Mit „Ergebnis merken“ bleibt es in der Liste.
+
+Die Note ist eine **Obergrenze**: Ein Grader sieht unter Lupe und Lampe mehr als ein Handyfoto. Die Fotos bleiben auf dem
+Handy, werden nicht hochgeladen und nicht gespeichert, gemerkt werden nur die Werte (auf diesem Handy).
+
+| Note | Zentrierung vorn | hinten | Quelle |
+|---|---|---|---|
+| PSA 10 | 55/45 | 75/25 | [PSA](https://www.psacard.com/grades) |
+| PSA 9 / 8 / 7 | 60/40, 65/35, 70/30 | 90/10 | übliche Werte, PSA nennt sie auf dieser Seite nicht |
+| BGS 10 (Black Label: alle vier Teilnoten 10) | 50/50 | 60/40, sicher bis 55/45 | [Beckett](https://www.beckett.com/grading/scale) |
+| CGC 10 / Pristine 10 | 55/45 / 50/50 | 75/25 | [CGC](https://www.cgccards.com/card-grading/grading-scale/) |
+
+**Lohnt sich das Graden?** Der Rechner darunter vergleicht den Wert der ungegradeten Karte plus Kosten mit dem Preis als
+PSA 10 und PSA 9 (Links zu verkauften eBay-Angeboten stehen dabei) und sagt, wie viele von 100 solchen Karten eine 10
+werden müssten. Voreingestellt sind die Einführungspreise von PSA in Frankfurt (Value 34,99 € bis 450 € Wert, Standard
+49,99 € bis 900 €, Priority 69,99 € bis 1.300 €, Express 199 € bis 2.200 €) plus 5 € Versandanteil, Stand Dezember 2026
+([Übersicht](https://cards-center.eu/de/blogs/nachrichten/pokemon-karten-graden-psa-cgc-beckett)). Vor dem Einsenden beim
+Anbieter nachsehen.
 
 ### Einrichten (einmalig)
 
@@ -442,4 +475,6 @@ Für `backfill` und `train` vorher `pip install -r requirements-ml.txt`.
 - Die Kartenpreise sind **US-Marktpreise** von TCGplayer, umgerechnet mit dem EZB-Tageskurs. Cardmarket bietet keine offene API: Sprache (Flagge) und Kommentare der Angebote kann die App dort nicht selbst lesen. Vor dem Kauf den Englisch-Check machen.
 - Die Auswertung von Kommentaren ist eine Wortsuche mit festen Regeln (`opsniper/offer_rules.json`), kein Verständnis des Textes. Bei teuren Käufen Kommentar und Fotos selbst ansehen.
 - Das günstigste US-Angebot kann ein beschädigtes Exemplar sein.
+- Der Grading-Check ist an gezeichneten Testfotos geprüft (Zentrierung meist auf einen halben Prozentpunkt genau, bei
+  gewölbten Karten auf etwa zwei), nicht an vielen echten Karten. Die weißen und gelben Linien immer kurz ansehen.
 - Die App liefert Signale, keine Garantie. Keine Anlageberatung.

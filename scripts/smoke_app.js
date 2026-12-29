@@ -69,6 +69,43 @@ const base = (process.argv[2] || "http://localhost:8765").replace(/\/$/, "");
       await page.locator("#v-coll .seg.big button", { hasText: "Gegradet" }).click({ timeout: 5000 });
       if (!/PSA 10/.test(await page.locator("#v-coll .subhead").first().innerText({ timeout: 5000 }))) throw new Error("gegradete Karte fehlt");
     });
+    await step("Grading-Check mit Fotos", async () => {
+      await page.click('nav button[data-view="v-coll"]', { timeout: 5000 });
+      await page.locator("#v-coll .seg.big button", { hasText: "Gegradet" }).click({ timeout: 5000 });
+      await page.getByRole("button", { name: "Mit der Kamera prüfen" }).click({ timeout: 5000 });
+      // drawn card (63 x 88 mm, 18 px per mm) on a dark mat: borders 3.3 and 2.7 mm = 55/45, top and bottom 3 mm
+      const photo = async (border) => {
+        const url = await page.evaluate((color) => {
+          const c = document.createElement("canvas"), x = c.getContext("2d"), k = 18; c.width = 1500; c.height = 2000;
+          x.fillStyle = "#4a4d52"; x.fillRect(0, 0, 1500, 2000);
+          x.translate(750, 1000); x.rotate(0.03); x.translate(-31.5 * k, -44 * k);
+          x.fillStyle = color; x.beginPath(); x.roundRect(0, 0, 63 * k, 88 * k, 3 * k); x.fill();
+          x.save(); x.beginPath(); x.rect(3.3 * k, 3 * k, 57 * k, 82 * k); x.clip();
+          for (let i = 0; i < 400; i++) { x.fillStyle = `hsl(${(i * 47) % 360} 70% ${25 + (i * 13) % 50}%)`; x.fillRect(((i * 97) % 60) * k, ((i * 61) % 85) * k, 7 * k, 5 * k); }
+          x.restore();
+          return c.toDataURL("image/jpeg", 0.92);
+        }, border);
+        await page.locator(".g-file").first().setInputFiles({ name: "karte.jpg", mimeType: "image/jpeg", buffer: Buffer.from(url.split(",")[1], "base64") });
+        await page.waitForSelector(".g-axis, .g-place", { timeout: 40000 });
+        return page.locator(".g-num").allInnerTexts();
+      };
+      const values = (await photo("#f4f2ee")).join(" ");
+      if (!/^5[56]\/4[45] 50\/50$/.test(values)) throw new Error("Zentrierung vorn falsch: " + values);
+      for (const group of await page.locator(".g-rate").all()) await group.getByRole("button", { name: "Makellos" }).click({ timeout: 5000 });
+      await page.getByRole("button", { name: "Weiter zur Rückseite" }).click({ timeout: 5000 });
+      const back = (await photo("#1c2f55")).join(" ");
+      if (!/^5[56]\/4[45] 50\/50$/.test(back)) throw new Error("Zentrierung hinten falsch: " + back);
+      await page.getByRole("button", { name: "Weiter zur Oberfläche" }).click({ timeout: 5000 });
+      for (const select of await page.locator(".g-field select").all()) await select.selectOption("0");
+      await page.getByRole("button", { name: "Zum Ergebnis" }).click({ timeout: 5000 });
+      const result = (await page.locator(".g-page").innerText({ timeout: 5000 })).replace(/\s+/g, " ");
+      if (!/PSA (10 möglich|9, mit Glück 10)/.test(result) || !/Kein Black Label/.test(result) || !/vorn 5[56]\/4[45], nötig ist 50\/50/.test(result)) throw new Error("Ergebnis falsch: " + result.slice(0, 300));
+      const input = page.locator(".g-calc input");
+      await input.nth(1).fill("40"); await input.nth(3).fill("160"); await input.nth(4).fill("90");
+      if (!/Schon mit einer 9/.test(await page.locator(".g-calc .found").innerText({ timeout: 5000 }))) throw new Error("Rechner falsch");
+      await page.getByRole("button", { name: "Schließen" }).click({ timeout: 5000 });
+      await page.waitForSelector(".grader", { state: "detached", timeout: 5000 });
+    });
     await step("Suche", async () => {
       await page.click('nav button[data-view="v-search"]', { timeout: 5000 });
       await page.fill("#q", "luffy", { timeout: 5000 });

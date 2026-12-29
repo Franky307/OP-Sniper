@@ -98,6 +98,19 @@ purchases.toml ──► outcomes.py (Alert-Ergebnisse, eigene Käufe)
   einfarbige Steuerrad für die Statusleiste. Neue Icons immer unter neuer Adresse (`?v=…` im Manifest
   und beim `apple-touch-icon`): Chrome auf Android tauscht das Symbol nur, wenn sich das `icons`-Feld ändert.
   Warnung bei alten Daten (`staleNotices`). Nach Änderungen `APP_VERSION` und den Cache-Namen in `sw.js` erhöhen.
+- Grading-Check der App (seit 0.21, reines JavaScript ohne Bibliotheken, nichts wird hochgeladen):
+  - `app/cardscan.js` (`CardScan`): Bildauswertung auf `{width, height, data}`, läuft auch in Node. `findCard` (Untergrund
+    als Ebene, Maske, dann `refine`: äußerste klare Kante je Seite in acht Teilen, Schatten über `darker`/`shadowBetween`
+    abgetrennt, Format über ein Kameramodell geprüft), `snap` (von Hand gesetzte Ecken), `findFrame` (`borderEnd`: wo
+    endet der einfarbige Rand; `frameLines`: gedruckte Linie), `centering`, `wear`/`wearLevels` (helle Stellen an Ecken
+    und Kanten), Ansichten `borderView`, `edgeView`, `crop`, `contrastView`. Lieber `ok: false` (dann setzt Franky die
+    Ecken) als ein falscher Umriss. Einheit nach dem Geradeziehen: Millimeter auf der Karte (63 × 88).
+  - `app/grading.js` (`Grading`): Regeln von PSA, BGS (Teilnoten, Endnote, Black Label), CGC, PSA-Preise in Europa und der
+    Rechner `worth`. Quellen im Kopf der Datei; bei neuen Preisen oder Regeln dort, in der README und im Test ändern.
+  - `app/grader.js` (`Grader`): Oberfläche als Vollbild über der App (vier Schritte), nutzt die Helfer aus `index.html`.
+    Gemerkte Ergebnisse nur als Werte in localStorage `opsniper.grader.v1`.
+  - Tests: `tests/test_grader.py` startet `tests/grading_check.js` und `tests/cardscan_check.js` mit Node (gezeichnete
+    Fotos mit bekannter Zentrierung); der App-Test geht den ganzen Ablauf mit einem gezeichneten Foto durch.
 - `match.py` – TCGplayer ↔ Cardmarket: Karten über den Code („Name (Code)“), Version nach Preisnähe mit Angabe der
   Sicherheit; Produkte über normalisierte Wortmengen. **Seit 0.18 keine Cardmarket-Preise für Einzelkarten in
   Rechnungen:** die Preisliste mischt alle Sprachen (gemessen: Median 0,71 × englischer Preis). `cardmarket_card`
@@ -258,6 +271,10 @@ python -m unittest discover -s tests
       Offen: Der eBay-Teil ist nur mit nachgebauten Antworten getestet. Nach dem Eintragen der Schlüssel den ersten Lauf
       prüfen (Feldnamen der Grading-Felder, Artikelmerkmal „Sprache“, Zahl der Abfragen). Das Einfügen einer echten
       Cardmarket-Liste mit Franky testen und bei Bedarf `parseOffers` anpassen.
+- [x] Phase 22 (0.21): Grading-Check mit der Kamera (Zentrierung, Ecken, Kanten, Oberfläche; Note bei PSA, Teilnoten bei
+      Beckett, Black Label, CGC) und Rechner, ob sich das Graden lohnt. Offen: nur an gezeichneten Fotos getestet. Mit
+      Frankys ersten echten Fotos prüfen, ob Umriss und Rahmen auf One-Piece-Karten (Vorderseite, blaue und rote
+      Rückseite) sicher gefunden werden, und die Schwellen in `wearLevels` an echten gegradeten Karten nachstellen.
 - [x] Phase 5 (Teil 2, 0.17): `market.rules_check` macht aus `evaluate` Vorschläge mit Einstellung und Beleg (ab 20
       Fällen je Gruppe, nichts ändert sich von selbst; App: Markt › Überblick); eigener Cardmarket-Verlauf
       (`cm_history`, `market.cm_stats`) liefert ab 30 Tagen den echten 90-Tage-Tiefstwert.
