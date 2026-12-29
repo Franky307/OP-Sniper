@@ -230,7 +230,7 @@ Unter Sammlung › Gegradet steht je Karte und Note das günstigste englische An
 
 **Kaufpreis:** Note 10 bis 10 % über dem Marktpreis der ungegradeten Karte, Note 9 und 9,5 bis 10 % darunter. Gibt es mindestens vier Angebote in derselben Note, zählt auch 15 % unter dem mittleren Angebot. Vor dem Kauf immer die Zertifikatsnummer auf der Seite des Anbieters prüfen (Links stehen beim Angebot). Darunter unter „Selbst suchen“: deine wichtigsten Must-haves mit fertigen eBay-Suchen für PSA 10, BGS Black Label, BGS 9,5 und CGC 10.
 
-**Bei Cardmarket angemeldet sein:** Auf dem iPhone öffnet die installierte App Links zu Cardmarket und GitHub in Chrome. Einmal dort anmelden, dann gilt das für jede Karte. Unter Zahnrad › Cardmarket-Anmeldung lässt sich auf Safari (ab iOS 17) oder das Fenster in der App umstellen. Auf Android öffnen sich die Links im Browser mit deiner Anmeldung. Die App selbst sieht deine Zugangsdaten nie.
+**Bei Cardmarket angemeldet sein:** Auf dem iPhone öffnen sich Links zu Cardmarket direkt in der App, dort gilt eine eigene Anmeldung. Unter Zahnrad › Cardmarket-Anmeldung lassen sich Links zu Cardmarket und GitHub auf Chrome oder Safari (ab iOS 17) umstellen, dann gilt die Anmeldung aus diesem Browser. Auf Android öffnen sich die Links im Browser mit deiner Anmeldung. Die App selbst sieht deine Zugangsdaten nie.
 
 Antippen klappt Details und Links auf.
 

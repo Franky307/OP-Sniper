@@ -119,12 +119,10 @@ const base = (process.argv[2] || "http://localhost:8765").replace(/\/$/, "");
       if (await head.getAttribute("aria-expanded") !== "true") await head.click({ timeout: 5000 });
       const row = page.locator("#v-coll .row", { has: page.locator(".check") }).first();
       if (await row.locator(".row-head").getAttribute("aria-expanded") !== "true") await row.locator(".row-head").click({ timeout: 5000 });
-      await row.locator(".check a", { hasText: /Cardmarket|Angebote öffnen/ }).first().click({ timeout: 5000 });
-      const left = await page.evaluate(() => window.left);
-      if (!/^googlechromes:\/\/www\.cardmarket\.com\//.test(left || "")) throw new Error("Cardmarket öffnet sich nicht in Chrome: " + left);
+      if (await page.evaluate(() => browserChoice()) !== "app") throw new Error("Cardmarket soll sich ohne Auswahl in der App öffnen");
       await page.click("#gear", { timeout: 5000 });
       await page.evaluate(() => renderSettings());
-      for (const [value, start] of [["safari", "x-safari-https://"], ["app", null], ["chrome", "googlechromes://"]]) {
+      for (const [value, start] of [["safari", "x-safari-https://"], ["chrome", "googlechromes://"], ["app", null]]) {
         await page.getByLabel("Cardmarket öffnen in").selectOption(value);
         const url = await page.evaluate(() => {  // tap without really leaving the test page
           window.left = null; const a = [...document.querySelectorAll("#v-settings a")].find((x) => x.textContent === "Cardmarket öffnen");

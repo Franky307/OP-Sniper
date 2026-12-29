@@ -431,15 +431,15 @@ button.sec.open .chev { transform: rotate(225deg); margin-top: 6px; }
   </div>
 </nav>
 
-<script src="offertext.js?v=0.23"></script>
-<script src="cardscan.js?v=0.23"></script>
-<script src="grading.js?v=0.23"></script>
-<script src="grader.js?v=0.23"></script>
+<script src="offertext.js?v=0.24"></script>
+<script src="cardscan.js?v=0.24"></script>
+<script src="grading.js?v=0.24"></script>
+<script src="grader.js?v=0.24"></script>
 <script>
 "use strict";
 var WISH_KEY = "opsniper.wish.v1", TOKEN_KEY = "opsniper.github.token", OPEN_KEY = "opsniper.open.v1";
 var PAGE = 60;
-var APP_VERSION = "0.23";
+var APP_VERSION = "0.24";
 var state = { daily: null, displays: null, releases: null, cards: null, cardsLoading: false, cardsFailed: false,
               wishFile: null, errors: [], coll: "must", open: {}, items: null, marketTab: "overview",
               shown: {}, query: "", offers: null, openRow: null, sync: { status: "local", text: "" } };
@@ -507,16 +507,17 @@ function copyButton(text) {
   return btn;
 }
 
-/* iPhone: links from an installed web app open in a view of their own that does not know the sign-ins of the browser. So
-   Cardmarket and GitHub go to the browser where Franky is signed in: Chrome (googlechromes://, documented by Google) or
-   Safari (x-safari-https://, not documented by Apple, from iOS 17). If nothing opens, the next tap uses the normal way. */
+/* iPhone: links from an installed web app open in a view inside the app that does not know the sign-ins of the browser. That
+   is the default, Franky prefers it (29.12.2026). By choice Cardmarket and GitHub go to Chrome (googlechromes://, documented
+   by Google) or Safari (x-safari-https://, not documented by Apple, from iOS 17). If nothing opens, the next tap uses the
+   normal way. */
 var BROWSER_KEY = "opsniper.browser.v1", BROWSER_SITES = /(^|\.)(cardmarket\.com|github\.com)$/, browserFailed = false;
 var BROWSERS = { chrome: ["Chrome", "googlechromes://"], safari: ["Safari", "x-safari-https://"] };
 function iosMajor() { var m = /OS (\d+)_/.exec(navigator.userAgent) || /Version\/(\d+)/.exec(navigator.userAgent); return m ? Number(m[1]) : 0; }
 function iosApp() { return navigator.standalone === true; }
 function browserChoice() {  // "chrome", "safari" or "app" (view inside the app)
   var c = null; try { c = localStorage.getItem(BROWSER_KEY); } catch (e) { /* ignore */ }
-  return c === "app" || (c === "safari" && iosMajor() >= 17) ? c : "chrome";
+  return c === "chrome" || (c === "safari" && iosMajor() >= 17) ? c : "app";
 }
 function leaveTo(url) { location.href = url; }
 document.addEventListener("click", function (ev) {
@@ -2437,12 +2438,12 @@ function renderPushForm(v) {
 function renderMarketForm(v) {
   var ios = iosApp(), choice = browserChoice(), android = /Android/.test(navigator.userAgent);
   var text = ios && choice !== "app" ? "Links zu Cardmarket öffnen sich in " + BROWSERS[choice][0] + ". Melde dich dort einmal an, dann bist du bei jeder Karte aus der App angemeldet."
-    : ios ? "Links zu Cardmarket öffnen sich in einem eigenen Fenster der App. Dort gilt deine Anmeldung aus Chrome oder Safari nicht."
+    : ios ? "Links zu Cardmarket öffnen sich direkt in der App. Melde dich dort an, die Anmeldung aus Chrome oder Safari gilt dort nicht."
     : android ? "Links öffnen sich in deinem Browser. Bist du dort bei Cardmarket angemeldet, gilt das auch für Links aus der App."
     : "Links öffnen sich in diesem Browser. Bist du hier bei Cardmarket angemeldet, bist du es auch bei jeder Karte.";
   var box = h("div", { class: "form" }, h("p", { style: "margin-top:0", text: text + " Die App selbst sieht deine Zugangsdaten nie." }));
   if (ios) {
-    var options = [["chrome", "Chrome"]].concat(iosMajor() >= 17 ? [["safari", "Safari"]] : [], [["app", "In der App"]]), pick = h("select", { "aria-label": "Cardmarket öffnen in" });
+    var options = [["app", "In der App"], ["chrome", "Chrome"]].concat(iosMajor() >= 17 ? [["safari", "Safari"]] : []), pick = h("select", { "aria-label": "Cardmarket öffnen in" });
     options.forEach(function (o) { pick.appendChild(h("option", { value: o[0], text: o[1] })); });
     pick.value = choice;
     pick.addEventListener("change", function () { try { localStorage.setItem(BROWSER_KEY, pick.value); } catch (e) { /* ignore */ } browserFailed = false; renderSettings(); });
@@ -2495,7 +2496,7 @@ function renderSettings() {
   v.appendChild(list([row({ title: "Datenstand", price: "",
       sub: [h("span", { text: "Kartenpreise vom " + dayText(d.day) }), h("span", { text: "Displays " + timeText(state.displays && state.displays.generated_at) }),
             h("span", { text: d.usd_to_eur ? "1 $ = " + d.usd_to_eur.toFixed(3).replace(".", ",") + " €" : "" })] }),
-    row({ title: "App-Version", price: APP_VERSION, sub: [h("span", { text: "Neu: Cardmarket öffnet sich auf dem iPhone in Chrome, wo du angemeldet bist (umstellbar auf Safari). Push-Nachrichten lassen sich ganz am Handy einrichten. Seit 0.21: Grading-Check mit der Kamera (Zentrierung, Ecken, Kanten, Oberfläche, PSA-Note, Black Label) und Rechner, ob sich das Graden lohnt. Zu finden unter Sammlung › Gegradet und in den Details jeder Karte" })] }),
+    row({ title: "App-Version", price: APP_VERSION, sub: [h("span", { text: "Neu: Cardmarket öffnet sich auf dem iPhone wieder direkt in der App (umstellbar auf Chrome oder Safari). Push-Nachrichten lassen sich ganz am Handy einrichten. Seit 0.21: Grading-Check mit der Kamera (Zentrierung, Ecken, Kanten, Oberfläche, PSA-Note, Black Label) und Rechner, ob sich das Graden lohnt. Zu finden unter Sammlung › Gegradet und in den Details jeder Karte" })] }),
     offerRow(),
     row({ title: "KI-Modell", price: m.active ? "aktiv" : "aus",
       sub: m.active ? [h("span", { text: "trainiert am " + dayText(m.trained_at) }), h("span", { text: pct(m.top10_hit_rate) + " Treffer bei den stärksten Signalen (alle Karten " + pct(m.base_rate) + ")" })]
