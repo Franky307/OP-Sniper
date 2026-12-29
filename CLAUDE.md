@@ -277,9 +277,10 @@ python -m unittest discover -s tests
       Beckett, Black Label, CGC) und Rechner, ob sich das Graden lohnt. Offen: nur an gezeichneten Fotos getestet. Mit
       Frankys ersten echten Fotos prüfen, ob Umriss und Rahmen auf One-Piece-Karten (Vorderseite, blaue und rote
       Rückseite) sicher gefunden werden, und die Schwellen in `wearLevels` an echten gegradeten Karten nachstellen.
-- [x] 0.22: Links zu Cardmarket und GitHub öffnen sich in der iPhone-App in Safari (`x-safari-https://`, von Apple nicht
-      dokumentiert, ab iOS 17; öffnet sich nichts, gilt beim nächsten Tippen der normale Weg), offener Englisch-Check
-      überlebt das Neuladen (`state.draft`), Token-Link mit ausgefüllten Rechten. Offen: am echten iPhone prüfen.
+- [x] 0.22/0.23: Links zu Cardmarket und GitHub öffnen sich in der iPhone-App im Browser (`BROWSERS`): Standard Chrome
+      (`googlechromes://`, Frankys Wunsch vom 29.12.2026), wahlweise Safari (`x-safari-https://`, von Apple nicht
+      dokumentiert, ab iOS 17) oder in der App. Öffnet sich nichts, gilt beim nächsten Tippen der normale Weg.
+      Offener Englisch-Check überlebt das Neuladen (`state.draft`), Token-Link mit ausgefüllten Rechten. Offen: am echten iPhone prüfen.
 - [x] Phase 5 (Teil 2, 0.17): `market.rules_check` macht aus `evaluate` Vorschläge mit Einstellung und Beleg (ab 20
       Fällen je Gruppe, nichts ändert sich von selbst; App: Markt › Überblick); eigener Cardmarket-Verlauf
       (`cm_history`, `market.cm_stats`) liefert ab 30 Tagen den echten 90-Tage-Tiefstwert.

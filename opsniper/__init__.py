@@ -1,3 +1,3 @@
 """One Piece TCG Sniper: tracks prices, scores buying chances, sends alerts."""
 
-__version__ = "0.22.0"
+__version__ = "0.23.0"

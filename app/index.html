@@ -431,15 +431,15 @@ button.sec.open .chev { transform: rotate(225deg); margin-top: 6px; }
   </div>
 </nav>
 
-<script src="offertext.js?v=0.22"></script>
-<script src="cardscan.js?v=0.22"></script>
-<script src="grading.js?v=0.22"></script>
-<script src="grader.js?v=0.22"></script>
+<script src="offertext.js?v=0.23"></script>
+<script src="cardscan.js?v=0.23"></script>
+<script src="grading.js?v=0.23"></script>
+<script src="grader.js?v=0.23"></script>
 <script>
 "use strict";
 var WISH_KEY = "opsniper.wish.v1", TOKEN_KEY = "opsniper.github.token", OPEN_KEY = "opsniper.open.v1";
 var PAGE = 60;
-var APP_VERSION = "0.22";
+var APP_VERSION = "0.23";
 var state = { daily: null, displays: null, releases: null, cards: null, cardsLoading: false, cardsFailed: false,
               wishFile: null, errors: [], coll: "must", open: {}, items: null, marketTab: "overview",
               shown: {}, query: "", offers: null, openRow: null, sync: { status: "local", text: "" } };
@@ -507,27 +507,31 @@ function copyButton(text) {
   return btn;
 }
 
-/* iPhone: links from an installed web app open in a view of their own that does not know the sign-ins of Safari. From iOS 17
-   on the (undocumented) address x-safari-https:// opens Safari itself, where Cardmarket and GitHub are signed in. If
-   Safari does not open, the next tap uses the normal way. */
-var SAFARI_KEY = "opsniper.safari.v1", SAFARI_SITES = /(^|\.)(cardmarket\.com|github\.com)$/, safariFailed = false;
+/* iPhone: links from an installed web app open in a view of their own that does not know the sign-ins of the browser. So
+   Cardmarket and GitHub go to the browser where Franky is signed in: Chrome (googlechromes://, documented by Google) or
+   Safari (x-safari-https://, not documented by Apple, from iOS 17). If nothing opens, the next tap uses the normal way. */
+var BROWSER_KEY = "opsniper.browser.v1", BROWSER_SITES = /(^|\.)(cardmarket\.com|github\.com)$/, browserFailed = false;
+var BROWSERS = { chrome: ["Chrome", "googlechromes://"], safari: ["Safari", "x-safari-https://"] };
 function iosMajor() { var m = /OS (\d+)_/.exec(navigator.userAgent) || /Version\/(\d+)/.exec(navigator.userAgent); return m ? Number(m[1]) : 0; }
-function safariPossible() { return navigator.standalone === true && iosMajor() >= 17; }
-function safariWanted() { try { return localStorage.getItem(SAFARI_KEY) !== "off"; } catch (e) { return true; } }
+function iosApp() { return navigator.standalone === true; }
+function browserChoice() {  // "chrome", "safari" or "app" (view inside the app)
+  var c = null; try { c = localStorage.getItem(BROWSER_KEY); } catch (e) { /* ignore */ }
+  return c === "app" || (c === "safari" && iosMajor() >= 17) ? c : "chrome";
+}
 function leaveTo(url) { location.href = url; }
 document.addEventListener("click", function (ev) {
-  var a = !ev.button && ev.target.closest ? ev.target.closest("a[href]") : null;
-  if (!a || a.protocol !== "https:" || !SAFARI_SITES.test(a.hostname) || safariFailed || !safariPossible() || !safariWanted()) return;
+  var a = !ev.button && ev.target.closest ? ev.target.closest("a[href]") : null, browser = iosApp() && !browserFailed ? BROWSERS[browserChoice()] : null;
+  if (!a || !browser || a.protocol !== "https:" || !BROWSER_SITES.test(a.hostname)) return;
   ev.preventDefault();
-  var left = function () { clearTimeout(timer); safariFailed = false; };
+  var start = Date.now(), left = function () { clearTimeout(timer); if (Date.now() - start < 20000) browserFailed = false; };
   var timer = setTimeout(function () {
     if (document.hidden) return;
-    safariFailed = true;
-    toast("Safari hat sich nicht geöffnet. Tippe den Link noch einmal an, dann öffnet er sich in der App.");
+    browserFailed = true;
+    toast(browser[0] + " hat sich nicht geöffnet. Tippe den Link noch einmal an, dann öffnet er sich in der App.");
   }, 4000);
   window.addEventListener("pagehide", left, { once: true });
   document.addEventListener("visibilitychange", left, { once: true });
-  leaveTo("x-safari-" + a.href);
+  leaveTo(browser[1] + a.href.slice(8));
 }, true);
 
 /* Line icons (24px grid, stroke) for section heads and picture placeholders. */
@@ -2404,7 +2408,7 @@ function renderPushForm(v) {
   v.appendChild(box);
   if (!pushSupported()) {
     box.appendChild(h("p", { style: "margin-top:0", text: standalone() ? "Dieses Gerät kann keine Push-Nachrichten empfangen." :
-      "Auf dem iPhone gehen Push-Nachrichten nur aus der installierten App: in Safari Teilen › „Zum Home-Bildschirm“, dann die App vom Home-Bildschirm öffnen und hier einschalten." }));
+      "Auf dem iPhone gehen Push-Nachrichten nur aus der installierten App: in Chrome oder Safari Teilen › „Zum Home-Bildschirm“, dann die App vom Home-Bildschirm öffnen und hier einschalten." }));
     return;
   }
   var on = h("button", { type: "button", text: "Push einschalten" });
@@ -2431,18 +2435,20 @@ function renderPushForm(v) {
 
 /* Signed in on Cardmarket: depends on where the phone opens the links. */
 function renderMarketForm(v) {
-  var ios = safariPossible(), on = safariWanted(), android = /Android/.test(navigator.userAgent);
-  var text = ios && on ? "Links zu Cardmarket öffnen sich in Safari. Melde dich dort einmal an, dann bist du bei jeder Karte aus der App angemeldet."
-    : ios ? "Links zu Cardmarket öffnen sich gerade in der App. Dort gilt deine Anmeldung aus Safari nicht."
-    : navigator.standalone === true ? "Links öffnen sich in einem eigenen Fenster der App, melde dich dort an. Ab iOS 17 öffnet die App Cardmarket direkt in Safari."
+  var ios = iosApp(), choice = browserChoice(), android = /Android/.test(navigator.userAgent);
+  var text = ios && choice !== "app" ? "Links zu Cardmarket öffnen sich in " + BROWSERS[choice][0] + ". Melde dich dort einmal an, dann bist du bei jeder Karte aus der App angemeldet."
+    : ios ? "Links zu Cardmarket öffnen sich in einem eigenen Fenster der App. Dort gilt deine Anmeldung aus Chrome oder Safari nicht."
     : android ? "Links öffnen sich in deinem Browser. Bist du dort bei Cardmarket angemeldet, gilt das auch für Links aus der App."
     : "Links öffnen sich in diesem Browser. Bist du hier bei Cardmarket angemeldet, bist du es auch bei jeder Karte.";
-  var box = h("div", { class: "form" }, h("p", { style: "margin-top:0", text: text + " Die App selbst sieht deine Zugangsdaten nie." }), linksEl({ "Cardmarket öffnen": "https://www.cardmarket.com/de/OnePiece" }));
+  var box = h("div", { class: "form" }, h("p", { style: "margin-top:0", text: text + " Die App selbst sieht deine Zugangsdaten nie." }));
   if (ios) {
-    var b = h("button", { type: "button", class: "ghost", text: on ? "Lieber in der App öffnen" : "In Safari öffnen" });
-    b.addEventListener("click", function () { try { localStorage.setItem(SAFARI_KEY, on ? "off" : "on"); } catch (e) { /* ignore */ } safariFailed = false; renderSettings(); });
-    box.appendChild(h("div", { class: "btns", style: "margin-top:9px" }, b));
+    var options = [["chrome", "Chrome"]].concat(iosMajor() >= 17 ? [["safari", "Safari"]] : [], [["app", "In der App"]]), pick = h("select", { "aria-label": "Cardmarket öffnen in" });
+    options.forEach(function (o) { pick.appendChild(h("option", { value: o[0], text: o[1] })); });
+    pick.value = choice;
+    pick.addEventListener("change", function () { try { localStorage.setItem(BROWSER_KEY, pick.value); } catch (e) { /* ignore */ } browserFailed = false; renderSettings(); });
+    box.appendChild(h("label", { class: "g-field" }, "Cardmarket öffnen in", pick));
   }
+  box.appendChild(h("div", { style: "margin-top:12px" }, linksEl({ "Cardmarket öffnen": "https://www.cardmarket.com/de/OnePiece" })));
   v.appendChild(box);
 }
 
@@ -2489,7 +2495,7 @@ function renderSettings() {
   v.appendChild(list([row({ title: "Datenstand", price: "",
       sub: [h("span", { text: "Kartenpreise vom " + dayText(d.day) }), h("span", { text: "Displays " + timeText(state.displays && state.displays.generated_at) }),
             h("span", { text: d.usd_to_eur ? "1 $ = " + d.usd_to_eur.toFixed(3).replace(".", ",") + " €" : "" })] }),
-    row({ title: "App-Version", price: APP_VERSION, sub: [h("span", { text: "Neu: Cardmarket öffnet sich auf dem iPhone in Safari, wo du angemeldet bist. Push-Nachrichten lassen sich ganz am Handy einrichten. Seit 0.21: Grading-Check mit der Kamera (Zentrierung, Ecken, Kanten, Oberfläche, PSA-Note, Black Label) und Rechner, ob sich das Graden lohnt. Zu finden unter Sammlung › Gegradet und in den Details jeder Karte" })] }),
+    row({ title: "App-Version", price: APP_VERSION, sub: [h("span", { text: "Neu: Cardmarket öffnet sich auf dem iPhone in Chrome, wo du angemeldet bist (umstellbar auf Safari). Push-Nachrichten lassen sich ganz am Handy einrichten. Seit 0.21: Grading-Check mit der Kamera (Zentrierung, Ecken, Kanten, Oberfläche, PSA-Note, Black Label) und Rechner, ob sich das Graden lohnt. Zu finden unter Sammlung › Gegradet und in den Details jeder Karte" })] }),
     offerRow(),
     row({ title: "KI-Modell", price: m.active ? "aktiv" : "aus",
       sub: m.active ? [h("span", { text: "trainiert am " + dayText(m.trained_at) }), h("span", { text: pct(m.top10_hit_rate) + " Treffer bei den stärksten Signalen (alle Karten " + pct(m.base_rate) + ")" })]

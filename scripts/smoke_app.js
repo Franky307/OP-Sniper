@@ -111,7 +111,7 @@ const base = (process.argv[2] || "http://localhost:8765").replace(/\/$/, "");
       await page.fill("#q", "luffy", { timeout: 5000 });
       await page.waitForTimeout(2500);
     });
-    await step("Cardmarket in Safari, offener Englisch-Check bleibt", async () => {
+    await step("Cardmarket im Browser, offener Englisch-Check bleibt", async () => {
       await page.evaluate(() => { window.realLeave = window.leaveTo; window.leaveTo = (url) => { window.left = url; }; window.iosMajor = () => 26; Object.defineProperty(navigator, "standalone", { value: true, configurable: true }); });
       await page.click('nav button[data-view="v-coll"]', { timeout: 5000 });
       await page.locator("#v-coll .seg.big button", { hasText: "Must-have" }).click({ timeout: 5000 });
@@ -121,7 +121,18 @@ const base = (process.argv[2] || "http://localhost:8765").replace(/\/$/, "");
       if (await row.locator(".row-head").getAttribute("aria-expanded") !== "true") await row.locator(".row-head").click({ timeout: 5000 });
       await row.locator(".check a", { hasText: /Cardmarket|Angebote öffnen/ }).first().click({ timeout: 5000 });
       const left = await page.evaluate(() => window.left);
-      if (!/^x-safari-https:\/\/www\.cardmarket\.com\//.test(left || "")) throw new Error("Cardmarket öffnet sich nicht in Safari: " + left);
+      if (!/^googlechromes:\/\/www\.cardmarket\.com\//.test(left || "")) throw new Error("Cardmarket öffnet sich nicht in Chrome: " + left);
+      await page.click("#gear", { timeout: 5000 });
+      await page.evaluate(() => renderSettings());
+      for (const [value, start] of [["safari", "x-safari-https://"], ["app", null], ["chrome", "googlechromes://"]]) {
+        await page.getByLabel("Cardmarket öffnen in").selectOption(value);
+        const url = await page.evaluate(() => {  // tap without really leaving the test page
+          window.left = null; const a = [...document.querySelectorAll("#v-settings a")].find((x) => x.textContent === "Cardmarket öffnen");
+          a.addEventListener("click", (e) => e.preventDefault(), { once: true }); a.click(); return window.left;
+        });
+        if (start ? url !== start + "www.cardmarket.com/de/OnePiece" : url !== null) throw new Error("Auswahl „" + value + "“ falsch: " + url);
+      }
+      await page.click('nav button[data-view="v-coll"]', { timeout: 5000 });
       await row.getByRole("button", { name: /Preis eintragen|Neu eintragen/ }).click({ timeout: 5000 });
       await row.locator(".check input").first().fill("24,90");
       await page.evaluate(() => { document.activeElement.blur(); return load(); });

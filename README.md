@@ -34,7 +34,7 @@ Wenn du Version 0.1 schon eingerichtet hast: einfach alle Dateien ersetzen und p
 Meldungen (Kaufchancen, Display-Schnäppchen, Fehler der Läufe) kommen direkt als Mitteilung von der Handy-App.
 Einmalig:
 
-1. **App installieren:** auf dem iPhone in Safari → Teilen → „Zum Home-Bildschirm“ (iOS 16.4 oder neuer), dann vom
+1. **App installieren:** auf dem iPhone in Chrome oder Safari → Teilen → „Zum Home-Bildschirm“ (iOS 16.4 oder neuer), dann vom
    Home-Bildschirm öffnen.
 2. **Token eintragen:** App → Zahnrad → „Auswahl speichern“. Der Link „Token-Seite auf GitHub öffnen“ füllt Name, Laufzeit
    (ein Jahr) und Rechte aus (*Contents* und *Variables: Read and write*). Von Hand wählen: *Only select repositories* →
@@ -230,7 +230,7 @@ Unter Sammlung › Gegradet steht je Karte und Note das günstigste englische An
 
 **Kaufpreis:** Note 10 bis 10 % über dem Marktpreis der ungegradeten Karte, Note 9 und 9,5 bis 10 % darunter. Gibt es mindestens vier Angebote in derselben Note, zählt auch 15 % unter dem mittleren Angebot. Vor dem Kauf immer die Zertifikatsnummer auf der Seite des Anbieters prüfen (Links stehen beim Angebot). Darunter unter „Selbst suchen“: deine wichtigsten Must-haves mit fertigen eBay-Suchen für PSA 10, BGS Black Label, BGS 9,5 und CGC 10.
 
-**Bei Cardmarket angemeldet sein:** Auf dem iPhone (ab iOS 17) öffnet die installierte App Links zu Cardmarket und GitHub in Safari. Einmal dort anmelden, dann gilt das für jede Karte. Umschalten unter Zahnrad › Cardmarket-Anmeldung. Auf Android öffnen sich die Links im Browser mit deiner Anmeldung. Die App selbst sieht deine Zugangsdaten nie.
+**Bei Cardmarket angemeldet sein:** Auf dem iPhone öffnet die installierte App Links zu Cardmarket und GitHub in Chrome. Einmal dort anmelden, dann gilt das für jede Karte. Unter Zahnrad › Cardmarket-Anmeldung lässt sich auf Safari (ab iOS 17) oder das Fenster in der App umstellen. Auf Android öffnen sich die Links im Browser mit deiner Anmeldung. Die App selbst sieht deine Zugangsdaten nie.
 
 Antippen klappt Details und Links auf.
 
@@ -272,7 +272,7 @@ Anbieter nachsehen.
 1. Im Repository **Settings → Pages**, unter „Build and deployment“ bei **Source** „GitHub Actions“ wählen.
 2. **Actions → App aktualisieren → Run workflow**. Danach steht unter Settings → Pages die Adresse, z. B. `https://<dein-name>.github.io/OP-Sniper/`.
 3. Die Adresse auf dem Handy öffnen:
-   - **iPhone (Safari):** Teilen → „Zum Home-Bildschirm“.
+   - **iPhone (Chrome oder Safari):** Teilen → „Zum Home-Bildschirm“.
    - **Android (Chrome):** Menü (drei Punkte) → „App installieren“ oder „Zum Startbildschirm hinzufügen“.
 
 Die App lädt beim Öffnen die neuesten Daten und zeigt ohne Netz den letzten Stand. Bei einem öffentlichen Repository ist auch die App-Seite öffentlich, also auch Watchlist, Käufe und deine Auswahl.
