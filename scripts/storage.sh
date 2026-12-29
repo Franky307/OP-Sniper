@@ -60,6 +60,9 @@ case "${1:-}" in
     if gh release view "$TAG" > /dev/null 2>&1; then
       gh release download "$TAG" --pattern "displays.sqlite.gz" --dir data --clobber || true
       if [ -f data/displays.sqlite.gz ]; then gunzip -f data/displays.sqlite.gz; fi
+      # for the daily message: the same buying list as in the app
+      gh release download "$TAG" --pattern "app-displays.json" --dir data --clobber || true
+      gh release download "$TAG" --pattern "app-offers.json" --dir data --clobber || true
     fi
     ;;
   save-displays)

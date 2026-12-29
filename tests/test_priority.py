@@ -199,5 +199,28 @@ class AppPurchaseTests(unittest.TestCase):
             self.assertEqual(purchases_app.load(path), [])
 
 
+class NewsTests(unittest.TestCase):
+    def test_new_means_not_in_the_list_for_two_weeks(self):
+        listed = run(daily(must=[card(1), card(2, price=40.0)]))
+        fresh, seen = priority.news(listed, {"c1": "2026-11-20", "c2": "2026-12-08", "c9": "2026-12-10"}, TODAY)
+        self.assertEqual([d["key"] for d in fresh], ["c1"])
+        self.assertEqual(seen, {"c1": TODAY, "c2": TODAY, "c9": "2026-12-10"})
+        self.assertEqual(priority.news(listed, seen, TODAY)[0], [])
+
+    def test_own_must_have_comes_first_even_if_others_rank_higher(self):
+        listed = run(daily(must=[card(i) for i in range(1, 12)] + [card(50, kind="own", stars=None)]))
+        self.assertNotIn("c50", listed["now"])
+        fresh, seen = priority.news(listed, {}, TODAY)
+        self.assertEqual((fresh[0]["key"], len(fresh)), ("c50", 11))
+        self.assertIn("c50", seen)
+
+    def test_sales_and_preorders_have_their_own_messages(self):
+        listed = run(daily(purchases=[{"product_id": 5, "name": "Shanks", "sell_signal": True, "value_eur": 90.0}]),
+                     releases=[{"name": "OP-20 Display", "kind": "Display", "status": "preorder", "release": "2027-03-01",
+                                "shops": [{"name": "Shop"}], "lowest_eur": 130.0}])
+        self.assertEqual(len(listed["now"]), 2)
+        self.assertEqual(priority.news(listed, {}, TODAY)[0], [])
+
+
 if __name__ == "__main__":
     unittest.main()

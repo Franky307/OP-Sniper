@@ -1,6 +1,7 @@
 """Alerts as push messages in the phone app (Web Push) and/or Telegram. Without either they are printed."""
 from __future__ import annotations
 
+import base64
 import html
 import json
 import re
@@ -188,22 +189,69 @@ class TelegramNotifier:
             print(f"Telegram-Versand fehlgeschlagen: {error}")
             return False
 
+    def send_all(self, messages: list[str]) -> list[bool]:
+        return [self.send(m) for m in messages]
+
 
 _TAG_RE = re.compile(r"<[^>]+>")
 _HREF_RE = re.compile(r'<a href="([^"]+)"')
 
 
+def _plain_lines(text: str) -> list[str]:
+    """Lines of an alert text without markup, empty lines and lines that only hold links."""
+    lines = [html.unescape(_TAG_RE.sub("", line)).strip() for line in text.splitlines()
+             if not line.lstrip().startswith("<a ")]
+    return [line for line in lines if line and not line.startswith(("Auf Cardmarket", "Dort nach Preis"))]
+
+
 def push_payload(text: str, app_url: str | None = None) -> dict:
     """Title, short body and link for a push message from an alert text (Telegram HTML)."""
     link = _HREF_RE.search(text)
-    lines = [html.unescape(_TAG_RE.sub("", line)).strip() for line in text.splitlines()
-             if not line.lstrip().startswith("<a ")]
-    lines = [line for line in lines if line and not line.startswith(("Auf Cardmarket", "Dort nach Preis"))]
+    lines = _plain_lines(text)
     title = lines[0] if lines else "OP Sniper"
     body = " · ".join(lines[1:4])
     return {"title": title[:80], "body": body[:240], "url": html.unescape(link.group(1)) if link else (app_url or "./")}
 
 
+def news_text(entries: list[dict]) -> str:
+    """What is new under "Jetzt kaufen" in the app, best first. Without a link, so a tap opens the app."""
+    title = "Neue Kaufchance" if len(entries) == 1 else f"{len(entries)} neue Kaufchancen"
+    return "\n".join([f"<b>{title}</b>"] + [
+        html.escape(e["title"]) + (f" {eur(e['price'])}" if e.get("price") else "") for e in entries])
+
+
+def bundle(messages: list[str]) -> str:
+    """One message instead of many: how many, what about, and their names. Without a link, so a tap opens the app."""
+    parts = [_plain_lines(m) for m in messages]
+    titles = {p[0] for p in parts if p}
+    title = f"{len(messages)} × {titles.pop()}" if len(titles) == 1 else f"{len(messages)} neue Meldungen"
+    return "\n".join([f"<b>{html.escape(title)}</b>"] + [html.escape(p[1]) for p in parts if len(p) > 1])
+
+
+def unseal(entry: dict, private_key: str) -> dict | None:
+    """Push address of a phone, encrypted by the app for the push key pair (app/pushseal.js), because the logs of a
+    public repository show repository variables in clear. None if it cannot be read."""
+    try:
+        from cryptography.hazmat.primitives import hashes
+        from cryptography.hazmat.primitives.asymmetric import ec
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+        from py_vapid import Vapid
+    except ImportError:
+        print("Push-Abo nicht lesbar: Paket pywebpush fehlt (requirements-push.txt).")
+        return None
+    try:
+        point, salt, iv, box = (base64.urlsafe_b64decode(x + "=" * (-len(x) % 4)) for x in entry["sealed"].split("."))
+        phone = ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), point)
+        shared = Vapid.from_string(private_key).private_key.exchange(ec.ECDH(), phone)
+        key = HKDF(hashes.SHA256(), 32, salt, b"op-sniper push").derive(shared)
+        return json.loads(AESGCM(key).decrypt(iv, box, None))
+    except Exception:  # noqa: BLE001 - one unreadable entry must not stop the others
+        print("Ein Push-Abo ist nicht lesbar: in der App unter Einstellungen Push aus- und wieder einschalten.")
+        return None
+
+
+MAX_SINGLE = 3  # more messages than this in one run reach the phone as a single one
 # Contact address inside every signed push message. The library accepts https only as scheme and host, without a path.
 PUSH_SUBJECT = "https://franky307.github.io"
 
@@ -225,8 +273,12 @@ class WebPushNotifier:
         except ValueError:
             print("PUSH_SUBSCRIPTIONS ist kein gültiges JSON: keine Push-Nachrichten.")
             subs = []
-        subs = [x for x in (subs if isinstance(subs, list) else []) if isinstance(x, dict) and x.get("endpoint")]
+        subs = [x for x in (subs if isinstance(subs, list) else []) if isinstance(x, dict)]
         if not key or not subs:
+            return None
+        subs = [unseal(x, key) if x.get("sealed") else x for x in subs]
+        subs = [x for x in subs if x and x.get("endpoint")]
+        if not subs:
             return None
         return cls(key, subs)
 
@@ -255,20 +307,24 @@ class WebPushNotifier:
         return sent
 
 
-def channels() -> list:
-    return [n for n in (WebPushNotifier.from_env(), TelegramNotifier.from_env()) if n is not None]
+    def send_all(self, messages: list[str]) -> list[bool]:
+        if len(messages) > MAX_SINGLE:
+            return [self.send(bundle(messages))] * len(messages)
+        return [self.send(m) for m in messages]
 
 
-def deliver(messages: list[str]) -> list[bool]:
+def channels(phone: bool = True) -> list:
+    return [n for n in (WebPushNotifier.from_env() if phone else None, TelegramNotifier.from_env()) if n is not None]
+
+
+def deliver(messages: list[str], phone: bool = True) -> list[bool]:
     """Send as push message to the app and/or via Telegram, whatever is set up; otherwise print.
+    `phone=False` leaves out the app: the single signals of the daily run, which it gets as one message (`news_text`).
     Returns one success flag per message (True if at least one channel got it)."""
-    notifiers = channels()
-    results = []
-    for message in messages:
-        if not notifiers:
-            print("----- Alert (weder Push noch Telegram eingerichtet) -----")
+    notifiers = channels(phone)
+    if not notifiers:
+        for message in messages:
+            print("----- Alert (weder Push noch Telegram eingerichtet) -----" if phone else "----- Signal -----")
             print(message)
-            results.append(True)
-        else:
-            results.append(any([n.send(message) for n in notifiers]))
-    return results
+        return [True] * len(messages)
+    return [any(flags) for flags in zip(*[n.send_all(messages) for n in notifiers])]

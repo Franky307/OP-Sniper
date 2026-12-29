@@ -67,6 +67,11 @@ class ModelTests(unittest.TestCase):
         self.assertEqual(model_lib.corrected({"x": [0.2, 0.6], "y": [0.1, 0.3]}, 0.4), 0.2)
         self.assertEqual([model_lib.corrected({"x": [0.2, 0.6], "y": [0.1, 0.3]}, p) for p in (0.0, 0.9)], [0.1, 0.3])
 
+    def test_unreadable_model_never_stops_the_daily_run(self):
+        path = self.tmp / "broken.pkl"
+        path.write_bytes(b"\x80\x04cunknown.module\nThing\n.")
+        self.assertIsNone(model_lib.load(path))
+
     def test_weak_challenger_is_rejected(self):
         weak = {"meta": {"metrics": dict(self.metrics, auc=0.51)}}
         promote, _ = model_lib.compare(weak, self.bundle, self.rows, self.settings.model)

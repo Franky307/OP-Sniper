@@ -45,7 +45,8 @@ purchases.toml ──► outcomes.py (Alert-Ergebnisse, eigene Käufe)
   Übernahme nur, wenn der Herausforderer auf Daten nach dem Stichtag des Champions mindestens gleich gut ist und
   `min_auc` erreicht. Ändert sich `FEATURES`, lädt das alte Modell nicht mehr: dann `train` ausführen. `calibrate`
   korrigiert die Wahrscheinlichkeiten am Testzeitraum (roh etwa doppelt so hoch wie echt); `high_prob`/`low_prob` gelten für
-  die korrigierten Werte.
+  die korrigierten Werte. scikit-learn ist in `requirements-ml.txt` festgelegt, weil das gespeicherte Modell an der Version
+  hängt: nach einer Änderung neu trainieren.
 - `engine.py` – Watchlist-Abgleich, Scanner, Modell-Wahrscheinlichkeiten, Alert-Auswahl mit Wiederholungssperre.
 - `prize.py` – Preiskarten-Radar: Katalog `prize_cards.toml` plus automatische Erkennung am Namen; Sterne nach
   Platzierung, Charakter, Nachschub (`reissued`) und Handel; Phase nach Wochen seit erster Notierung; Kaufsignal
@@ -168,6 +169,12 @@ purchases.toml ──► outcomes.py (Alert-Ergebnisse, eigene Käufe)
   VAPID: öffentlicher Schlüssel in der Repository-Variable `WEBPUSH_PUBLIC_KEY` (oder `[push] public_key`), privater nur im Secret `WEBPUSH_PRIVATE_KEY`; Franky erzeugt das Paar selbst mit `push-keys`, Abos
   der Handys in der Repository-Variable `PUSH_SUBSCRIPTIONS`, geschrieben von der App mit dem Token) und/oder
   Telegram. `push_payload` macht aus dem Alert-HTML Titel, Text und Link (Tippen öffnet das Angebot).
+  **Keine Flut:** Die App bekommt vom täglichen Lauf höchstens eine Sammelmeldung (`cli._send_news`, `priority.news`: neu unter
+  „Jetzt kaufen“ seit 14 Tagen, eigene Must-haves zuerst, Merker `now_seen` in `meta`, nur nach erfolgreichem Versand
+  gesetzt). Die Einzelsignale (Preiskarten, Scanner, Sealed) laufen mit `deliver(…, phone=False)` nur an Telegram oder ins
+  Protokoll und bleiben für die Erfolgskontrolle gespeichert. Mehr als `MAX_SINGLE` Meldungen in einem Lauf werden eine.
+  **Push-Abo nur verschlüsselt speichern** (`app/pushseal.js` und `notify.unseal`, seit 0.26): Protokolle eines öffentlichen
+  Repositorys zeigen Repository-Variablen im Klartext. Absender (`PUSH_SUBJECT`) nur als Adresse ohne Pfad.
   Seit 0.22 erzeugt auch die App das Paar (`makeKeys`, gleiches Format): öffentlicher Teil per Token in die Variable, geheimer
   nur über die Zwischenablage ins Secret, nie speichern.
   Service Worker `app/sw.js` zeigt die Mitteilung. Befehle `test-push`, `notify-text`, `push-keys`, `app-config`;
@@ -284,6 +291,8 @@ python -m unittest discover -s tests
       das besser, 29.12.2026), wahlweise in Chrome (`googlechromes://`) oder Safari (`x-safari-https://`, von Apple nicht
       dokumentiert, ab iOS 17), siehe `BROWSERS`. Öffnet sich nichts, gilt beim nächsten Tippen der normale Weg.
       Offener Englisch-Check überlebt das Neuladen (`state.draft`), Token-Link mit ausgefüllten Rechten. Offen: am echten iPhone prüfen.
+- [x] 0.26 (29.12.2026): KI-Modell zum ersten Mal trainiert und aktiv; Push-Versand repariert (Absenderadresse), eine
+      Sammelmeldung am Tag statt bis zu 35 einzelner, Push-Abo verschlüsselt.
 - [x] Phase 5 (Teil 2, 0.17): `market.rules_check` macht aus `evaluate` Vorschläge mit Einstellung und Beleg (ab 20
       Fällen je Gruppe, nichts ändert sich von selbst; App: Markt › Überblick); eigener Cardmarket-Verlauf
       (`cm_history`, `market.cm_stats`) liefert ab 30 Tagen den echten 90-Tage-Tiefstwert.

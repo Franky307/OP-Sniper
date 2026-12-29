@@ -283,25 +283,45 @@ def cmd_run(args) -> int:
               and not _dearer_in_europe(analysis, ev.card.product_id)]
     alerts = alerts[: max(0, settings.max_alerts_per_run - len(prize_alerts))]
 
-    prize_results = notify.deliver([notify.prize_alert_text(c, analysis.usd_to_eur) for c in prize_alerts])
+    # Single signals are kept for the success check. The app only gets what is new under "Jetzt kaufen" (`_send_news`).
+    prize_results = notify.deliver([notify.prize_alert_text(c, analysis.usd_to_eur) for c in prize_alerts], phone=False)
     for card, ok in zip(prize_alerts, prize_results):
         if ok:
             db.record_alert(conn, analysis.day, card.product_id, card.sub_type, "prize", card.stars,
                             card.market_usd or 0.0)
     conn.commit()
-    results = notify.deliver([notify.alert_text(kind, ev, analysis.usd_to_eur) for kind, ev in alerts])
+    results = notify.deliver([notify.alert_text(kind, ev, analysis.usd_to_eur) for kind, ev in alerts], phone=False)
     delivered = [alert for alert, ok in zip(alerts, results) if ok]
     engine.remember_alerts(conn, analysis.day, delivered)
 
     others = _other_alerts(conn, analysis, settings)
-    other_results = notify.deliver([text for *_, text in others])
+    other_results = [notify.deliver([text], phone=kind != "sealed")[0] for kind, *_, text in others]
     for (kind, product_id, sub_type, price, _), ok in zip(others, other_results):
         if ok:
             db.record_alert(conn, analysis.day, product_id, sub_type, kind, 0, price)
     conn.commit()
-    print(f"{len(prize_alerts)} Preiskarten-, {len(alerts)} Kauf- und {len(others)} weitere Alerts ausgewählt, "
-          f"{sum(prize_results) + len(delivered) + sum(other_results)} zugestellt.")
+    print(f"Signale: {len(prize_alerts)} Preiskarten, {len(alerts)} aus Watchlist und Scanner, {len(others)} weitere.")
+    _send_news(args, conn)
     return 0
+
+
+def _send_news(args, conn) -> None:
+    """One message per day at most: what is new under "Jetzt kaufen", from the same list as in the app."""
+    if not notify.channels():
+        print("Weder Push noch Telegram eingerichtet: keine Meldung zu neuen Kaufchancen.")
+        return
+    today, data = _today(), Path(args.displays_db).parent
+    daily = _read_json(Path(args.reports) / "app-daily.json")
+    releases = appdata.releases_payload(daily.get("releases_auto", []), plan.load_calendar(args.calendar), today)
+    payload, _ = _app_plan(args, daily, _read_json(data / "app-displays.json"), releases,
+                           _read_json(data / "app-offers.json"), today)
+    fresh, seen = priority.news(payload, json.loads(db.get_meta(conn, "now_seen") or "{}"), today)
+    if fresh and not notify.deliver([notify.news_text(fresh)])[0]:
+        print(f"{len(fresh)} neue Kaufchancen nicht zugestellt: nächster Versuch beim nächsten Lauf.")
+        return
+    db.set_meta(conn, "now_seen", json.dumps(seen))
+    conn.commit()
+    print(f"Neu unter „Jetzt kaufen“ gemeldet: {len(fresh)}")
 
 
 def cmd_backfill(args) -> int:
@@ -482,24 +502,28 @@ def cmd_app_releases(args) -> int:
     return 0
 
 
+def _app_plan(args, daily: dict, display_data: dict, releases: dict, offer_data: dict, today: str) -> tuple:
+    """Priority and buying time for everything (plan, checked English prices): for the app and the daily message."""
+    settings = priority.PrioritySettings.from_plan(plan.load_plan_settings(args.config))
+    budget = purchases_app.load_budget(args.purchases_app)  # set in the app, wins over config.toml
+    if budget is not None:
+        settings.budget_month_eur = budget
+    english = checks.English(checks.load(args.checks), offer_data, today)
+    return priority.build(daily, display_data, releases, purchases_app.load(args.purchases_app), today, settings,
+                          english), english
+
+
 def cmd_app_plan(args) -> int:
     """Priority and buying time for everything in the app: "Jetzt kaufen" and "Unter Beobachtung"."""
     def read(path):
         p = Path(path)
         return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
     today = args.today or datetime.now(timezone.utc).date().isoformat()
-    settings = priority.PrioritySettings.from_plan(plan.load_plan_settings(args.config))
-    budget = purchases_app.load_budget(args.purchases_app)  # set in the app, wins over config.toml
-    if budget is not None:
-        settings.budget_month_eur = budget
-    app_purchases = purchases_app.load(args.purchases_app)
-    checked = checks.load(args.checks)
-    english = checks.English(checked, read(args.offers_json), today)
-    payload = priority.build(read(args.daily), read(args.displays_json), read(args.releases), app_purchases, today,
-                             settings, english)
+    payload, english = _app_plan(args, read(args.daily), read(args.displays_json), read(args.releases),
+                                 read(args.offers_json), today)
     appdata.write(args.out, payload)
     print(f"Plan: {len(payload['now'])} jetzt kaufen, {len(payload['watch'])} unter Beobachtung, "
-          f"{len(payload['decisions'])} Einträge bewertet, {len(checked)} Englisch-Checks aus der App, "
+          f"{len(payload['decisions'])} Einträge bewertet, {len(english.checks)} Englisch-Checks aus der App, "
           f"{sum(1 for r in english.raw.values() if r.get('price_eur'))} geprüfte eBay-Angebote")
     return 0
 

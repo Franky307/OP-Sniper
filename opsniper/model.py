@@ -209,8 +209,12 @@ def load(path: str | Path) -> dict | None:
     path = Path(path)
     if not path.exists() or not sklearn_available():
         return None
-    with open(path, "rb") as handle:
-        bundle = pickle.load(handle)
+    try:
+        with open(path, "rb") as handle:
+            bundle = pickle.load(handle)
+    except Exception as error:  # noqa: BLE001 - e.g. saved with another scikit-learn: the fixed rules work without it
+        print(f"KI-Modell nicht lesbar ({type(error).__name__}). Bis zum nächsten Training gelten nur die festen Regeln.")
+        return None
     if bundle.get("features") != list(FEATURES) or "calibration" not in bundle:
         return None  # features or format changed since training: retrain first
     return bundle

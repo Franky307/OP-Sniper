@@ -42,6 +42,7 @@ BOOSTER_RE = re.compile(r"booster|display|box", re.IGNORECASE)
 TOP_PLACEMENTS = {"Champion", "1st Place", "2nd Place", "3rd Place", "Trophy", "Regional-Sieger", "Finals-Sieger",
                   "Store-Sieger", "Serial", "Finalist", "Top 4", "Top 8", "Top 16", "Top 32", "Top 64"}
 BUYING = ("buy", "preorder", "sell")
+NEWS_DAYS = 14
 
 
 @dataclass
@@ -415,7 +416,7 @@ def decide(items: list[dict], today: str, settings: PrioritySettings, purchases:
         else:
             state = "list"
         d = {"key": it["key"], "title": it.get("title"), "kind": it["kind"], "tier": it.get("tier"),
-             "category": cat, "category_label": CATEGORY_LABEL[cat], "state": state, "priority": prio,
+             "category": cat, "category_label": CATEGORY_LABEL[cat], "state": state, "action": it["action"], "priority": prio,
              "when": when, "buy_from": buy_from, "buy_until": buy_until, "price": it.get("price"),
              "target": it.get("target"), "reasons": reasons, "note": None, "image": it.get("image"),
              **({"english": it["english"]} if it.get("english") else {})}
@@ -470,3 +471,15 @@ def build(daily: dict, displays: dict | None, releases_payload: dict | None, app
     known = {p.get("id") for p in (daily or {}).get("purchases") or [] if p.get("id")}
     purchases = list((daily or {}).get("purchases") or []) + [p for p in app_purchases if p.get("id") not in known]
     return decide(items, today, settings, purchases)
+
+
+def news(plan: dict, seen: dict, today: str) -> tuple[list[dict], dict]:
+    """What is new to buy and the updated memory {key: last day it was one}: your own must-haves at their buy price first,
+    even if ten others rank higher, then "Jetzt kaufen" from the top. New means: not there for NEWS_DAYS. Sales and
+    pre-orders have their own messages."""
+    seen = {key: day for key, day in seen.items() if _days(day, today) <= NEWS_DAYS}
+    mine = [key for key, d in plan["decisions"].items() if d["category"] == "mine" and d["action"] == "buy"
+            and d["state"] in ("now", "watch")]
+    entries = [plan["decisions"][key] for key in dict.fromkeys(mine + plan["now"])]
+    fresh = [d for d in entries if d["key"] not in seen and d["action"] not in ("sell", "preorder")]
+    return fresh, {**seen, **{d["key"]: today for d in entries}}

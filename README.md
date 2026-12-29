@@ -31,14 +31,16 @@ Wenn du Version 0.1 schon eingerichtet hast: einfach alle Dateien ersetzen und p
 
 ### 2. Push-Nachrichten in der App einrichten (statt Telegram)
 
-Meldungen (Kaufchancen, Display-Schnäppchen, Fehler der Läufe) kommen direkt als Mitteilung von der Handy-App.
-Einmalig:
+Meldungen kommen direkt als Mitteilung von der Handy-App. Höchstens einmal am Tag eine Nachricht mit allem, was unter
+„Jetzt kaufen“ neu ist (deine eigenen Must-haves zuerst). Vorbestellstarts, günstige Displays, Verkaufssignale und Fehler der
+Läufe kommen einzeln, mehr als drei auf einmal als eine Nachricht. Einmalig:
 
 1. **App installieren:** auf dem iPhone in Chrome oder Safari → Teilen → „Zum Home-Bildschirm“ (iOS 16.4 oder neuer), dann vom
    Home-Bildschirm öffnen.
 2. **Token eintragen:** App → Zahnrad → „Auswahl speichern“. Der Link „Token-Seite auf GitHub öffnen“ füllt Name, Laufzeit
    (ein Jahr) und Rechte aus (*Contents* und *Variables: Read and write*). Von Hand wählen: *Only select repositories* →
-   OP-Sniper. In den Variablen speichert die App das Push-Abo deines Handys (`PUSH_SUBSCRIPTIONS`).
+   OP-Sniper. In den Variablen speichert die App das Push-Abo deines Handys (`PUSH_SUBSCRIPTIONS`), verschlüsselt, weil
+   die Protokolle eines öffentlichen Repositorys Variablen lesbar anzeigen.
 3. **Schlüssel erzeugen:** darunter bei „Push-Nachrichten“. Den öffentlichen Teil speichert die App selbst als Variable
    `WEBPUSH_PUBLIC_KEY`. Den geheimen kopierst du und legst ihn auf GitHub als Secret `WEBPUSH_PRIVATE_KEY` an (Link steht
    dabei), nirgends sonst. Am Rechner geht dasselbe mit `pip install cryptography` und `python -m opsniper push-keys`.
@@ -125,7 +127,7 @@ Der Radar prüft jeden Tag alle Preiskarten aus `prize_cards.toml` und erkennt w
 ## Produkt-, Sealed- und Verkaufs-Radar
 
 - **Inhaltswert:** Alle Karten eines Produkts tragen dessen Namen in Klammern, z. B. „(Premium Card Collection -Best Selection Vol. 5-)“. Die App addiert ihre Marktpreise und vergleicht mit dem UVP aus `config.toml` (`[products] msrp_usd`).
-- **Neue Produkte:** Taucht eine Collection oder ein Sealed-Produkt zum ersten Mal auf, kommt eine Telegram-Nachricht mit dem bisherigen Verhältnis von Inhalt zu UVP ähnlicher Produkte.
+- **Neue Produkte:** Taucht eine Collection oder ein Sealed-Produkt zum ersten Mal auf, kommt eine Nachricht mit dem bisherigen Verhältnis von Inhalt zu UVP ähnlicher Produkte.
 - **Sealed:** Kaufsignal erst nach mindestens 12 Wochen und mindestens 10 % unter dem Startpreis (Preis der ersten Woche). Noch gedruckte Produkte steigen selten, weil Bandai bei Nachfrage nachdruckt.
 - **Verkaufen:** Bei eigenen Käufen meldet die App einen Preissprung ab 30 % in 7 Tagen oder ein Plus ab 100 % über dem Kaufpreis und weist auf die Ein-Jahres-Frist hin.
 
@@ -282,7 +284,7 @@ Die App lädt beim Öffnen die neuesten Daten und zeigt ohne Netz den letzten St
 
 **Sicherheitsnetze:**
 - Sind die Kartenpreise älter als 30 Stunden oder die Display-Preise tagsüber älter als 3 Stunden, zeigt „Heute“ oben eine gelbe Warnung. Ohne Netz steht dort „Offline“. So hältst du einen alten Stand nicht für aktuell.
-- Schlägt ein Lauf auf GitHub fehl (täglicher Lauf, Display-Sniper, Training, Archiv-Import, App-Bau), kommt eine Telegram-Nachricht mit Link zum Fehler. Nur beim ersten Fehlschlag, nicht bei jedem weiteren Versuch.
+- Schlägt ein Lauf auf GitHub fehl (täglicher Lauf, Display-Sniper, Training, Archiv-Import, App-Bau), kommt eine Nachricht (Push oder Telegram) mit Link zum Fehler. Nur beim ersten Fehlschlag, nicht bei jedem weiteren Versuch.
 - Vor jeder Veröffentlichung klickt `app.yml` die fertige App einmal hell und dunkel durch (`scripts/smoke_app.js`). Bei einem Skriptfehler oder einem leeren Bereich wird nichts veröffentlicht, und dein Handy behält die letzte funktionierende Version.
 - Die Schriften liegen in `app/fonts/` (SIL Open Font License). Die App lädt nichts von Google und funktioniert auch offline mit der richtigen Schrift.
 
@@ -385,7 +387,7 @@ Damit erkennt die App „nahe am UVP“ genauer (z. B. 29th Anniversary Edition 
 
 Englische Booster-Displays gibt es selten günstig, und eBay liegt meist 50 bis 100 Euro über Cardmarket. Deshalb ist **Cardmarket die Preisreferenz**. Cardmarket veröffentlicht jeden Morgen eine Preisliste für alle One-Piece-Produkte als frei zugängliche Datei (günstigstes Angebot und Trend). Die App lädt sie einmal am Tag. Dafür brauchst du kein Konto, und es wird nichts gescrapt.
 
-**1. Cardmarket-Radar (läuft sofort, ohne Einrichtung):** Einmal am Morgen prüft die App alle englischen Displays auf Cardmarket. Liegt das günstigste Angebot mindestens 10 % unter dem Trend, kommt eine Telegram-Nachricht mit Link. Die Preisliste entsteht nachts, das Angebot kann also schon verkauft sein.
+**1. Cardmarket-Radar (läuft sofort, ohne Einrichtung):** Einmal am Morgen prüft die App alle englischen Displays auf Cardmarket. Liegt das günstigste Angebot mindestens 10 % unter dem Trend, kommt eine Nachricht mit Link. Die Preisliste entsteht nachts, das Angebot kann also schon verkauft sein.
 
 **2. eBay-Sniper (braucht einen kostenlosen eBay-Entwicklerzugang):** Alle 30 Minuten zwischen 7 und 23:30 Uhr prüft die App die eBay.de-Angebote über die offizielle Schnittstelle (Browse API). Gemeldet wird nur, was **günstiger als Cardmarket** ist. Ein Angebot inklusive Versand muss beide Bedingungen erfüllen:
 

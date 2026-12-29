@@ -431,15 +431,16 @@ button.sec.open .chev { transform: rotate(225deg); margin-top: 6px; }
   </div>
 </nav>
 
-<script src="offertext.js?v=0.25"></script>
-<script src="cardscan.js?v=0.25"></script>
-<script src="grading.js?v=0.25"></script>
-<script src="grader.js?v=0.25"></script>
+<script src="offertext.js?v=0.26"></script>
+<script src="cardscan.js?v=0.26"></script>
+<script src="grading.js?v=0.26"></script>
+<script src="grader.js?v=0.26"></script>
+<script src="pushseal.js?v=0.26"></script>
 <script>
 "use strict";
 var WISH_KEY = "opsniper.wish.v1", TOKEN_KEY = "opsniper.github.token", OPEN_KEY = "opsniper.open.v1";
 var PAGE = 60;
-var APP_VERSION = "0.25";
+var APP_VERSION = "0.26";
 var state = { daily: null, displays: null, releases: null, cards: null, cardsLoading: false, cardsFailed: false,
               wishFile: null, errors: [], coll: "must", open: {}, items: null, marketTab: "overview",
               shown: {}, query: "", offers: null, openRow: null, sync: { status: "local", text: "" } };
@@ -2291,11 +2292,6 @@ function renderGithubForm(v) {
 var PUSH_VAR = "PUSH_SUBSCRIPTIONS";
 function pushSupported() { return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }
 function standalone() { return (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true; }
-function b64ToBytes(b64) {
-  var raw = atob((b64 + "=".repeat((4 - b64.length % 4) % 4)).replace(/-/g, "+").replace(/_/g, "/")), out = new Uint8Array(raw.length);
-  for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
-  return out;
-}
 function deviceName() { var ua = navigator.userAgent; return /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android" : "Computer"; }
 function readSubs() {
   return github("GET", "/actions/variables/" + PUSH_VAR).then(function (res) {
@@ -2308,6 +2304,33 @@ function writeSubs(exists, listed) {
   var body = { name: PUSH_VAR, value: JSON.stringify(listed) };
   return exists ? github("PATCH", "/actions/variables/" + PUSH_VAR, body) : github("POST", "/actions/variables", body);
 }
+function getSub() { return navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }); }
+/* Stores the push address of this phone, encrypted (pushseal.js). Readable entries from before 0.26 are encrypted, too. */
+var PUSH_SAVED = "opsniper.push.saved.v1";
+function saveSub(sub, key) {
+  var data = sub.toJSON(), own = { endpoint: data.endpoint, keys: data.keys, device: deviceName(), added: todayIso() };
+  return readSubs().then(function (cur) {
+    var others = cur.list.filter(function (x) { return x.endpoint !== own.endpoint; });
+    return Promise.all(others.concat([own]).map(function (x) { return x.sealed ? x : PushSeal.seal(x, key); })).then(function (listed) {
+      var mine = listed.pop();
+      return writeSubs(cur.exists, listed.filter(function (x) { return x.id !== mine.id; }).concat([mine]).slice(-5)).then(function () {
+        try { localStorage.setItem(PUSH_SAVED, mine.id); } catch (e) { /* saved again at the next start */ }
+      });
+    });
+  });
+}
+/* At every start: stores the address again when the phone got a new one or it is not encrypted yet. */
+function refreshPush() {
+  var key = pushKey();
+  if (!pushSupported() || Notification.permission !== "granted" || !token() || !key) return null;
+  return getSub().then(function (sub) {
+    if (!sub || !sameKey(sub, key)) return null;
+    return PushSeal.id(sub.endpoint).then(function (id) {
+      var saved = null; try { saved = localStorage.getItem(PUSH_SAVED); } catch (e) { /* ignore */ }
+      return saved === id ? null : saveSub(sub, key);
+    });
+  }).catch(function () { /* the next start tries again */ });
+}
 function pushError(err) {
   if (err && err.denied) return "Mitteilungen sind für die App blockiert: in den Einstellungen des Handys unter Mitteilungen erlauben.";
   if (err && (err.status === 403 || err.status === 404)) return "Der Token braucht zusätzlich „Variables: Read and write“ (GitHub › Fine-grained token › Repository permissions).";
@@ -2317,11 +2340,10 @@ function pushError(err) {
 /* Key pair for push messages, made on this phone in the same format as `python -m opsniper push-keys`. The public part goes
    into the repository variable, the private part only through the clipboard into the GitHub secret. */
 var PUSH_KEY = "opsniper.push.key.v1";
-function bytesToB64(buf) { return btoa(String.fromCharCode.apply(null, new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
 function makeKeys() {
   return crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]).then(function (pair) {
     return Promise.all([crypto.subtle.exportKey("raw", pair.publicKey), crypto.subtle.exportKey("pkcs8", pair.privateKey)]);
-  }).then(function (r) { return { open: bytesToB64(r[0]), secret: bytesToB64(r[1]) }; });
+  }).then(function (r) { return { open: PushSeal.b64(r[0]), secret: PushSeal.b64(r[1]) }; });
 }
 function pushReady() { return !!((state.config || {}).setup || {}).push; }
 function pushKey() {  // a new key counts at once, the settings file of the app follows with the next build
@@ -2364,7 +2386,7 @@ function keySteps(say) {
 }
 function sameKey(sub, key) {
   var used = sub.options && sub.options.applicationServerKey;
-  return !used || bytesToB64(used) === key.replace(/=+$/, "");
+  return !used || PushSeal.b64(used) === key.replace(/=+$/, "");
 }
 function enablePush(say) {
   var key = pushKey();
@@ -2378,27 +2400,21 @@ function enablePush(say) {
     return reg.pushManager.getSubscription().then(function (sub) {  // a subscription made with an older key is worthless
       return sub && !sameKey(sub, key) ? sub.unsubscribe().then(function () { return null; }) : sub;
     }).then(function (sub) {
-      return sub || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key) });
+      return sub || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: PushSeal.bytes(key) });
     });
-  }).then(function (sub) {
-    var data = sub.toJSON(), entry = { endpoint: data.endpoint, keys: data.keys, device: deviceName(), added: todayIso() };
-    return readSubs().then(function (cur) {
-      var listed = cur.list.filter(function (x) { return x.endpoint !== entry.endpoint; }).concat([entry]).slice(-5);
-      return writeSubs(cur.exists, listed);
-    });
-  }).then(function () {
+  }).then(function (sub) { return saveSub(sub, key); }).then(function () {
     say("Push ist an. Echter Test: GitHub › Actions › „Push testen“ › Run workflow.");
     renderSettings();
   }).catch(function (err) { say(pushError(err)); });
 }
 function disablePush(say) {
   say("Wird ausgeschaltet …");
-  navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) {
+  getSub().then(function (sub) {
     if (!sub) return null;
     var endpoint = sub.endpoint;
-    return sub.unsubscribe().then(function () {
+    return Promise.all([PushSeal.id(endpoint), sub.unsubscribe()]).then(function (r) {
       if (!token()) return null;
-      return readSubs().then(function (cur) { return cur.exists ? writeSubs(true, cur.list.filter(function (x) { return x.endpoint !== endpoint; })) : null; });
+      return readSubs().then(function (cur) { return cur.exists ? writeSubs(true, cur.list.filter(function (x) { return x.endpoint !== endpoint && x.id !== r[0]; })) : null; });
     });
   }).then(function () { say("Push ist aus."); renderSettings(); }).catch(function (err) { say(pushError(err)); });
 }
@@ -2420,17 +2436,17 @@ function renderPushForm(v) {
   test.addEventListener("click", function () {
     if (Notification.permission !== "granted") { say("Erst Push einschalten."); return; }
     navigator.serviceWorker.ready.then(function (reg) {
-      return reg.showNotification("Preiskarte · ★★★", { body: "Monkey.D.Luffy (OP16 Release Event Winner) · 38,63 € · Kaufpreis 42,26 €", icon: "icon-192.png?v=3", badge: "badge-96.png", data: { url: "./" } });
+      return reg.showNotification("2 neue Kaufchancen", { body: "Monkey.D.Luffy (P-161) 114,16 € · Nico Robin (P-111) 153,79 €", icon: "icon-192.png?v=3", badge: "badge-96.png", data: { url: "./" } });
     }).then(function () { say("Beispiel angezeigt. Echte Meldungen kommen vom täglichen Lauf und vom Display-Sniper."); }, function (err) { say(pushError(err)); });
   });
-  var status = h("p", { style: "margin-top:0", text: "Kaufchancen, Display-Schnäppchen und Fehler der Läufe kommen als Mitteilung aufs Handy, ohne Telegram." });
+  var what = "Höchstens einmal am Tag kommt, was unter „Jetzt kaufen“ neu ist. Vorbestellstarts, günstige Displays und Fehler der Läufe kommen, sobald die App sie findet.";
+  var status = h("p", { style: "margin-top:0", text: what });
   box.appendChild(status);
   if (!pushReady()) box.appendChild(keySteps(say));
   box.appendChild(h("div", { class: "btns", style: "margin-top:9px" }, on, off, test));
   box.appendChild(result);
-  navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) {
-    status.textContent = sub ? "Push ist auf diesem Gerät an. Kaufchancen, Display-Schnäppchen und Fehler der Läufe kommen als Mitteilung."
-                             : "Push ist auf diesem Gerät aus. Einschalten: Kaufchancen, Display-Schnäppchen und Fehler der Läufe kommen dann als Mitteilung aufs Handy.";
+  getSub().then(function (sub) {
+    status.textContent = "Push ist auf diesem Gerät " + (sub ? "an. " : "aus. ") + what;
   }).catch(function () { /* no service worker yet */ });
 }
 
@@ -2496,11 +2512,11 @@ function renderSettings() {
   v.appendChild(list([row({ title: "Datenstand", price: "",
       sub: [h("span", { text: "Kartenpreise vom " + dayText(d.day) }), h("span", { text: "Displays " + timeText(state.displays && state.displays.generated_at) }),
             h("span", { text: d.usd_to_eur ? "1 $ = " + d.usd_to_eur.toFixed(3).replace(".", ",") + " €" : "" })] }),
-    row({ title: "App-Version", price: APP_VERSION, sub: [h("span", { text: "Neu: Cardmarket öffnet sich auf dem iPhone wieder direkt in der App (umstellbar auf Chrome oder Safari). Push-Nachrichten lassen sich ganz am Handy einrichten. Seit 0.21: Grading-Check mit der Kamera (Zentrierung, Ecken, Kanten, Oberfläche, PSA-Note, Black Label) und Rechner, ob sich das Graden lohnt. Zu finden unter Sammlung › Gegradet und in den Details jeder Karte" })] }),
+    row({ title: "App-Version", price: APP_VERSION, sub: [h("span", { text: "Neu: Das KI-Modell ist aktiv, und Push fasst neue Kaufchancen zu einer Nachricht am Tag zusammen. Seit 0.21: Grading-Check mit der Kamera (Zentrierung, Ecken, Kanten, Oberfläche, PSA-Note, Black Label) und Rechner, ob sich das Graden lohnt. Zu finden unter Sammlung › Gegradet und in den Details jeder Karte" })] }),
     offerRow(),
     row({ title: "KI-Modell", price: m.active ? "aktiv" : "aus",
-      sub: m.active ? [h("span", { text: "trainiert am " + dayText(m.trained_at) }), h("span", { text: pct(m.top10_hit_rate) + " Treffer bei den stärksten Signalen (alle Karten " + pct(m.base_rate) + ")" })]
-                    : [h("span", { text: "Startet nach Archiv-Import und erstem Training." })] })]));
+      sub: m.active ? [h("span", { text: "trainiert am " + dayText(m.trained_at) + ", bewertet den Scanner unter Markt" }), h("span", { text: pct(m.top10_hit_rate) + " Treffer bei den stärksten Signalen (alle Karten " + pct(m.base_rate) + ")" })]
+                    : [h("span", { text: "Trainiert am 2. jedes Monats, sobald genug Preisverlauf gespeichert ist." })] })]));
   var missing = d.prize_missing || [], count = function (n) { return n === 1 ? "1 Preiskarte" : n + " Preiskarten"; }, rows = [];
   var none = missing.filter(function (m) { return m.status === "no_offer"; }), fresh = missing.filter(function (m) { return m.status === "not_listed"; });
   if (none.length) rows.push(row({ title: count(none.length) + " ohne Angebot", price: "", sub: [h("span", { text: "Sehr selten: Gerade bietet sie bei TCGplayer niemand an. Sobald sich das ändert, erscheint der Preis von selbst." })],
@@ -2558,7 +2574,7 @@ function load() {
     var pending = Object.keys(wishCards()).some(function (id) { return !allPlans().some(function (p) { return String(p.product_id) === id; }); });
     if (pending) loadCards();
     renderLoaded();
-    return pullRemote().then(pullBuys).then(pullChecks).then(renderLoaded);
+    return pullRemote().then(pullBuys).then(pullChecks).then(renderLoaded).then(refreshPush);
   });
 }
 
