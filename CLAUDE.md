@@ -165,6 +165,8 @@ purchases.toml ──► outcomes.py (Alert-Ergebnisse, eigene Käufe)
   VAPID: öffentlicher Schlüssel in der Repository-Variable `WEBPUSH_PUBLIC_KEY` (oder `[push] public_key`), privater nur im Secret `WEBPUSH_PRIVATE_KEY`; Franky erzeugt das Paar selbst mit `push-keys`, Abos
   der Handys in der Repository-Variable `PUSH_SUBSCRIPTIONS`, geschrieben von der App mit dem Token) und/oder
   Telegram. `push_payload` macht aus dem Alert-HTML Titel, Text und Link (Tippen öffnet das Angebot).
+  Seit 0.22 erzeugt auch die App das Paar (`makeKeys`, gleiches Format): öffentlicher Teil per Token in die Variable, geheimer
+  nur über die Zwischenablage ins Secret, nie speichern.
   Service Worker `app/sw.js` zeigt die Mitteilung. Befehle `test-push`, `notify-text`, `push-keys`, `app-config`;
   Workflow `push-test.yml`.
 - `preorders.py` – Vorbestellungs-Wächter (Workflow `preorders.yml`, alle 10 Minuten rund um die Uhr, Stand im
@@ -275,6 +277,9 @@ python -m unittest discover -s tests
       Beckett, Black Label, CGC) und Rechner, ob sich das Graden lohnt. Offen: nur an gezeichneten Fotos getestet. Mit
       Frankys ersten echten Fotos prüfen, ob Umriss und Rahmen auf One-Piece-Karten (Vorderseite, blaue und rote
       Rückseite) sicher gefunden werden, und die Schwellen in `wearLevels` an echten gegradeten Karten nachstellen.
+- [x] 0.22: Links zu Cardmarket und GitHub öffnen sich in der iPhone-App in Safari (`x-safari-https://`, von Apple nicht
+      dokumentiert, ab iOS 17; öffnet sich nichts, gilt beim nächsten Tippen der normale Weg), offener Englisch-Check
+      überlebt das Neuladen (`state.draft`), Token-Link mit ausgefüllten Rechten. Offen: am echten iPhone prüfen.
 - [x] Phase 5 (Teil 2, 0.17): `market.rules_check` macht aus `evaluate` Vorschläge mit Einstellung und Beleg (ab 20
       Fällen je Gruppe, nichts ändert sich von selbst; App: Markt › Überblick); eigener Cardmarket-Verlauf
       (`cm_history`, `market.cm_stats`) liefert ab 30 Tagen den echten 90-Tage-Tiefstwert.

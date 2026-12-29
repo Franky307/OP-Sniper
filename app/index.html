@@ -431,15 +431,15 @@ button.sec.open .chev { transform: rotate(225deg); margin-top: 6px; }
   </div>
 </nav>
 
-<script src="offertext.js?v=0.21"></script>
-<script src="cardscan.js?v=0.21"></script>
-<script src="grading.js?v=0.21"></script>
-<script src="grader.js?v=0.21"></script>
+<script src="offertext.js?v=0.22"></script>
+<script src="cardscan.js?v=0.22"></script>
+<script src="grading.js?v=0.22"></script>
+<script src="grader.js?v=0.22"></script>
 <script>
 "use strict";
 var WISH_KEY = "opsniper.wish.v1", TOKEN_KEY = "opsniper.github.token", OPEN_KEY = "opsniper.open.v1";
 var PAGE = 60;
-var APP_VERSION = "0.21";
+var APP_VERSION = "0.22";
 var state = { daily: null, displays: null, releases: null, cards: null, cardsLoading: false, cardsFailed: false,
               wishFile: null, errors: [], coll: "must", open: {}, items: null, marketTab: "overview",
               shown: {}, query: "", offers: null, openRow: null, sync: { status: "local", text: "" } };
@@ -506,6 +506,29 @@ function copyButton(text) {
   });
   return btn;
 }
+
+/* iPhone: links from an installed web app open in a view of their own that does not know the sign-ins of Safari. From iOS 17
+   on the (undocumented) address x-safari-https:// opens Safari itself, where Cardmarket and GitHub are signed in. If
+   Safari does not open, the next tap uses the normal way. */
+var SAFARI_KEY = "opsniper.safari.v1", SAFARI_SITES = /(^|\.)(cardmarket\.com|github\.com)$/, safariFailed = false;
+function iosMajor() { var m = /OS (\d+)_/.exec(navigator.userAgent) || /Version\/(\d+)/.exec(navigator.userAgent); return m ? Number(m[1]) : 0; }
+function safariPossible() { return navigator.standalone === true && iosMajor() >= 17; }
+function safariWanted() { try { return localStorage.getItem(SAFARI_KEY) !== "off"; } catch (e) { return true; } }
+function leaveTo(url) { location.href = url; }
+document.addEventListener("click", function (ev) {
+  var a = !ev.button && ev.target.closest ? ev.target.closest("a[href]") : null;
+  if (!a || a.protocol !== "https:" || !SAFARI_SITES.test(a.hostname) || safariFailed || !safariPossible() || !safariWanted()) return;
+  ev.preventDefault();
+  var left = function () { clearTimeout(timer); safariFailed = false; };
+  var timer = setTimeout(function () {
+    if (document.hidden) return;
+    safariFailed = true;
+    toast("Safari hat sich nicht geöffnet. Tippe den Link noch einmal an, dann öffnet er sich in der App.");
+  }, 4000);
+  window.addEventListener("pagehide", left, { once: true });
+  document.addEventListener("visibilitychange", left, { once: true });
+  leaveTo("x-safari-" + a.href);
+}, true);
 
 /* Line icons (24px grid, stroke) for section heads and picture placeholders. */
 var ICONS = {
@@ -884,7 +907,7 @@ function checkRecords() {
   return out;
 }
 function checkOf(key) { return chk.ops[key] !== undefined ? chk.ops[key] : ((chk.base && chk.base.checks) || {})[key] || null; }
-function setCheck(key, rec) { chk.ops[key] = rec; saveChecks(); renderAll(); scheduleCheckSync(); }
+function setCheck(key, rec) { state.draft = null; chk.ops[key] = rec; saveChecks(); renderAll(); scheduleCheckSync(); }
 function isFresh(iso, days) { var n = daysSince(iso); return n >= -1 && n <= days; }
 
 /* The checked English price of a row: your check first, the checked eBay offer if it is cheaper. `known`: the price without a check. */
@@ -1002,7 +1025,7 @@ function checkButton(text, cls, onClick) {
 function checkControl(it) {
   var box = h("div", { class: "check" });
   box.addEventListener("click", function (ev) { ev.stopPropagation(); });
-  checkStatus(it, box);
+  if (state.draft && state.draft.key === it.check.key) checkForm(it, box); else checkStatus(it, box);
   return box;
 }
 function checkStatus(it, box) {
@@ -1030,8 +1053,8 @@ function afterCheck(it, price) {
     : it.buy ? "Über dem Kaufpreis von " + money(it.buy) + ": weiter beobachten." : ""));
 }
 function checkForm(it, box) {
-  var c = it.check;
-  var price = h("input", { type: "text", inputmode: "decimal", placeholder: "z. B. 24,90", "aria-label": "Günstigster Preis auf Englisch in Euro" });
+  var c = it.check, draft = state.draft && state.draft.key === c.key ? state.draft : (state.draft = { key: c.key, price: "", text: "" });  // survives the reload after a look at Cardmarket
+  var price = h("input", { type: "text", value: draft.price, inputmode: "decimal", placeholder: "z. B. 24,90", "aria-label": "Günstigster Preis auf Englisch in Euro" });
   var area = h("textarea", { placeholder: "Kopierte Angebote hier einfügen", "aria-label": "Kopierte Angebotsliste", autocapitalize: "off", spellcheck: "false" });
   var result = h("div", { "aria-live": "polite" });
   var number = function (el) { return OfferText.amount(String(el.value).replace(/[€\s]/g, "")); };
@@ -1043,6 +1066,8 @@ function checkForm(it, box) {
     if (html) { var rich = OfferText.parseOffers(OfferText.linesFromHtml(html), opts); if (rich.total && (rich.flags || !r || rich.total > r.total)) r = rich; }
     if (r) result.appendChild(offersFound(it, r));
   };
+  price.addEventListener("input", function () { draft.price = price.value; });
+  area.addEventListener("input", function () { draft.text = area.value; });
   var pasted = null;
   area.addEventListener("paste", function (ev) { pasted = ev.clipboardData ? ev.clipboardData.getData("text/html") : null; });
   area.addEventListener("input", function () { var x = pasted; pasted = null; evaluate(x); });
@@ -1059,7 +1084,7 @@ function checkForm(it, box) {
       }),
       checkButton("Kein Angebot auf Englisch", null, function () { saveCheck(it, { price_eur: null, none: true }); afterCheck(it, null); }),
       h("a", { href: englishUrl(c), target: "_blank", rel: "noopener", text: "Angebote öffnen" }),
-      checkButton("Abbrechen", "quiet", function () { checkStatus(it, box); })),
+      checkButton("Abbrechen", "quiet", function () { state.draft = null; checkStatus(it, box); })),
     fold("Angebotsliste einfügen und auswerten",
       h("p", { text: "Auf Cardmarket nach Sprache Englisch filtern, die Angebote markieren, kopieren und hier einfügen. Die App liest die Kommentare: andere Sprache, leer, unvollständig, geöffnet, beschädigt" + (c.kind === "card" ? ", gegradet" : "") + "." }), area, result)];
   if (c.kind === "card") {
@@ -1086,6 +1111,7 @@ function checkForm(it, box) {
       h("li", { text: "„Email Alarm“ anhaken. Die E-Mail kommt nur beim ersten passenden Angebot, danach neu anhaken." }))));
   parts.push(h("p", { class: "plain", text: "Gilt " + CHECK_DAYS + " Tage. Gespeichert werden nur Preis, Anzahl und Noten, keine Namen und keine Kommentare." }));
   box.replaceChildren.apply(box, parts);
+  if (draft.text) { area.value = draft.text; area.closest("details").open = true; evaluate(null); }
 }
 /* What the app found in a pasted offer list. */
 function offersFound(it, r) {
@@ -2217,6 +2243,11 @@ function renderBudget(v) {
     h("p", { class: "plain", text: "Mit Budget rückt in „Jetzt kaufen“ nur nach, was noch in den Monat passt (nach Priorität). Der Rest steht unter Beobachtung mit dem Hinweis „passt nicht ins Budget“. Neu berechnet wird beim nächsten App-Bau, meist nach wenigen Minuten." })));
 }
 
+/* New fine-grained token with name, lifetime and permissions filled in; the repository has to be chosen by hand. */
+function tokenUrl() {
+  return "https://github.com/settings/personal-access-tokens/new?name=OP+Sniper+App&target_name=" + encodeURIComponent((repoName() || "Franky307/OP-Sniper").split("/")[0]) +
+    "&expires_in=366&contents=write&actions_variables=write";
+}
 function renderGithubForm(v) {
   var repo = repoName();
   var has = !!token();
@@ -2243,7 +2274,7 @@ function renderGithubForm(v) {
   v.appendChild(h("div", { class: "form" },
     h("p", { style: "margin-top:0", text: "Mit einem GitHub-Token speichert die App deine Must-have- und Nice-to-have-Auswahl, deine Käufe, dein Budget und deine Englisch-Checks in deinem Repository. Dann sieht der tägliche Lauf sie: mit Meldung, Marktanalyse und auf allen Geräten." }),
     h("ol", null,
-      h("li", null, "Auf GitHub: Settings › Developer settings › Personal access tokens › Fine-grained tokens › Generate new token."),
+      h("li", null, h("a", { href: tokenUrl(), target: "_blank", rel: "noopener", text: "Token-Seite auf GitHub öffnen" }), ". Name, Laufzeit und Rechte sind schon ausgefüllt."),
       h("li", { text: "Repository access: Only select repositories › " + (repo || "OP-Sniper") + "." }),
       h("li", { text: "Permissions › Repository permissions › Contents: Read and write, für Push-Nachrichten zusätzlich Variables: Read and write. Sonst nichts." }),
       h("li", { text: "Token kopieren und hier einfügen. Er bleibt nur auf diesem Handy." })),
@@ -2278,16 +2309,70 @@ function pushError(err) {
   if (err && err.status === 401) return "Token ungültig oder abgelaufen: oben neu eintragen.";
   return "Push konnte nicht geschaltet werden: " + ((err && err.message) || err);
 }
+/* Key pair for push messages, made on this phone in the same format as `python -m opsniper push-keys`. The public part goes
+   into the repository variable, the private part only through the clipboard into the GitHub secret. */
+var PUSH_KEY = "opsniper.push.key.v1";
+function bytesToB64(buf) { return btoa(String.fromCharCode.apply(null, new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+function makeKeys() {
+  return crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]).then(function (pair) {
+    return Promise.all([crypto.subtle.exportKey("raw", pair.publicKey), crypto.subtle.exportKey("pkcs8", pair.privateKey)]);
+  }).then(function (r) { return { open: bytesToB64(r[0]), secret: bytesToB64(r[1]) }; });
+}
+function pushReady() { return !!((state.config || {}).setup || {}).push; }
+function pushKey() {  // a new key counts at once, the settings file of the app follows with the next build
+  var saved = null; try { saved = localStorage.getItem(PUSH_KEY); } catch (e) { /* ignore */ }
+  return (pushReady() ? null : saved) || (state.config || {}).push_public_key || null;
+}
+function keySteps(say) {
+  var box = h("div"), keys = state.newKeys, secretUrl = "https://github.com/" + (repoName() || "Franky307/OP-Sniper") + "/settings/secrets/actions/new";
+  if (!keys) {
+    box.appendChild(h("p", { text: "Einmalig braucht es dafür ein Schlüsselpaar. Die App erzeugt es hier auf dem Handy." }));
+    var make = h("button", { type: "button", text: "Schlüssel erzeugen" });
+    make.addEventListener("click", function () {
+      if (!token()) { say("Erst oben den GitHub-Token speichern."); return; }
+      make.disabled = true; say("Wird erzeugt …");
+      makeKeys().then(function (made) {
+        return github("GET", "/actions/variables/WEBPUSH_PUBLIC_KEY").then(function (old) {
+          var body = { name: "WEBPUSH_PUBLIC_KEY", value: made.open };
+          return old ? github("PATCH", "/actions/variables/WEBPUSH_PUBLIC_KEY", body) : github("POST", "/actions/variables", body);
+        }).then(function () {
+          try { localStorage.setItem(PUSH_KEY, made.open); } catch (e) { /* ignore */ }
+          state.newKeys = made; renderSettings();
+        });
+      }).catch(function (err) { make.disabled = false; say(pushError(err)); });
+    });
+    box.appendChild(h("div", { class: "btns" }, make));
+    return box;
+  }
+  var copy = h("button", { type: "button", text: "Geheimen Schlüssel kopieren" });
+  copy.addEventListener("click", function () {
+    var byHand = function () { copy.replaceWith(h("input", { type: "text", readonly: "", value: keys.secret, "aria-label": "Geheimer Schlüssel zum Kopieren" })); };
+    if (!navigator.clipboard) { byHand(); return; }
+    navigator.clipboard.writeText(keys.secret).then(function () { copy.textContent = "Kopiert"; setTimeout(function () { copy.textContent = "Geheimen Schlüssel kopieren"; }, 2500); }, byHand);
+  });
+  box.appendChild(h("p", { text: "Der öffentliche Teil ist gespeichert. Jetzt noch der geheime, er gehört nur auf GitHub:" }));
+  box.appendChild(h("ol", null, h("li", null, h("a", { href: secretUrl, target: "_blank", rel: "noopener", text: "Neues Secret auf GitHub öffnen" }), ", als Name WEBPUSH_PRIVATE_KEY eintippen."),
+    h("li", { text: "Hier den geheimen Schlüssel kopieren, dort bei „Secret“ einfügen und mit „Add secret“ speichern." }),
+    h("li", { text: "Zurück in der App „Push einschalten“ antippen und Mitteilungen erlauben." })));
+  box.appendChild(h("div", { class: "btns" }, copy));
+  return box;
+}
+function sameKey(sub, key) {
+  var used = sub.options && sub.options.applicationServerKey;
+  return !used || bytesToB64(used) === key.replace(/=+$/, "");
+}
 function enablePush(say) {
-  var key = state.config && state.config.push_public_key;
-  if (!key) { say("Push ist auf GitHub noch nicht eingerichtet: Schlüsselpaar mit „python -m opsniper push-keys“ erzeugen und als Variable WEBPUSH_PUBLIC_KEY und Secret WEBPUSH_PRIVATE_KEY speichern (README, Abschnitt 2)."); return; }
+  var key = pushKey();
+  if (!key) { say("Erst „Schlüssel erzeugen“ antippen."); return; }
   if (!token()) { say("Erst oben den GitHub-Token speichern: dort legt die App dein Handy für Push ab."); return; }
   say("Wird eingeschaltet …");
   Notification.requestPermission().then(function (perm) {
     if (perm !== "granted") throw { denied: true };
     return navigator.serviceWorker.ready;
   }).then(function (reg) {
-    return reg.pushManager.getSubscription().then(function (sub) {
+    return reg.pushManager.getSubscription().then(function (sub) {  // a subscription made with an older key is worthless
+      return sub && !sameKey(sub, key) ? sub.unsubscribe().then(function () { return null; }) : sub;
+    }).then(function (sub) {
       return sub || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key) });
     });
   }).then(function (sub) {
@@ -2335,12 +2420,30 @@ function renderPushForm(v) {
   });
   var status = h("p", { style: "margin-top:0", text: "Kaufchancen, Display-Schnäppchen und Fehler der Läufe kommen als Mitteilung aufs Handy, ohne Telegram." });
   box.appendChild(status);
-  box.appendChild(h("div", { class: "btns" }, on, off, test));
+  if (!pushReady()) box.appendChild(keySteps(say));
+  box.appendChild(h("div", { class: "btns", style: "margin-top:9px" }, on, off, test));
   box.appendChild(result);
   navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) {
     status.textContent = sub ? "Push ist auf diesem Gerät an. Kaufchancen, Display-Schnäppchen und Fehler der Läufe kommen als Mitteilung."
                              : "Push ist auf diesem Gerät aus. Einschalten: Kaufchancen, Display-Schnäppchen und Fehler der Läufe kommen dann als Mitteilung aufs Handy.";
   }).catch(function () { /* no service worker yet */ });
+}
+
+/* Signed in on Cardmarket: depends on where the phone opens the links. */
+function renderMarketForm(v) {
+  var ios = safariPossible(), on = safariWanted(), android = /Android/.test(navigator.userAgent);
+  var text = ios && on ? "Links zu Cardmarket öffnen sich in Safari. Melde dich dort einmal an, dann bist du bei jeder Karte aus der App angemeldet."
+    : ios ? "Links zu Cardmarket öffnen sich gerade in der App. Dort gilt deine Anmeldung aus Safari nicht."
+    : navigator.standalone === true ? "Links öffnen sich in einem eigenen Fenster der App, melde dich dort an. Ab iOS 17 öffnet die App Cardmarket direkt in Safari."
+    : android ? "Links öffnen sich in deinem Browser. Bist du dort bei Cardmarket angemeldet, gilt das auch für Links aus der App."
+    : "Links öffnen sich in diesem Browser. Bist du hier bei Cardmarket angemeldet, bist du es auch bei jeder Karte.";
+  var box = h("div", { class: "form" }, h("p", { style: "margin-top:0", text: text + " Die App selbst sieht deine Zugangsdaten nie." }), linksEl({ "Cardmarket öffnen": "https://www.cardmarket.com/de/OnePiece" }));
+  if (ios) {
+    var b = h("button", { type: "button", class: "ghost", text: on ? "Lieber in der App öffnen" : "In Safari öffnen" });
+    b.addEventListener("click", function () { try { localStorage.setItem(SAFARI_KEY, on ? "off" : "on"); } catch (e) { /* ignore */ } safariFailed = false; renderSettings(); });
+    box.appendChild(h("div", { class: "btns", style: "margin-top:9px" }, b));
+  }
+  v.appendChild(box);
 }
 
 /* What is still missing so that the app can do everything. */
@@ -2351,7 +2454,7 @@ function setupRows() {
   return [
     row({ title: "GitHub-Verbindung", price: "", status: [state_(!!token())],
       meta: [token() ? "Auswahl, Käufe, Budget und Englisch-Checks werden gespeichert" : "Ohne Token bleibt alles nur auf diesem Handy"],
-      lines: ["Token erstellen und darunter bei „Auswahl speichern“ einfügen. Er bleibt nur auf diesem Handy."] }),
+      lines: ["Token erstellen und darunter bei „Auswahl speichern“ einfügen. Er bleibt nur auf diesem Handy."], links: token() ? null : { "Token-Seite auf GitHub": tokenUrl() } }),
     row({ title: "eBay-Zugang", price: "", status: [state_(!!setup.ebay)],
       meta: [setup.ebay ? "Angebots-Check dreimal am Tag, Display-Sniper alle 30 Minuten" : "Ohne Zugang keine automatische Prüfung und keine gegradeten Angebote"],
       lines: ["Auf developer.ebay.com kostenlos anmelden und ein Production-Schlüsselpaar anlegen.",
@@ -2359,8 +2462,8 @@ function setupRows() {
               "Die genaue Anleitung steht in der README, Abschnitt „eBay-Zugang einrichten“."],
       links: { "developer.ebay.com": "https://developer.ebay.com/", "Secrets auf GitHub": secrets, "Anleitung": "https://github.com/" + repo + "#readme" } }),
     row({ title: "Push-Nachrichten", price: "", status: [state_(push)],
-      meta: [push ? "Kaufchancen kommen als Mitteilung" : setup.push ? "Schlüssel sind da, auf diesem Gerät noch einschalten" : "Schlüsselpaar auf GitHub fehlt"],
-      lines: [setup.push ? "Weiter unten „Push einschalten“ antippen und Mitteilungen erlauben." : "Schlüsselpaar mit „python -m opsniper push-keys“ erzeugen, dann als Variable WEBPUSH_PUBLIC_KEY und Secret WEBPUSH_PRIVATE_KEY speichern (README, Abschnitt 2)."],
+      meta: [push ? "Kaufchancen kommen als Mitteilung" : setup.push ? "Schlüssel sind da, auf diesem Gerät noch einschalten" : "Ohne sie meldet sich die App nicht, auch nicht bei Vorbestellungen"],
+      lines: [setup.push ? "Weiter unten „Push einschalten“ antippen und Mitteilungen erlauben." : "Weiter unten bei „Push-Nachrichten“ auf „Schlüssel erzeugen“ tippen und den Schritten folgen."],
       links: { "Secrets auf GitHub": secrets } })
   ];
 }
@@ -2380,11 +2483,13 @@ function renderSettings() {
   renderGithubForm(v);
   v.appendChild(groupHead("alert", "Push-Nachrichten", "Meldungen direkt von der App statt Telegram", undefined, "calm"));
   renderPushForm(v);
+  v.appendChild(groupHead("check", "Cardmarket-Anmeldung", "Angemeldet sein, wenn du eine Karte öffnest", undefined, "calm"));
+  renderMarketForm(v);
   v.appendChild(groupHead("gear", "System", null, undefined, "calm"));
   v.appendChild(list([row({ title: "Datenstand", price: "",
       sub: [h("span", { text: "Kartenpreise vom " + dayText(d.day) }), h("span", { text: "Displays " + timeText(state.displays && state.displays.generated_at) }),
             h("span", { text: d.usd_to_eur ? "1 $ = " + d.usd_to_eur.toFixed(3).replace(".", ",") + " €" : "" })] }),
-    row({ title: "App-Version", price: APP_VERSION, sub: [h("span", { text: "Neu: Grading-Check mit der Kamera (Zentrierung, Ecken, Kanten, Oberfläche, PSA-Note, Black Label) und Rechner, ob sich das Graden lohnt. Zu finden unter Sammlung › Gegradet und in den Details jeder Karte" })] }),
+    row({ title: "App-Version", price: APP_VERSION, sub: [h("span", { text: "Neu: Cardmarket öffnet sich auf dem iPhone in Safari, wo du angemeldet bist. Push-Nachrichten lassen sich ganz am Handy einrichten. Seit 0.21: Grading-Check mit der Kamera (Zentrierung, Ecken, Kanten, Oberfläche, PSA-Note, Black Label) und Rechner, ob sich das Graden lohnt. Zu finden unter Sammlung › Gegradet und in den Details jeder Karte" })] }),
     offerRow(),
     row({ title: "KI-Modell", price: m.active ? "aktiv" : "aus",
       sub: m.active ? [h("span", { text: "trainiert am " + dayText(m.trained_at) }), h("span", { text: pct(m.top10_hit_rate) + " Treffer bei den stärksten Signalen (alle Karten " + pct(m.base_rate) + ")" })]
@@ -2403,9 +2508,17 @@ function showView(id) {
   if (id === "v-search") loadCards();
 }
 
+/* New data must not wipe what is being typed (price check, token): then the page waits until the field is left. */
+function renderLoaded() {
+  var el = document.activeElement;
+  if (el && el.matches("input, textarea") && el.closest(".check, .form")) el.addEventListener("blur", function () { setTimeout(renderAll, 400); }, { once: true });
+  else renderAll();
+}
 function renderAll() {
   state.items = null; state.graded = null;
-  renderNow(); renderCollection(); renderCalendar(); renderSearch(); renderMarket(); renderSettings();
+  renderNow(); renderCollection(); renderCalendar(); renderSearch(); renderMarket();
+  var typed = Array.prototype.some.call(document.querySelectorAll("#v-settings .form input:not([readonly])"), function (i) { return i.value; });
+  if (!typed) renderSettings();
   var pre = allItems().filter(function (it) { return it.place === "calendar" && it.action === "preorder"; }).length;
   var badge = document.getElementById("badge-cal"); badge.hidden = pre === 0; badge.textContent = String(pre);
   var d = state.daily, s = state.displays;
@@ -2433,8 +2546,8 @@ function load() {
     if (!res[1]) state.errors.push("Noch keine Display-Daten. Starte auf GitHub unter Actions den „Display-Sniper“.");
     var pending = Object.keys(wishCards()).some(function (id) { return !allPlans().some(function (p) { return String(p.product_id) === id; }); });
     if (pending) loadCards();
-    renderAll();
-    return pullRemote().then(pullBuys).then(pullChecks).then(function () { renderAll(); });
+    renderLoaded();
+    return pullRemote().then(pullBuys).then(pullChecks).then(renderLoaded);
   });
 }
 

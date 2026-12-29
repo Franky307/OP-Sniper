@@ -34,17 +34,16 @@ Wenn du Version 0.1 schon eingerichtet hast: einfach alle Dateien ersetzen und p
 Meldungen (Kaufchancen, Display-Schnäppchen, Fehler der Läufe) kommen direkt als Mitteilung von der Handy-App.
 Einmalig:
 
-1. **Schlüsselpaar erzeugen:** im Repository-Ordner auf deinem Rechner `pip install cryptography` und
-   `python -m opsniper push-keys`. Ohne eigenen Rechner geht es im Browser: Repository → *Code* → *Codespaces* →
-   *Create codespace*, im Terminal dieselben zwei Befehle, danach den Codespace löschen. Der Befehl zeigt zwei Werte und sagt, wohin sie gehören:
-   Repository → Settings → Secrets and variables → Actions → Tab *Variables*: `WEBPUSH_PUBLIC_KEY` (öffentlich),
-   Tab *Secrets*: `WEBPUSH_PRIVATE_KEY` (geheim, nirgends sonst speichern).
-2. **Token erweitern:** Beim Fine-grained Token der App zusätzlich *Repository permissions → Variables: Read and
-   write* erlauben. Dort speichert die App das Push-Abo deines Handys (Variable `PUSH_SUBSCRIPTIONS`, nicht im
-   öffentlichen Repository).
-3. **Auf dem iPhone:** Die App muss über Safari → Teilen → „Zum Home-Bildschirm“ installiert sein (iOS 16.4 oder
-   neuer). App vom Home-Bildschirm öffnen → Zahnrad → *Push einschalten* → Mitteilungen erlauben.
-4. **Testen:** Actions → **Push testen** → *Run workflow*. Nach ein paar Sekunden kommt die Test-Nachricht.
+1. **App installieren:** auf dem iPhone in Safari → Teilen → „Zum Home-Bildschirm“ (iOS 16.4 oder neuer), dann vom
+   Home-Bildschirm öffnen.
+2. **Token eintragen:** App → Zahnrad → „Auswahl speichern“. Der Link „Token-Seite auf GitHub öffnen“ füllt Name, Laufzeit
+   (ein Jahr) und Rechte aus (*Contents* und *Variables: Read and write*). Von Hand wählen: *Only select repositories* →
+   OP-Sniper. In den Variablen speichert die App das Push-Abo deines Handys (`PUSH_SUBSCRIPTIONS`).
+3. **Schlüssel erzeugen:** darunter bei „Push-Nachrichten“. Den öffentlichen Teil speichert die App selbst als Variable
+   `WEBPUSH_PUBLIC_KEY`. Den geheimen kopierst du und legst ihn auf GitHub als Secret `WEBPUSH_PRIVATE_KEY` an (Link steht
+   dabei), nirgends sonst. Am Rechner geht dasselbe mit `pip install cryptography` und `python -m opsniper push-keys`.
+4. **Push einschalten** antippen und Mitteilungen erlauben.
+5. **Testen:** Actions → **Push testen** → *Run workflow*. Nach ein paar Sekunden kommt die Test-Nachricht.
 
 Tippen auf eine Meldung öffnet direkt das Angebot (z. B. die eBay-Auktion) oder die App. Telegram (Schritt 2b)
 geht weiterhin zusätzlich, wenn du es eingerichtet hast.
@@ -230,6 +229,8 @@ Der geprüfte Preis gilt 7 Tage und ersetzt überall den US-Preis: Empfehlung, K
 Unter Sammlung › Gegradet steht je Karte und Note das günstigste englische Angebot, geordnet nach Anbieter: PSA, BGS Black Label, BGS (Beckett), CGC, SGC, TAG, ACE und weitere. Die Angebote kommen aus dem Angebots-Check auf eBay (automatisch, braucht den eBay-Zugang) und aus deinem Englisch-Check (eingefügte Liste oder „Gegradete Karte eintragen“).
 
 **Kaufpreis:** Note 10 bis 10 % über dem Marktpreis der ungegradeten Karte, Note 9 und 9,5 bis 10 % darunter. Gibt es mindestens vier Angebote in derselben Note, zählt auch 15 % unter dem mittleren Angebot. Vor dem Kauf immer die Zertifikatsnummer auf der Seite des Anbieters prüfen (Links stehen beim Angebot). Darunter unter „Selbst suchen“: deine wichtigsten Must-haves mit fertigen eBay-Suchen für PSA 10, BGS Black Label, BGS 9,5 und CGC 10.
+
+**Bei Cardmarket angemeldet sein:** Auf dem iPhone (ab iOS 17) öffnet die installierte App Links zu Cardmarket und GitHub in Safari. Einmal dort anmelden, dann gilt das für jede Karte. Umschalten unter Zahnrad › Cardmarket-Anmeldung. Auf Android öffnen sich die Links im Browser mit deiner Anmeldung. Die App selbst sieht deine Zugangsdaten nie.
 
 Antippen klappt Details und Links auf.
 
