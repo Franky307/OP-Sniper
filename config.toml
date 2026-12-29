@@ -66,9 +66,11 @@ label_up = 0.10
 test_days = 120
 # Ein neues Modell wird nur übernommen, wenn es im Test mindestens diese AUC erreicht (0,5 = Zufall).
 min_auc = 0.55
-# Ab dieser Wahrscheinlichkeit +15 Punkte, bis zu low_prob −15 Punkte.
-high_prob = 0.60
-low_prob = 0.30
+# Ab dieser Wahrscheinlichkeit +15 Punkte, bis zu low_prob −15 Punkte. Die Werte sind am Testzeitraum korrigiert (das rohe
+# Modell verspricht etwa doppelt so viel, wie eintritt). Im Schnitt steigen nur rund 7 % der Karten in 30 Tagen um 10 %:
+# ab 0,25 waren es im Test 38 %, bis 0,05 nur 4 % (bei stark gefallenen Karten 2 %).
+high_prob = 0.25
+low_prob = 0.05
 
 [push]
 # Push-Nachrichten direkt in der App (Web Push). Schlüsselpaar einmal erzeugen: python -m opsniper push-keys

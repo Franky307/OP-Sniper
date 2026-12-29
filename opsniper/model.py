@@ -33,8 +33,8 @@ class ModelSettings:
     label_up: float = 0.10
     test_days: int = 120
     min_auc: float = 0.55
-    high_prob: float = 0.60
-    low_prob: float = 0.30
+    high_prob: float = 0.25  # corrected probabilities, see `calibrate`
+    low_prob: float = 0.05
     min_train_rows: int = 500
     min_test_rows: int = 100
 
@@ -96,6 +96,26 @@ def evaluate_predictions(rows: list[dict], probs: list[float]) -> dict:
     }
 
 
+def calibrate(probs: list[float], labels: list[int]) -> dict:
+    """What a raw probability was really worth in the test period: the model promises about twice as much as happens.
+    Monotonic curve as support points, so the order of the cards stays the same. Never 0 or 100 %."""
+    from sklearn.isotonic import IsotonicRegression
+
+    curve = IsotonicRegression(y_min=0.01, y_max=0.95, out_of_bounds="clip").fit([float(p) for p in probs], labels)
+    return {"x": [float(v) for v in curve.X_thresholds_], "y": [float(v) for v in curve.y_thresholds_]}
+
+
+def corrected(curve: dict, prob: float) -> float:
+    x, y = curve["x"], curve["y"]
+    if prob <= x[0]:
+        return y[0]
+    for i in range(1, len(x)):
+        if prob <= x[i]:
+            share = (prob - x[i - 1]) / (x[i] - x[i - 1]) if x[i] > x[i - 1] else 1.0
+            return y[i - 1] + share * (y[i] - y[i - 1])
+    return y[-1]
+
+
 def train(rows: list[dict], settings: ModelSettings) -> tuple[object, dict]:
     """Fit, test walk-forward, then refit on everything. Returns (bundle, metrics)."""
     labeled = sorted((r for r in rows if r["_label"] is not None), key=lambda r: r["_day"])
@@ -131,6 +151,7 @@ def train(rows: list[dict], settings: ModelSettings) -> tuple[object, dict]:
         "model": final,
         "walk_forward_model": walk_forward,
         "features": list(FEATURES),
+        "calibration": calibrate(test_probs, [r["_label"] for r in test_rows]),
         "meta": {
             "trained_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "label_cutoff_day": labeled[-1]["_day"],
@@ -190,8 +211,8 @@ def load(path: str | Path) -> dict | None:
         return None
     with open(path, "rb") as handle:
         bundle = pickle.load(handle)
-    if bundle.get("features") != list(FEATURES):
-        return None  # features changed since training: retrain first
+    if bundle.get("features") != list(FEATURES) or "calibration" not in bundle:
+        return None  # features or format changed since training: retrain first
     return bundle
 
 
@@ -199,4 +220,4 @@ def predict(bundle: dict, feature_rows: list[dict]) -> list[float]:
     if not feature_rows:
         return []
     probs = bundle["model"].predict_proba(_matrix(feature_rows))[:, 1]
-    return [float(p) if not math.isnan(p) else 0.5 for p in probs]
+    return [corrected(bundle["calibration"], float(p)) for p in probs]

@@ -57,6 +57,16 @@ class ModelTests(unittest.TestCase):
         self.assertIsNotNone(loaded)
         self.assertEqual(len(model_lib.predict(loaded, self.rows[:5])), 5)
 
+    def test_probabilities_match_what_happened(self):
+        curve = self.bundle["calibration"]
+        self.assertEqual(curve["y"], sorted(curve["y"]))
+        test = [r for r in self.rows if r["_label"] is not None and r["_day"] >= self.metrics["test_from"]]
+        raw = self.bundle["walk_forward_model"].predict_proba(model_lib._matrix(test))[:, 1]
+        said = [model_lib.corrected(curve, float(p)) for p in raw]
+        self.assertAlmostEqual(sum(said) / len(said), self.metrics["base_rate"], delta=0.01)
+        self.assertEqual(model_lib.corrected({"x": [0.2, 0.6], "y": [0.1, 0.3]}, 0.4), 0.2)
+        self.assertEqual([model_lib.corrected({"x": [0.2, 0.6], "y": [0.1, 0.3]}, p) for p in (0.0, 0.9)], [0.1, 0.3])
+
     def test_weak_challenger_is_rejected(self):
         weak = {"meta": {"metrics": dict(self.metrics, auc=0.51)}}
         promote, _ = model_lib.compare(weak, self.bundle, self.rows, self.settings.model)

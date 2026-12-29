@@ -43,7 +43,9 @@ purchases.toml ──► outcomes.py (Alert-Ergebnisse, eigene Käufe)
 - `features.py` – **eine** Funktion `compute` für Training und Vorhersage. Nie eine zweite Variante bauen.
 - `model.py` – HistGradientBoosting; Walk-forward-Test mit Sperrzeit (`horizon_days`) zwischen Training und Test;
   Übernahme nur, wenn der Herausforderer auf Daten nach dem Stichtag des Champions mindestens gleich gut ist und
-  `min_auc` erreicht. Ändert sich `FEATURES`, lädt das alte Modell nicht mehr: dann `train` ausführen.
+  `min_auc` erreicht. Ändert sich `FEATURES`, lädt das alte Modell nicht mehr: dann `train` ausführen. `calibrate`
+  korrigiert die Wahrscheinlichkeiten am Testzeitraum (roh etwa doppelt so hoch wie echt); `high_prob`/`low_prob` gelten für
+  die korrigierten Werte.
 - `engine.py` – Watchlist-Abgleich, Scanner, Modell-Wahrscheinlichkeiten, Alert-Auswahl mit Wiederholungssperre.
 - `prize.py` – Preiskarten-Radar: Katalog `prize_cards.toml` plus automatische Erkennung am Namen; Sterne nach
   Platzierung, Charakter, Nachschub (`reissued`) und Handel; Phase nach Wochen seit erster Notierung; Kaufsignal
@@ -286,7 +288,8 @@ python -m unittest discover -s tests
       Fällen je Gruppe, nichts ändert sich von selbst; App: Markt › Überblick); eigener Cardmarket-Verlauf
       (`cm_history`, `market.cm_stats`) liefert ab 30 Tagen den echten 90-Tage-Tiefstwert.
 - [ ] Modellgüte über die Zeit als Verlauf zeigen (je Training AUC und Trefferquote speichern).
-- [ ] Später: Kalibrierung der Wahrscheinlichkeiten prüfen; zweites Modell für Verlustrisiko (−15 % in 30 Tagen).
+- [x] Kalibrierung der Wahrscheinlichkeiten (29.12.2026), Schwellen 0,25 und 0,05 aus dem Test abgeleitet.
+- [ ] Später: zweites Modell für Verlustrisiko (−15 % in 30 Tagen).
 
 ## Bekannte Grenzen
 

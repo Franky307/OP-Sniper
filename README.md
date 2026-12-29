@@ -88,7 +88,7 @@ Nach dem Import: **Actions → KI-Training (monatlich) → Run workflow**. Das E
 | Watchlist-Karte am oder unter Zielpreis | +40 |
 | Mindestens 25 % unter dem 30-Tage-Median (ab 15 %: +20) | +30 |
 | Knappe Version (Preiskarte, Manga, Serial, Top 8 ...) | +15 |
-| KI-Modell: mindestens 60 % Chance auf +10 % in 30 Tagen (bis 30 %: −15) | +15 |
+| KI-Modell: mindestens 25 % Chance auf +10 % in 30 Tagen (bis 5 %: −15; im Schnitt schaffen das rund 7 % der Karten) | +15 |
 | Günstigstes Angebot mindestens 15 % unter Marktpreis | +10 |
 | Watchlist-Flag: Deck im Aufwind | +10 |
 | Watchlist-Flag: Promo wird nicht mehr ausgegeben | +10 |
@@ -134,7 +134,10 @@ Der Radar prüft jeden Tag alle Preiskarten aus `prize_cards.toml` und erkennt w
 1. Aus der Preis-Historie entstehen pro Karte und Woche Merkmale (Abstand zum Median, Preissprünge, Schwankung, Abstand zum 90-Tage-Hoch und -Tief, knappe Version, Alter des Sets) und das Ergebnis 30 Tage später.
 2. Das Modell lernt auf den älteren Daten und wird auf den letzten vier Monaten getestet, die es nie gesehen hat. Dazwischen liegen 30 Tage Abstand, damit kein Ergebnis aus dem Testzeitraum ins Training rutscht.
 3. Ein neues Modell ersetzt das alte nur, wenn es auf neuen Daten mindestens so gut ist und eine Mindestqualität erreicht (AUC ab 0,55, und die stärksten Signale treffen öfter als der Durchschnitt). Sonst bleibt alles, wie es ist.
-4. Ist kein Modell aktiv, arbeitet die App nur mit den festen Punkten.
+4. Die Wahrscheinlichkeiten werden am Testzeitraum korrigiert: Sagt die App 25 %, war das dort auch ungefähr so.
+5. Ist kein Modell aktiv, arbeitet die App nur mit den festen Punkten.
+
+Das Modell wirkt auf den Scanner und die Watchlist (höchstens ±15 Punkte), nicht auf die Rangfolge unter „Heute“.
 
 Das Modell ist ein zusätzlicher Filter, keine Garantie. Die festen Regeln (keine Preissprünge kaufen, Reprint-Stopp, Zielpreise) bleiben die wichtigste Absicherung.
 
