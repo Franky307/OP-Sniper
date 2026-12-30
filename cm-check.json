@@ -1,0 +1,11 @@
+{
+ "version": 1,
+ "checks": {
+  "c710742": {
+   "on": "2026-12-30",
+   "name": "Monkey.D.Luffy (OP15-119)",
+   "product_id": 710742,
+   "price_eur": 2900
+  }
+ }
+}
