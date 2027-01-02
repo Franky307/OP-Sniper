@@ -10,7 +10,7 @@ on:
   push:
     branches: [main]
     paths: ["app/**", "calendar.toml", "wishlist.json", "purchases-app.json", "cm-check.json", "config.toml",
-            "opsniper/offer_rules.json", "scripts/build_app.sh", ".github/workflows/app.yml"]
+            "opsniper/offer_rules.json", "scripts/build_app.sh", "scripts/smoke_app.js", ".github/workflows/app.yml"]
   workflow_dispatch:
 
 permissions:

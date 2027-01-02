@@ -55,7 +55,7 @@ const base = (process.argv[2] || "http://localhost:8765").replace(/\/$/, "");
       const row = page.locator("#v-coll .row", { has: page.locator(".check") }).first();
       const title = await row.locator(".title").first().innerText();
       await row.locator(".row-head").click({ timeout: 5000 });
-      await row.getByRole("button", { name: "Preis eintragen" }).click({ timeout: 5000 });
+      await row.getByRole("button", { name: /Preis eintragen|Neu eintragen/ }).click({ timeout: 5000 });
       await row.locator("summary", { hasText: "Angebotsliste" }).click({ timeout: 5000 });
       const offer = (seller, condition, comment, price) => [seller, condition, comment, price + " €", "1"].filter(Boolean).join("\n");
       await row.locator("textarea").fill([offer("japan-shop", "NM", "", "9.999,00"), offer("hans", "NM", "japanisch", "9.000,00"),
