@@ -92,7 +92,8 @@ def sell_alert_text(status: PurchaseStatus) -> str:
 def new_collection_text(c: Collection, summary: dict, usd_to_eur: float) -> str:
     esc = html.escape
     lines = ["<b>Neues Produkt erkannt</b>", f"<b>{esc(c.label)}</b>",
-             f"Karten mit Preis: {c.cards}, Inhalt bisher {eur(c.value_usd * usd_to_eur)}"]
+             f"Karten mit Verkaufspreis: {c.cards}, Inhalt bisher {eur(c.value_usd * usd_to_eur)}" if c.cards
+             else "Noch keine der Karten darin wurde verkauft."]
     if c.msrp_usd:
         lines.append(f"UVP {eur(c.msrp_usd * usd_to_eur)}")
     if summary.get("msrp_ratio_median"):

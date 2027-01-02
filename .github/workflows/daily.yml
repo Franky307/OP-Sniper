@@ -2,7 +2,9 @@ name: Täglicher Sniper-Lauf
 
 on:
   schedule:
-    - cron: "17 6 * * *" # täglich 06:17 UTC = 07:17 Uhr (Winterzeit)
+    # 04:52 UTC = 05:52 Uhr (Winterzeit). GitHub startet meist 45 bis 85 Minuten später, die Preise sind also gegen 7 Uhr da.
+    # Die Quellen sind dann fertig: TCGCSV gegen 21 Uhr am Vorabend, Cardmarket gegen 3 Uhr (lädt displays.yml um 05:07 Uhr).
+    - cron: "52 4 * * *"
   workflow_dispatch:
     inputs:
       force:

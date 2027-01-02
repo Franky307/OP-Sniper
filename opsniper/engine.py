@@ -28,19 +28,24 @@ class Analysis:
 
 
 def load_snapshots(conn: sqlite3.Connection, day: str, lookback_days: int = 95) -> list[CardSnapshot]:
+    """Every card priced on `day`. Price and history are sales only (TCGplayer market price). Asking prices (`mid`,
+    `low`) of rare cards are often many times the last sale, so they never count as a price. Without a sale today the
+    last one within `lookback_days` is used and marked with its day in `sold_on`; without any, `market_usd` is None."""
     since = (date.fromisoformat(day) - timedelta(days=lookback_days)).isoformat()
     history: dict[tuple[int, str], list[tuple[str, float]]] = defaultdict(list)
     for row in conn.execute(
-        """SELECT product_id, sub_type, day, COALESCE(market, mid) AS price FROM prices
-           WHERE day >= ? AND day <= ? ORDER BY day""",
+        """SELECT product_id, sub_type, day, market FROM prices
+           WHERE day >= ? AND day <= ? AND market IS NOT NULL ORDER BY day""",
         (since, day),
     ):
-        if row["price"] is not None:
-            history[(row["product_id"], row["sub_type"])].append((row["day"], row["price"]))
+        history[(row["product_id"], row["sub_type"])].append((row["day"], row["market"]))
 
     snapshots = []
     for row in db.priced_items_on(conn, day):
         key = (row["product_id"], row["sub_type"])
+        sold = history.get(key, [])
+        current = row["market"] is not None
+        last = None if current or not sold else sold[-1]
         snapshots.append(
             CardSnapshot(
                 product_id=row["product_id"],
@@ -50,10 +55,12 @@ def load_snapshots(conn: sqlite3.Connection, day: str, lookback_days: int = 95) 
                 group_name=row["group_name"],
                 rarity=row["rarity"],
                 url=row["url"],
-                market_usd=row["market"] if row["market"] is not None else row["mid"],
+                market_usd=row["market"] if current else last[1] if last else None,
                 low_usd=row["low"],
-                history=history.get(key, []),
+                history=sold,
                 group_published_on=row["published_on"],
+                sold_on=last[0] if last else None,
+                ask_usd=None if current else row["low"] if row["low"] is not None else row["mid"],
             )
         )
     return snapshots
@@ -66,7 +73,7 @@ def model_probabilities(bundle: dict | None, snapshots: list[CardSnapshot], sett
         return {}
     keys, rows = [], []
     for s in snapshots:
-        if len(s.history) < 15 or s.market_usd is None:
+        if len(s.history) < 15 or s.market_usd is None or s.sold_on:
             continue
         days = [d for d, _ in s.history]
         prices = [p for _, p in s.history]
@@ -100,7 +107,7 @@ def analyse(conn: sqlite3.Connection, settings: Settings, watchlist: list[WatchI
     candidates = [
         s for s in snapshots
         if (s.product_id, s.sub_type) not in watched_keys
-        and s.market_usd is not None and s.market_usd >= settings.scan_min_market_usd
+        and s.market_usd is not None and not s.sold_on and s.market_usd >= settings.scan_min_market_usd
     ]
 
     history = meta.MetaHistory.load(conn) if bundle is not None else None

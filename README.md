@@ -65,7 +65,7 @@ Im Repository: **Settings → Secrets and variables → Actions → New reposito
 
 ### 4. Ersten Lauf starten
 
-**Actions → Täglicher Sniper-Lauf → Run workflow**. Ab dann läuft er jeden Morgen um 07:17 Uhr (Winterzeit) von selbst.
+**Actions → Täglicher Sniper-Lauf → Run workflow**. Ab dann läuft er jeden Morgen von selbst, die neuen Preise sind meist gegen 7 Uhr da (Winterzeit).
 
 ### 5. Preis-Historie nachladen (einmalig)
 
@@ -200,6 +200,7 @@ vorbestellen, **grau** beobachten oder abwarten, **rot** prüfen oder verkaufen.
 
 **Jeder Eintrag hat eine Empfehlung aus der Marktanalyse:** „Jetzt kaufen“, „Fast am Ziel“ (Preisvorschlag machen), „Abwarten: fällt noch“, „Abwarten: Preissprung“, „Beobachten“, „Prüfen: auffällig billig“ oder „Nicht kaufen“, dazu:
 - **Kaufpreis ca.:** zwischen 10 % unter dem Marktpreis und der Unterstützung der letzten 90 Tage; bei steigenden Karten mit Potenzial bis 5 % unter Marktpreis; fällt der Preis noch, an der Unterstützung. Bei Displays Cardmarket-Trend minus 15 % mit Versand, bei Premium-Produkten UVP plus 15 %, 90 % vom Marktpreis oder Wert der Karten darin.
+- **Ohne Verkauf kein Kaufpreis:** Seltene Karten werden oft monatelang nicht verkauft. Dann gilt der letzte Verkauf aus 95 Tagen mit Datum. Gab es keinen, zeigt die App nur das günstigste Angebot als Hinweis, denn Wunschpreise liegen oft beim Vielfachen des echten Werts.
 - **Potenzial (0–100):** Knappheit (Platzierung, Artwork, Alter des Sets), beliebter Charakter, Trend, Stärke gegenüber dem Markt, Schwankung, US-Aufschlag gegenüber Cardmarket, Reprint-Risiko.
 - **Preisverlauf** der letzten 12 Wochen als Diagramm mit dem Kaufpreis als Linie, Trend 7/30/90 Tage, Hoch, Tief und Unterstützung.
 - **Wann kaufen:** Turnierkarten nach der Ausgabe bei Turnieren, Karten und Displays neuer Sets 3 bis 8 Wochen nach Release, neue Produkte zum UVP vorbestellen. Fällt ein Preis noch, wartet die App, bis er eine Woche lang nicht weiter sinkt.

@@ -42,17 +42,30 @@ jobs:
         run: bash scripts/build_app.sh
 
       # Kein kaputter Stand aufs Handy: die fertige App einmal hell und dunkel durchklicken.
+      # Startet sie nicht oder ist ein Bereich leer (Ergebnis 1), wird nichts veröffentlicht. Scheitert nur ein Klick-Test
+      # (Ergebnis 2), gehen neue Daten trotzdem raus, solange das Programm dasselbe ist wie beim letzten guten Bau. Der Lauf
+      # endet dann nach dem Veröffentlichen mit einem Fehler, damit es auffällt.
       - uses: actions/setup-node@v4
         with:
           node-version: 20
 
       - name: App testen
+        id: test
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" playwright@1
           NODE_PATH="$RUNNER_TEMP/pw/node_modules" "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
           python3 -m http.server 8765 --directory _site > /dev/null 2>&1 &
           sleep 1
-          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node scripts/smoke_app.js http://localhost:8765
+          code=0
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node scripts/smoke_app.js http://localhost:8765 || code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          if [ "$code" = 2 ] && bash scripts/same_code.sh; then
+            echo "Nur neue Daten, gleiches Programm wie beim letzten guten Bau: wird trotzdem veröffentlicht."
+            exit 0
+          fi
+          exit "$code"
 
       - uses: actions/configure-pages@v5
 
@@ -74,9 +87,14 @@ jobs:
         if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4
 
+      - name: Klick-Test fehlgeschlagen, Daten sind trotzdem aktuell
+        if: steps.test.outputs.code == '2'
+        run: exit 1
+
       - name: Fehler melden (Push und Telegram)
         if: failure()
         env:
+          PUBLISHED: ${{ steps.deployment.outcome == 'success' || steps.deployment_retry.outcome == 'success' }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           WEBPUSH_PRIVATE_KEY: ${{ secrets.WEBPUSH_PRIVATE_KEY }}

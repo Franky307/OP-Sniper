@@ -106,6 +106,7 @@ class Series:
 
 
 def load_series(conn: sqlite3.Connection, min_price: float = 0.0) -> list[Series]:
+    """Price history per card for training: sales only, like `engine.load_snapshots`."""
     meta = {
         row["product_id"]: (row["name"], row["group_name"], row["published_on"], row["number"])
         for row in conn.execute(
@@ -115,10 +116,9 @@ def load_series(conn: sqlite3.Connection, min_price: float = 0.0) -> list[Series
     }
     raw: dict[tuple[int, str], list[tuple[str, float, float | None]]] = defaultdict(list)
     for row in conn.execute(
-        """SELECT product_id, sub_type, day, COALESCE(market, mid) AS price, low FROM prices
+        """SELECT product_id, sub_type, day, market AS price, low FROM prices
            WHERE (product_id, sub_type) IN (
-               SELECT product_id, sub_type FROM prices GROUP BY product_id, sub_type
-               HAVING MAX(COALESCE(market, mid)) >= ?)
+               SELECT product_id, sub_type FROM prices GROUP BY product_id, sub_type HAVING MAX(market) >= ?)
            ORDER BY product_id, sub_type, day""",
         (min_price,),
     ):

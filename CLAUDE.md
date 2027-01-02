@@ -46,7 +46,9 @@ purchases.toml ──► outcomes.py (Alert-Ergebnisse, eigene Käufe)
   `min_auc` erreicht. Ändert sich `FEATURES`, lädt das alte Modell nicht mehr: dann `train` ausführen. `calibrate`
   korrigiert die Wahrscheinlichkeiten am Testzeitraum (roh etwa doppelt so hoch wie echt); `high_prob`/`low_prob` gelten für
   die korrigierten Werte. scikit-learn ist in `requirements-ml.txt` festgelegt, weil das gespeicherte Modell an der Version
-  hängt: nach einer Änderung neu trainieren.
+  hängt: nach einer Änderung neu trainieren. Für den monatlichen Vergleich lernt das neue Rezept nur mit dem Wissen des
+  alten Modells (bis zu dessen Stichtag); ist es dann mindestens gleich gut (`SAME_AUC`), kommt das Modell mit den neuesten
+  Daten. Vorher trat ein fünf Monate älterer Stand an und verlor immer.
 - `engine.py` – Watchlist-Abgleich, Scanner, Modell-Wahrscheinlichkeiten, Alert-Auswahl mit Wiederholungssperre.
 - `prize.py` – Preiskarten-Radar: Katalog `prize_cards.toml` plus automatische Erkennung am Namen; Sterne nach
   Platzierung, Charakter, Nachschub (`reissued`) und Handel; Phase nach Wochen seit erster Notierung; Kaufsignal
@@ -210,6 +212,10 @@ purchases.toml ──► outcomes.py (Alert-Ergebnisse, eigene Käufe)
 - **eBay nur über die offizielle Browse API**, Kleinanzeigen gar nicht automatisiert abfragen (keine API).
   Standardlimit 5.000 Suchanfragen pro Tag. Keine Verkäufernamen oder anderen Nutzerdaten speichern. Das gilt auch
   für eingefügte Cardmarket-Listen: nur Preis, Anzahl und Noten speichern, nie Text oder Namen.
+- **Preis = Verkauf.** `market` (TCGplayer-Marktpreis) ist ein echter Verkaufspreis, `mid` und `low` sind nur Angebote. Bei
+  seltenen Karten liegt ein Angebot oft beim Vielfachen (Luffy OP15-119: 15.000 $ in den USA, 2.900 € auf Cardmarket). Nie
+  `COALESCE(market, mid)` als Preis verwenden. Ohne heutigen Verkauf gilt der letzte aus 95 Tagen mit Datum (`sold_on`, keine
+  Signale), sonst gibt es keinen Kaufpreis, nur das Angebot als Hinweis (`ask_usd`). Tests: `tests/test_sales.py`.
 - **Kein Datenleck im Modell:** Merkmale dürfen nur Daten bis einschließlich des Bewertungstags nutzen. Tests in
   `tests/test_model.py` sichern Sperrzeit und Mindestqualität ab.
 - Die Grundfunktion bleibt ohne Zusatzpakete lauffähig; scikit-learn und py7zr sind optional (`requirements-ml.txt`).
@@ -293,6 +299,11 @@ python -m unittest discover -s tests
       Offener Englisch-Check überlebt das Neuladen (`state.draft`), Token-Link mit ausgefüllten Rechten. Offen: am echten iPhone prüfen.
 - [x] 0.26 (29.12.2026): KI-Modell zum ersten Mal trainiert und aktiv; Push-Versand repariert (Absenderadresse), eine
       Sammelmeldung am Tag statt bis zu 35 einzelner, Push-Abo verschlüsselt.
+- [x] 0.27 (02.01.2027): Kaufpreise, Inhaltswerte, KI-Training und Verkaufssignale nur noch aus echten Verkäufen (vorher bei
+      75 Karten aus Wunschpreisen); fairer Modellvergleich; Preise morgens gegen 7 Uhr (`displays --load-only` lädt vorher die
+      Cardmarket-Liste ohne Meldungen). App-Bau: Ein scheiternder Klick-Test hält neue Daten nicht mehr auf
+      (`smoke_app.js` Ergebnis 2, `scripts/same_code.sh`). Anlass: Ein gespeicherter Englisch-Check ließ den Test scheitern,
+      die App stand vom 30.12. bis 02.01. still. Der Klick-Test muss mit Frankys gespeicherten Daten zurechtkommen.
 - [x] Phase 5 (Teil 2, 0.17): `market.rules_check` macht aus `evaluate` Vorschläge mit Einstellung und Beleg (ab 20
       Fällen je Gruppe, nichts ändert sich von selbst; App: Markt › Überblick); eigener Cardmarket-Verlauf
       (`cm_history`, `market.cm_stats`) liefert ab 30 Tagen den echten 90-Tage-Tiefstwert.

@@ -94,6 +94,8 @@ class PrizeCard:
     advice: str
     buy_signal: bool
     links: dict[str, str]
+    sold_on: str | None = None  # day of the last sale when nothing was sold lately
+    ask_usd: float | None = None  # cheapest offer when there is no market price today
 
 
 def load_prize_settings(config_path: str | Path) -> PrizeSettings:
@@ -286,15 +288,16 @@ def radar(conn: sqlite3.Connection, catalog: list[PrizeEntry], settings: PrizeSe
                 break
         if entry is None:
             entry = detect(snap.name)
-        if entry is None or snap.market_usd is None:
+        if entry is None or (snap.market_usd is None and snap.ask_usd is None):
             continue
 
+        price = None if snap.sold_on else snap.market_usd  # signals only from today's market price
         median, covered = median_before(snap.history, today)
-        if covered < min_history_days:
+        if covered < min_history_days or price is None:
             median = None
-        discount = (1 - snap.market_usd / median) if median else None
+        discount = (1 - price / median) if median else None
         week_ago = price_on_or_before(snap.history, today - timedelta(days=7))
-        change7 = (snap.market_usd / week_ago - 1) if week_ago else None
+        change7 = (price / week_ago - 1) if price and week_ago else None
         since = (today - timedelta(days=60)).isoformat()
         recent = [p for d, p in snap.history if d >= since]
         changes = sum(1 for a, b in zip(recent, recent[1:]) if a != b)
@@ -307,7 +310,7 @@ def radar(conn: sqlite3.Connection, catalog: list[PrizeEntry], settings: PrizeSe
         stars, notes = stars_for(entry, snap.name, changes, settings)
         need = required_discount(stars, settings)
         spiking = change7 is not None and change7 >= spike_7d
-        overpriced = stars <= 2 and snap.market_usd >= settings.expensive_low_star_usd
+        overpriced = stars <= 2 and price is not None and price >= settings.expensive_low_star_usd
         buy_signal = (
             discount is not None and discount >= need and not spiking and not overpriced
             and entry.placement not in TOP_PLACEMENTS
@@ -319,8 +322,8 @@ def radar(conn: sqlite3.Connection, catalog: list[PrizeEntry], settings: PrizeSe
             number=snap.number, url=snap.url, market_usd=snap.market_usd, median30_usd=median, discount=discount,
             change7=change7, first_seen=first, weeks_listed=weeks, phase=phase, price_changes_60d=changes,
             stars=stars, star_notes=notes,
-            advice=advice_for(stars, phase, entry, snap.market_usd, discount, change7, buy_signal, settings, spike_7d),
-            buy_signal=buy_signal, links=links,
+            advice=advice_for(stars, phase, entry, price, discount, change7, buy_signal, settings, spike_7d),
+            buy_signal=buy_signal, links=links, sold_on=snap.sold_on, ask_usd=snap.ask_usd,
         ))
 
     cards.sort(key=lambda c: (not c.buy_signal, -c.stars, -(c.discount or -1)))

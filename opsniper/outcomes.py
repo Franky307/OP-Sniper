@@ -42,8 +42,8 @@ class PurchaseStatus:
 
 def _series(conn: sqlite3.Connection, product_id: int, sub_type: str) -> tuple[list[str], list[float]]:
     rows = conn.execute(
-        """SELECT day, COALESCE(market, mid) AS price FROM prices
-           WHERE product_id = ? AND sub_type = ? AND COALESCE(market, mid) IS NOT NULL ORDER BY day""",
+        """SELECT day, market AS price FROM prices
+           WHERE product_id = ? AND sub_type = ? AND market IS NOT NULL ORDER BY day""",
         (product_id, sub_type),
     ).fetchall()
     return [r["day"] for r in rows], [r["price"] for r in rows]
@@ -60,6 +60,8 @@ def alert_stats(conn: sqlite3.Connection, today: str, horizons: tuple[int, ...] 
         if key not in cache:
             cache[key] = _series(conn, *key)
         days, prices = cache[key]
+        if alert["day"] not in days:  # came from an asking price: says nothing about the value
+            continue
         for horizon in horizons:
             target = date.fromisoformat(alert["day"]) + timedelta(days=horizon)
             if target > end:

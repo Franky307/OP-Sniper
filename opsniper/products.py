@@ -102,12 +102,20 @@ def _msrp_for(label: str, settings: ProductSettings) -> float | None:
 
 def _latest_prices(conn: sqlite3.Connection, day: str):
     return conn.execute(
-        """SELECT pr.product_id, MAX(COALESCE(pr.market, pr.mid)) AS price, p.name, p.number, g.name AS group_name
+        """SELECT pr.product_id, MAX(pr.market) AS market, MAX(pr.mid) AS ask, p.name, p.number, g.name AS group_name
            FROM prices pr JOIN products p ON p.product_id = pr.product_id
            LEFT JOIN groups g ON g.group_id = p.group_id
            WHERE pr.day = ? GROUP BY pr.product_id""",
         (day,),
     ).fetchall()
+
+
+def _last_sale(conn: sqlite3.Connection, product_id: int, day: str, days: int = 95) -> float | None:
+    """Latest market price of the last `days` days. Asking prices say nothing about what the content is worth."""
+    since = (date.fromisoformat(day) - timedelta(days=days)).isoformat()
+    row = conn.execute("SELECT market FROM prices WHERE product_id = ? AND day >= ? AND day <= ? AND market IS NOT NULL "
+                       "ORDER BY day DESC, market DESC LIMIT 1", (product_id, since, day)).fetchone()
+    return row["market"] if row else None
 
 
 def analyse(conn: sqlite3.Connection, settings: ProductSettings, day: str,
@@ -119,28 +127,31 @@ def analyse(conn: sqlite3.Connection, settings: ProductSettings, day: str,
     row = conn.execute("SELECT MIN(day) AS d FROM prices").fetchone()
     data_start = row["d"] if row and row["d"] else day
 
-    groups: dict[str, list[tuple[int, float]]] = {}
+    groups: dict[str, list[tuple[int, float | None]]] = {}
     sealed: list[SealedProduct] = []
     for r in _latest_prices(conn, day):
-        if r["price"] is None:
+        sold = r["market"]  # signals only from sales; an offer still counts as "listed" (new products)
+        if sold is None and r["ask"] is None:
             continue
         label = collection_label(r["name"])
         if label:
-            groups.setdefault(label, []).append((r["product_id"], r["price"]))
+            groups.setdefault(label, []).append(
+                (r["product_id"], sold if sold is not None else _last_sale(conn, r["product_id"], day)))
             continue
         if not is_sealed(r["name"], r["number"]):
             continue
         history = [(h["day"], h["price"]) for h in conn.execute(
-            """SELECT day, MAX(COALESCE(market, mid)) AS price FROM prices
-               WHERE product_id = ? AND COALESCE(market, mid) IS NOT NULL GROUP BY day ORDER BY day""",
+            """SELECT day, MAX(market) AS price FROM prices
+               WHERE product_id = ? AND market IS NOT NULL GROUP BY day ORDER BY day""",
             (r["product_id"],))]
         first = first_seen.get(r["product_id"], day)
         weeks = (today - date.fromisoformat(first)).days // 7
-        first_week = [p for d, p in history if d <= (date.fromisoformat(first) + timedelta(days=6)).isoformat()]
+        start = history[0][0] if history else first
+        first_week = [p for d, p in history if d <= (date.fromisoformat(start) + timedelta(days=6)).isoformat()]
         start_price = statistics.median(first_week) if first_week and first > data_start else None
         median, covered = median_before(history, today)
-        discount = 1 - r["price"] / median if median and covered >= min_history_days else None
-        change = r["price"] / start_price - 1 if start_price else None
+        discount = 1 - sold / median if sold is not None and median and covered >= min_history_days else None
+        change = sold / start_price - 1 if sold is not None and start_price else None
         dip = (change is not None and change <= -settings.sealed_dip and weeks >= settings.sealed_min_weeks_for_dip)
         if dip:
             advice = f"Kaufsignal: {abs(change) * 100:.0f} % unter dem Startpreis, Release-Dip"
@@ -149,19 +160,21 @@ def analyse(conn: sqlite3.Connection, settings: ProductSettings, day: str,
         else:
             advice = "Seit über einem Jahr gelistet: nur kaufen, wenn ausverkauft und kein Nachdruck angekündigt"
         sealed.append(SealedProduct(
-            product_id=r["product_id"], name=r["name"], group_name=r["group_name"], market_usd=r["price"],
+            product_id=r["product_id"], name=r["name"], group_name=r["group_name"],
+            market_usd=sold if sold is not None else r["ask"],
             first_price_usd=start_price, first_seen=first, weeks_listed=weeks, change_since_start=change,
             discount30=discount, is_new=first >= new_since and first > data_start, buy_signal=dip, advice=advice,
         ))
 
     collections = []
     for label, items in groups.items():
-        value = sum(price for _, price in items)
+        prices = [price for _, price in items if price is not None]
+        value = sum(prices)
         first = min(first_seen.get(pid, day) for pid, _ in items)
         msrp = _msrp_for(label, settings)
         collections.append(Collection(
-            label=label, cards=len(items), value_usd=value, msrp_usd=msrp,
-            ratio=(value / msrp) if msrp else None, first_seen=first,
+            label=label, cards=len(prices), value_usd=value, msrp_usd=msrp,
+            ratio=(value / msrp) if msrp and prices else None, first_seen=first,
             is_new=first >= new_since and first > data_start,
         ))
     collections.sort(key=lambda c: (-(c.ratio or 0), -c.value_usd))

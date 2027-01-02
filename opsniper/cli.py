@@ -422,19 +422,21 @@ def cmd_displays(args) -> int:
     conn = displays.connect(args.displays_db)
     now = datetime.now(timezone.utc)
     today = now.date().isoformat()
-    messages, deals = [], []
+    messages, deals, due = [], [], None
 
     if settings.cardmarket_enabled:
         try:
             result = cardmarket.sync(conn, cardmarket.CardmarketClient())
             if result.status == "new":
                 print(f"Cardmarket-Preisliste vom {result.guide_day} geladen ({result.prices} Produkte).")
-                if settings.cardmarket_radar:
-                    deals = cardmarket.radar(conn, result.guide_day, settings.cardmarket_discount,
-                                             settings.cardmarket_min_trend)
-                    messages += [notify.cardmarket_deal_text(deal) for deal in deals]
         except cardmarket.CardmarketError as error:
             print(f"{error} – nutze die zuletzt gespeicherten Cardmarket-Preise.")
+        if args.load_only:  # early in the morning, for the daily run: no messages at night
+            return 0
+        due = cardmarket.radar_due(conn) if settings.cardmarket_radar else None
+        if due:
+            deals = cardmarket.radar(conn, due, settings.cardmarket_discount, settings.cardmarket_min_trend)
+            messages += [notify.cardmarket_deal_text(deal) for deal in deals]
     refs = _cardmarket_refs(conn, settings, searches, today)
 
     hits, stats, calls = [], [], 0
@@ -484,6 +486,8 @@ def cmd_displays(args) -> int:
     for deal, ok in zip(deals, deal_results):
         if ok:
             cardmarket.remember(conn, deal)
+    if due and all(deal_results):
+        cardmarket.radar_done(conn, due)
     for hit, ok in zip(hits, hit_results):
         if ok:
             displays.remember(conn, hit, today)
@@ -736,6 +740,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("model-info", help="Kennzahlen des aktiven KI-Modells anzeigen")
     p.set_defaults(func=cmd_model_info)
     p = sub.add_parser("displays", help="Display-Sniper: eBay nach Displays unter Marktpreis durchsuchen")
+    p.add_argument("--load-only", action="store_true", help="nur die Cardmarket-Preisliste laden, ohne Meldungen")
     p.set_defaults(func=cmd_displays)
     p = sub.add_parser("app-releases", help="Kalender und gefundene Releases für die App zusammenführen")
     p.add_argument("--daily", default="_site/data/daily.json")

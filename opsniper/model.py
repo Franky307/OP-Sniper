@@ -163,6 +163,9 @@ def train(rows: list[dict], settings: ModelSettings) -> tuple[object, dict]:
     return bundle, metrics
 
 
+SAME_AUC = 0.01  # differences below this are noise
+
+
 def passes_quality(metrics: dict, settings: ModelSettings) -> bool:
     auc = metrics.get("auc")
     return auc is not None and auc >= settings.min_auc and metrics["top10_hit_rate"] > metrics["base_rate"]
@@ -180,14 +183,19 @@ def compare(challenger: dict, champion: dict | None, rows: list[dict], settings:
     cutoff = champion["meta"]["label_cutoff_day"]
     fresh = [r for r in rows if r["_label"] is not None and r["_day"] > cutoff]
     if len(fresh) >= settings.min_test_rows and len({r["_label"] for r in fresh}) == 2:
+        # A fair race: the new recipe may only know what the champion knew on its cutoff day. Its walk-forward model is
+        # five months older and would always lose, so nothing newer would ever be learned.
+        known = [r for r in rows if r["_label"] is not None and r["_day"] <= cutoff]
         matrix = _matrix(fresh)
         labels = [r["_label"] for r in fresh]
         champion_auc = _auc(labels, list(champion["model"].predict_proba(matrix)[:, 1]))
-        challenger_auc = _auc(labels, list(challenger["walk_forward_model"].predict_proba(matrix)[:, 1]))
+        rival = _new_classifier().fit(_fit_matrix(known), [r["_label"] for r in known])
+        challenger_auc = _auc(labels, list(rival.predict_proba(matrix)[:, 1]))
         if challenger_auc is not None and champion_auc is not None:
-            if challenger_auc >= champion_auc:
-                return True, f"Neues Modell besser auf {len(fresh)} neuen Zeilen (AUC {challenger_auc:.3f} gegen {champion_auc:.3f})."
-            return False, f"Bisheriges Modell bleibt (AUC {champion_auc:.3f} gegen {challenger_auc:.3f} auf neuen Daten)."
+            race = f"AUC {challenger_auc:.3f} gegen {champion_auc:.3f} auf {len(fresh)} neuen Fällen"
+            if challenger_auc >= champion_auc - SAME_AUC:
+                return True, f"Neues Modell übernommen: mindestens gleich gut ({race}) und mit neueren Daten gelernt."
+            return False, f"Bisheriges Modell bleibt ({race})."
 
     old_auc = champion["meta"]["metrics"].get("auc") or 0
     new_auc = c_metrics.get("auc") or 0

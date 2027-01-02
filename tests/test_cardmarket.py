@@ -1,7 +1,14 @@
+import argparse
+import contextlib
+import io
+import os
+import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from unittest import mock
 
-from opsniper import cardmarket, displays, notify
+from opsniper import cardmarket, cli, displays, notify
 from test_displays import FakeEbay, MARKET, NOW, item
 
 CATALOG = {
@@ -67,6 +74,26 @@ class CardmarketTests(unittest.TestCase):
         self.assertEqual(cardmarket.sync(self.conn, client, now=early).status, "unchanged")
         self.assertEqual(cardmarket.sync(self.conn, client, now=early + timedelta(minutes=30)).status, "skipped")
         self.assertEqual(client.catalog_calls, 1)
+
+    def test_early_run_only_loads_and_the_next_one_reports_once(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        args = argparse.Namespace(displays=str(Path(tmp.name) / "none.toml"), load_only=True,
+                                  displays_db=str(Path(tmp.name) / "displays.sqlite"))
+        sent = []
+        with mock.patch.object(cardmarket, "CardmarketClient", FakeCardmarket), mock.patch.dict(os.environ, {}, clear=True), \
+                mock.patch.object(notify, "deliver", side_effect=lambda m: sent.append(len(m)) or [False] * len(m)), \
+                contextlib.redirect_stdout(io.StringIO()):
+            cli.cmd_displays(args)
+            self.assertEqual(sent, [])  # early in the morning: no message
+            args.load_only = False
+            cli.cmd_displays(args)
+            cli.cmd_displays(args)
+            self.assertEqual(sent, [1, 1])  # not delivered: tried again
+            notify.deliver.side_effect = lambda m: sent.append(len(m)) or [True] * len(m)
+            cli.cmd_displays(args)
+            cli.cmd_displays(args)
+        self.assertEqual(sent, [1, 1, 1, 0])
 
     def test_english_box_filter(self):
         self.assertTrue(cardmarket.is_eu_english_box("The Time of Battle Booster Box", 1624))

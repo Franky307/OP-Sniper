@@ -181,6 +181,17 @@ def latest_day(conn: sqlite3.Connection) -> str | None:
     return guide_day(created) if created else None
 
 
+def radar_due(conn: sqlite3.Connection) -> str | None:
+    """Day of the stored price guide if the radar has not reported on it yet (the early run only loads the guide)."""
+    day = latest_day(conn)
+    return day if day and day != _meta(conn, "cm_radar_day") else None
+
+
+def radar_done(conn: sqlite3.Connection, day: str) -> None:
+    _set_meta(conn, "cm_radar_day", day)
+    conn.commit()
+
+
 def _store_singles(conn: sqlite3.Connection, client, guide: dict, day: str) -> int:
     """Latest Cardmarket prices of all single cards (no history: TCGplayer data has that)."""
     if not hasattr(client, "singles"):

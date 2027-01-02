@@ -68,7 +68,7 @@ test_days = 120
 min_auc = 0.55
 # Ab dieser Wahrscheinlichkeit +15 Punkte, bis zu low_prob −15 Punkte. Die Werte sind am Testzeitraum korrigiert (das rohe
 # Modell verspricht etwa doppelt so viel, wie eintritt). Im Schnitt steigen nur rund 7 % der Karten in 30 Tagen um 10 %:
-# ab 0,25 waren es im Test 38 %, bis 0,05 nur 4 % (bei stark gefallenen Karten 2 %).
+# ab 0,25 waren es im Test 31 %, bis 0,05 nur 2 %.
 high_prob = 0.25
 low_prob = 0.05
 

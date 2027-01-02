@@ -29,8 +29,10 @@ if [ "$previous" = "failure" ]; then
   exit 0
 fi
 
+effect="Die App zeigt so lange den letzten Stand."
+[ "${PUBLISHED:-}" = "true" ] && effect="Die Preise in der App sind trotzdem aktuell."
 text="⚠️ OP Sniper: „${GITHUB_WORKFLOW}“ ist fehlgeschlagen.
-Die App zeigt so lange den letzten Stand. <a href=\"${run_url}\">Details auf GitHub</a>"
+${effect} Sag Claude Bescheid. <a href=\"${run_url}\">Details auf GitHub</a>"
 if [ -n "$push_ready" ]; then
   python3 -c "import pywebpush" 2>/dev/null || pip install --quiet pywebpush > /dev/null 2>&1 || true
 fi

@@ -340,8 +340,9 @@ def window(it: dict, today: str) -> tuple[str | None, str | None, str]:
     if when.startswith("Ab ") and day:
         return day, None, when
     if when.startswith("Jetzt bis") and day:
-        return today, until, f"Kauffenster bis {_de(day)}, Preis noch über Ziel"
-    return None, None, "Kaufen, sobald unter dem Kaufpreis"
+        rest = "Preis noch über Ziel" if it.get("target") else "Angebote vergleichen"
+        return today, until, f"Kauffenster bis {_de(day)}, {rest}"
+    return None, None, "Kaufen, sobald unter dem Kaufpreis" if it.get("target") else "Noch kein Kaufpreis: Angebote vergleichen"
 
 
 def score(it: dict, cat: str, today: str, buy_until: str | None) -> tuple[int, list[str]]:

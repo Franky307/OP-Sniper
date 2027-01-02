@@ -31,10 +31,9 @@ def run(conn: sqlite3.Connection, settings: Settings, horizon_days: int = 30) ->
     for row in conn.execute("SELECT product_id, name, number, rarity FROM products"):
         names[row["product_id"]] = (row["name"], row["number"], row["rarity"])
     for row in conn.execute(
-        """SELECT product_id, sub_type, day, COALESCE(market, mid) AS price, low FROM prices
+        """SELECT product_id, sub_type, day, market AS price, low FROM prices
            WHERE (product_id, sub_type) IN (
-               SELECT product_id, sub_type FROM prices GROUP BY product_id, sub_type
-               HAVING MAX(COALESCE(market, mid)) >= ?)
+               SELECT product_id, sub_type FROM prices GROUP BY product_id, sub_type HAVING MAX(market) >= ?)
            ORDER BY day""",
         (settings.scan_min_market_usd,),
     ):

@@ -431,16 +431,16 @@ button.sec.open .chev { transform: rotate(225deg); margin-top: 6px; }
   </div>
 </nav>
 
-<script src="offertext.js?v=0.26"></script>
-<script src="cardscan.js?v=0.26"></script>
-<script src="grading.js?v=0.26"></script>
-<script src="grader.js?v=0.26"></script>
-<script src="pushseal.js?v=0.26"></script>
+<script src="offertext.js?v=0.27"></script>
+<script src="cardscan.js?v=0.27"></script>
+<script src="grading.js?v=0.27"></script>
+<script src="grader.js?v=0.27"></script>
+<script src="pushseal.js?v=0.27"></script>
 <script>
 "use strict";
 var WISH_KEY = "opsniper.wish.v1", TOKEN_KEY = "opsniper.github.token", OPEN_KEY = "opsniper.open.v1";
 var PAGE = 60;
-var APP_VERSION = "0.26";
+var APP_VERSION = "0.27";
 var state = { daily: null, displays: null, releases: null, cards: null, cardsLoading: false, cardsFailed: false,
               wishFile: null, errors: [], coll: "must", open: {}, items: null, marketTab: "overview",
               shown: {}, query: "", offers: null, openRow: null, sync: { status: "local", text: "" } };
@@ -1307,9 +1307,11 @@ function cardItem(pl, tier) {
   var label = CARD_LABEL[pl.kind] || "Karte";
   if (pl.kind === "prize") label = (pl.current ? "Turnierkarte" : "Ältere Turnierkarte") + (pl.placement ? ", " + pl.placement : "");
   if (pl.event && pl.kind !== "prize") label += ", " + pl.event;
-  var facts = [["Jetzt (" + pl.price_source + ")", money(pl.price_now_eur)], ["Kaufpreis ca.", money(pl.target_eur)],
-               ["Marktpreis (Englisch)", money(pl.reference_eur)]];
-  facts.push(["TCGplayer (USA, Englisch)", money(pl.tcg_market_eur)]);
+  var facts = [pl.price_now_eur ? ["Jetzt (" + pl.price_source + ")", money(pl.price_now_eur)] : ["Jetzt", "kein Verkauf bekannt"],
+               ["Kaufpreis ca.", pl.target_eur ? money(pl.target_eur) : "noch offen"]];
+  if (pl.reference_eur) facts.push(["Marktpreis (Englisch)", money(pl.reference_eur)]);
+  if (pl.tcg_market_eur) facts.push([pl.sold_on ? "Letzter Verkauf (USA, Englisch)" : "TCGplayer (USA, Englisch)", money(pl.tcg_market_eur) + (pl.sold_on ? " am " + dayText(pl.sold_on) : "")]);
+  if (pl.ask_eur) facts.push(["Günstigstes Angebot (USA)", money(pl.ask_eur)]);
   if (cm) facts.push(["Versionen auf Cardmarket", cm.versions + (cm.versions > 1 ? " (" + cm.confidence + " zugeordnet)" : "")]);
   if (pl.code) facts.push(["Code", pl.code]);
   if (pl.event && pl.kind === "prize") facts.push(["Event", pl.event]);
@@ -1327,7 +1329,7 @@ function cardItem(pl, tier) {
            lines: [pl.tcg_name !== pl.title ? "TCGplayer: " + pl.tcg_name : ""].filter(Boolean).concat(pl.strategy || []),
            links: links, copy: cm ? cm.code : (pl.code || null), productId: pl.product_id, ref: pl.reference_eur,
            check: { key: "c" + pl.product_id, kind: single ? "card" : "sealed", cmId: cm && cm.id_product, search: pl.code ? cmCodeUrl(pl.code) : links["Cardmarket"] || cmNameUrl(pl.title),
-                    productId: pl.product_id, floor: pl.price_source !== "TCGplayer", unsure: !!(cm && cm.id_product && cm.confidence !== "sicher") },
+                    productId: pl.product_id, floor: /^Cardmarket/.test(pl.price_source || ""), unsure: !!(cm && cm.id_product && cm.confidence !== "sicher") },
            meta: { name: pl.tcg_name || pl.title, number: pl.code }, tier: tier, kind: pl.kind }, pl.reference_eur);
 }
 
@@ -2512,7 +2514,7 @@ function renderSettings() {
   v.appendChild(list([row({ title: "Datenstand", price: "",
       sub: [h("span", { text: "Kartenpreise vom " + dayText(d.day) }), h("span", { text: "Displays " + timeText(state.displays && state.displays.generated_at) }),
             h("span", { text: d.usd_to_eur ? "1 $ = " + d.usd_to_eur.toFixed(3).replace(".", ",") + " €" : "" })] }),
-    row({ title: "App-Version", price: APP_VERSION, sub: [h("span", { text: "Neu: Das KI-Modell ist aktiv, und Push fasst neue Kaufchancen zu einer Nachricht am Tag zusammen. Seit 0.21: Grading-Check mit der Kamera (Zentrierung, Ecken, Kanten, Oberfläche, PSA-Note, Black Label) und Rechner, ob sich das Graden lohnt. Zu finden unter Sammlung › Gegradet und in den Details jeder Karte" })] }),
+    row({ title: "App-Version", price: APP_VERSION, sub: [h("span", { text: "Neu: Kaufpreise kommen nur noch aus echten Verkäufen, nicht mehr aus Wunschpreisen einzelner Anbieter. Neue Preise sind morgens früher da. Seit 0.21: Grading-Check mit der Kamera (Zentrierung, Ecken, Kanten, Oberfläche, PSA-Note, Black Label) und Rechner, ob sich das Graden lohnt. Zu finden unter Sammlung › Gegradet und in den Details jeder Karte" })] }),
     offerRow(),
     row({ title: "KI-Modell", price: m.active ? "aktiv" : "aus",
       sub: m.active ? [h("span", { text: "trainiert am " + dayText(m.trained_at) + ", bewertet den Scanner unter Markt" }), h("span", { text: pct(m.top10_hit_rate) + " Treffer bei den stärksten Signalen (alle Karten " + pct(m.base_rate) + ")" })]

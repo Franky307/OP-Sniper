@@ -403,6 +403,7 @@ def card_plans(conn: sqlite3.Connection, prize_cards: list, watch_evals: list, b
         pl["default_tier"] = default
         pl["event_size"] = event_size(f"{c.entry.event} {c.product_name}")
         pl["_prize"] = c
+        _sales(pl, c, rate)
         plans[tier].append(pl)
         seen.add(c.product_id)
 
@@ -442,6 +443,7 @@ def card_plans(conn: sqlite3.Connection, prize_cards: list, watch_evals: list, b
             event=card.group_name, stop=ev.stop, product_id=card.product_id,
             release=_set_release(info.get(card.product_id)))
         pl["_fixed_target"] = bool(ev.watch and ev.watch.target_eur)
+        _sales(pl, card, rate)
         plans[tier].append(pl)
         seen.add(card.product_id)
 
@@ -458,6 +460,32 @@ def card_plans(conn: sqlite3.Connection, prize_cards: list, watch_evals: list, b
     for tier in plans:
         plans[tier].sort(key=lambda p: (-p["score"], -(p["price_now_eur"] or 0)))
     return plans
+
+
+def _sales(pl: dict, card, rate: float) -> None:
+    """Marks a card without a market price today: day of the last sale and the cheapest offer in the USA."""
+    pl["sold_on"] = card.sold_on
+    pl["ask_eur"] = _round(card.ask_usd * rate) if card.ask_usd is not None else None
+    if card.sold_on and pl["price_source"] == "TCGplayer":
+        pl["price_source"] = f"TCGplayer, verkauft am {date.fromisoformat(card.sold_on).strftime('%d.%m.')}"
+
+
+def _no_sales_reason(pl: dict) -> str | None:
+    """Why there is no reliable buy price, for a card without a market price today."""
+    ask = f"Das günstigste Angebot in den USA ist {_money(pl['ask_eur'])}" if pl.get("ask_eur") else None
+    if pl.get("sold_on"):
+        return (f"Zuletzt am {_de(pl['sold_on'])} für {_money(pl['tcg_market_eur'])} verkauft, seitdem nicht mehr. "
+                + (f"{ask}. " if ask else "") + "Der Kaufpreis ist deshalb unsicher: erst Angebote vergleichen.")
+    if ask:
+        return (f"Kein Verkauf bekannt. {ask}, aber das ist ein Wunschpreis und kein Marktwert. Deshalb gibt es keinen "
+                "Kaufpreis: Angebote auf Cardmarket und eBay vergleichen.")
+    return None
+
+
+def _without_target(why: str) -> str:
+    """Timing text for a card without a buy price: the sentences about the target make no sense there."""
+    kept = [s for s in re.split(r"(?<=[.!?])\s+(?=[A-ZÄÖÜ])", why) if "Zielpreis" not in s]
+    return " ".join(kept + ["Ohne bekannte Verkäufe vor dem Kauf mehrere Angebote vergleichen."])
 
 
 def _segment(pl: dict) -> str:
@@ -495,6 +523,9 @@ def analyse_plans(conn: sqlite3.Connection, plans: list[dict], today: str, rate:
             us = f", in den USA {_money(pl['tcg_market_eur'])}" if pl.get("tcg_market_eur") else ""
             rec["reasons"] = [f"Auf Cardmarket gibt es in keiner Sprache ein Angebot unter {_money(pl['price_now_eur'])}"
                               f"{us}. Die englische Karte kostet in Europa also mindestens so viel."] + rec["reasons"]
+        no_sales = _no_sales_reason(pl)
+        if no_sales and rec["action"] == "watch":
+            rec["reasons"] = [no_sales]
         if fixed and pl["target_eur"]:  # a fixed watchlist target wins over the analysis
             rec["buy_eur"] = pl["target_eur"]
             if rec["action"] in ("buy", "offer", "watch", "wait_fall") and pl["price_now_eur"] is not None:
@@ -537,6 +568,8 @@ def analyse_plans(conn: sqlite3.Connection, plans: list[dict], today: str, rate:
             pl["timing"]["when"] = "Abwarten"
         if rec["action"] == "offer":
             pl["timing"]["when"] = "Preisvorschlag"
+        if not pl["target_eur"] and rec["action"] == "watch":
+            pl["timing"]["why"] = _without_target(pl["timing"]["why"])
         _rescore(pl)
 
 

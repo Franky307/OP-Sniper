@@ -31,10 +31,12 @@ class CardSnapshot:
     group_name: str | None
     rarity: str | None
     url: str | None
-    market_usd: float | None
+    market_usd: float | None  # what buyers paid (TCGplayer market price), never an asking price
     low_usd: float | None
     history: list[tuple[str, float]] = field(default_factory=list)  # (ISO day, price), oldest first
     group_published_on: str | None = None
+    sold_on: str | None = None  # set when `market_usd` is an older sale because nothing was sold lately
+    ask_usd: float | None = None  # cheapest offer when there is no market price today
 
 
 @dataclass
@@ -85,16 +87,15 @@ _eur = eur
 def evaluate(card: CardSnapshot, settings: Settings, today: date, usd_to_eur: float,
              watch: WatchItem | None = None, model_prob: float | None = None) -> Evaluation:
     ev = Evaluation(card=card, watch=watch, model_prob=model_prob)
-    price = card.market_usd
-    if price is None or price <= 0:
-        ev.warnings.append("Kein aktueller Marktpreis")
-        return ev
-
     score = 0
     reprint_numbers = {number.upper() for number in settings.reprint_numbers}
     if (watch is not None and watch.reprint) or (card.number and card.number.upper() in reprint_numbers):
         ev.stop = True
         ev.warnings.append("Reprint angekündigt: Kaufstopp")
+    price = card.market_usd
+    if price is None or price <= 0 or card.sold_on:  # no signal from an old sale or an asking price
+        ev.warnings.append("Kein aktueller Marktpreis")
+        return ev
 
     ev.tier1 = is_tier1(card, settings, watch)
     if ev.tier1:

@@ -77,6 +77,14 @@ class ModelTests(unittest.TestCase):
         promote, _ = model_lib.compare(weak, self.bundle, self.rows, self.settings.model)
         self.assertFalse(promote)
 
+    def test_newer_data_replaces_an_equally_good_model(self):
+        days = sorted({r["_day"] for r in self.rows if r["_label"] is not None})
+        known = [r for r in self.rows if r["_day"] <= days[-len(days) // 8]]
+        champion, _ = model_lib.train(known, self.settings.model)
+        promote, reason = model_lib.compare(self.bundle, champion, self.rows, self.settings.model)
+        self.assertTrue(promote, reason)
+        self.assertIn("neuen Fällen", reason)  # a real race on new data, not only the quality check
+
     def test_not_enough_data(self):
         with self.assertRaises(model_lib.NotEnoughData):
             model_lib.train(self.rows[:50], self.settings.model)
